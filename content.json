@@ -1,6 +1,80 @@
 {
   "projects": [
     {
+      "nombre": "Pericarion",
+      "title": "Pericarion",
+      "ruta": "/proyectos/pericarion",
+      "anio": "2026",
+      "context": "En dupla con Nacho Araoz · diseñador de imagen y sonido",
+      "discipline": "Ecosistema digital interactivo / Web / Entorno 3D",
+      "format": "Web · 3D",
+      "descripcion": "Pericarion propone un ecosistema que existe y se transforma independientemente de la presencia humana. ¿Bajo qué condiciones podemos considerar a la tecnología como biología y a la biología como tecnología?",
+      "herramientas": "Investigación y escritura · Diseño de interacción · Experiencia web · Entorno 3D",
+      "tools": [
+        "Investigación y escritura",
+        "Diseño de interacción",
+        "Experiencia web",
+        "Entorno 3D"
+      ],
+      "imagenes": [],
+      "preview": "/assets/development/pericarion/web-cerca.jpg",
+      "previewWidth": 1280,
+      "previewHeight": 720,
+      "blocks": [
+        {
+          "type": "text",
+          "label": "ETAPA 01",
+          "heading": "Investigación y manifiesto",
+          "text": "La investigación pregunta qué sucede cuando dejamos de considerar al humano como condición necesaria para definir aquello que es tecnológico.",
+          "links": [
+            {
+              "text": "Leer investigación y propuesta (PDF · 5 páginas)",
+              "href": "/assets/development/pericarion/pericarion-investigacion-propuesta.pdf"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "label": "ETAPA 02",
+          "heading": "Experiencia web",
+          "text": "La primera adaptación permite recorrer el ecosistema, observar sus ciclos y alterar sus relaciones mediante la presencia y el movimiento.",
+          "links": [
+            {
+              "text": "Abrir experiencia web",
+              "href": "https://pacosanx.github.io/Pericarion/"
+            }
+          ]
+        },
+        {
+          "type": "experience",
+          "url": "/assets/development/pericarion/web/index.html",
+          "title": "Experiencia web de Pericarion",
+          "caption": "Experiencia web interactiva.",
+          "audioControls": true,
+          "startLabel": "Iniciar experiencia web"
+        },
+        {
+          "type": "text",
+          "label": "ETAPA 03",
+          "heading": "Instalación virtual 3D",
+          "text": "La tercera etapa traslada el ecosistema a un entorno inmersivo que se recorre con el cuerpo, en primera persona.",
+          "links": [
+            {
+              "text": "Abrir recorrido 3D en otra pestaña",
+              "href": "/assets/development/pericarion/vr-demo.html"
+            }
+          ]
+        },
+        {
+          "type": "experience",
+          "url": "/assets/development/pericarion/vr-demo.html",
+          "title": "Demo de exploración 3D de Pericarion",
+          "caption": "Recorrido 3D · requiere WebGL 2 y teclado.",
+          "startLabel": "Iniciar recorrido 3D"
+        }
+      ]
+    },
+    {
       "nombre": "METAPHEX",
       "ruta": "/proyectos/metaphex",
       "anio": "2023",

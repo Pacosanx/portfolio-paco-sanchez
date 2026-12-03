@@ -13,7 +13,9 @@ assert.equal((home.match(/<template data-project-template/g)||[]).length,project
 assert.equal((home.match(/data-project-kind="development"/g)||[]).length,developmentProjects.length);
 assert(home.includes('id="project-filter"')&&home.includes('aria-controls="project-index"'));
 assert.equal((home.match(/data-overflow hidden/g)||[]).length,Math.max(0,projects.length-15));
-assert.equal(projects[0].ruta,'/proyectos/metaphex');
+assert.equal(projects[0].ruta,'/proyectos/pericarion');
+assert(!developmentProjects.some(p=>p.slug==='pericarion'));
+assert(fs.readFileSync('dist/en-desarrollo/pericarion/index.html','utf8').includes(basePath+'/proyectos/pericarion/'),'Pericarion redirect');
 assert(projects.some(p=>p.ruta==='/proyectos/historias-instagram'));
 assert(!home.includes('class="touch-preview"'));
 assert(!home.includes('Índice de proyectos'));
@@ -66,10 +68,11 @@ for(const [i,p] of projects.entries()){
   assert.equal((html.match(/class="case-figure(?: is-(?:detail|overview|bleed|trimmed|width-matched|trim-left))*/g)||[]).length,galleryImages.length,p.title);
   for(const image of galleryImages)assert(html.includes(assetUrl(image.url).replaceAll('&','&amp;')),p.title);
   for(const block of blocks){
-    assert(['image','gallery','text','embed','video','interactive','statement','placeholder','spacer'].includes(block.type),p.title);
+    assert(['image','gallery','text','embed','video','interactive','experience','statement','placeholder','spacer'].includes(block.type),p.title);
     if(block.type==='spacer')assert(p.presentationLayout==='behance-original'&&Number.isInteger(block.lines)&&block.lines>0,p.title);
     if(block.type==='placeholder')assert(block.title&&html.includes(block.title.replaceAll('&','&amp;'))&&html.includes('case-placeholder-panel'),p.title);
     if(block.type==='embed')assert(html.includes(block.url.replaceAll('&','&amp;')),p.title);
+    if(block.type==='experience')assert(html.includes('data-interactive-embed')&&html.includes(assetUrl(block.url))&&fs.existsSync(path.join('dist',block.url))&&html.includes('development-pages.css'),p.title);
     if(block.type==='interactive')assert(html.includes('<inmson-drawing>')&&html.includes('inmson-drawing.js'),p.title);
     if(block.type==='statement'){assert(html.includes(block.text.replaceAll('&','&amp;')),p.title);if(block.label)assert(html.includes(block.label.replaceAll('&','&amp;')),p.title);}
     if(block.type==='video')assert(html.includes(assetUrl(block.url).replaceAll('&','&amp;'))&&fs.existsSync(path.join('dist',block.url)),p.title);
