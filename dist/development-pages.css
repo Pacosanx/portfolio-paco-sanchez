@@ -31,3 +31,14 @@
 
 /* The hero already supplies the divider before the first stage. */
 .development-stages>.development-stage:first-child{border-top:0;padding-top:0}
+.has-experience-overlay{overflow:hidden}
+.experience-overlay{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#030405;color:#fff;overflow:hidden}
+.experience-overlay::backdrop{background:rgb(0 0 0 / .8)}
+.experience-overlay iframe{position:absolute;inset:0;display:block;width:100%;height:100%;border:0}
+.experience-overlay-bar{position:absolute;z-index:1;top:16px;right:20px;display:flex;align-items:center;gap:var(--s4,16px)}
+.experience-overlay-close{width:44px;height:44px;border:0;border-radius:50%;background:rgb(8 8 8 / .55);color:#fff;font:200 30px/1 var(--sans);cursor:pointer;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.experience-overlay-sound{min-height:44px;padding:0 16px;border:0;border-radius:22px;background:rgb(8 8 8 / .55);color:#fff;font:inherit;font-size:.8125rem;cursor:pointer;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.experience-overlay-sound:disabled{opacity:.5;cursor:default}
+.experience-overlay-close:hover,.experience-overlay-sound:not(:disabled):hover{background:rgb(40 40 40 / .75)}
+.experience-overlay-close:focus-visible,.experience-overlay-sound:focus-visible{outline:1px solid #fff;outline-offset:3px}
+@media(max-width:600px){.experience-overlay-bar{top:10px;right:10px}}

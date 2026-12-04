@@ -44,14 +44,46 @@
   });
   const updateEmbedSound=(figure,muted)=>{
     figure.dataset.embedMuted=String(muted);
-    const button=figure.querySelector('[data-embed-sound]');
+    const button=figure.experienceOverlay?.querySelector('[data-embed-sound]');
     if(button){
       button.setAttribute('aria-pressed',String(muted));
       button.textContent=muted?'Activar sonido':'Silenciar';
     }
   };
+  const closeEmbed=figure=>{
+    const overlay=figure.experienceOverlay;
+    if(!overlay)return;
+    figure.experienceOverlay=null;
+    if(overlay.open)overlay.close();
+    overlay.remove();
+    document.documentElement.classList.remove('has-experience-overlay');
+    figure.querySelector('[data-embed-start]')?.focus({preventScroll:true});
+  };
   const startEmbed=figure=>{
-    const viewport=figure.querySelector('[data-embed-viewport]');
+    if(figure.experienceOverlay)return;
+    const overlay=document.createElement('dialog');
+    overlay.className='experience-overlay';
+    overlay.setAttribute('aria-label',figure.dataset.embedTitle);
+    const bar=document.createElement('div');
+    bar.className='experience-overlay-bar';
+    if(figure.hasAttribute('data-embed-audio')){
+      const sound=document.createElement('button');
+      sound.type='button';
+      sound.className='experience-overlay-sound';
+      sound.setAttribute('data-embed-sound','');
+      sound.disabled=true;
+      bar.append(sound);
+    }
+    const closeButton=document.createElement('button');
+    closeButton.type='button';
+    closeButton.className='experience-overlay-close';
+    closeButton.setAttribute('aria-label','Cerrar experiencia');
+    closeButton.textContent='×';
+    bar.append(closeButton);
+    const status=document.createElement('span');
+    status.className='sr-only';
+    status.setAttribute('aria-live','polite');
+    status.setAttribute('data-embed-status','');
     const frame=document.createElement('iframe');
     const url=new URL(figure.dataset.embedSrc,location.href);
     url.searchParams.set('muted',embedState(figure).muted?'1':'0');
@@ -62,39 +94,48 @@
     frame.setAttribute('referrerpolicy','strict-origin-when-cross-origin');
     frame.setAttribute('data-controlled-frame','');
     frame.addEventListener('load',()=>{
-      for(const button of figure.querySelectorAll('[data-embed-sound],[data-embed-reset]'))button.disabled=false;
-      if(figure.hasAttribute('data-embed-audio')){
+      const sound=overlay.querySelector('[data-embed-sound]');
+      if(sound){
+        sound.disabled=false;
         frame.contentWindow?.postMessage({type:'pericarion:set-muted',muted:embedState(figure).muted},location.origin);
       }
+      frame.focus();
     });
-    viewport.replaceChildren(frame);
-    figure.querySelector('[data-embed-status]').textContent='Experiencia iniciada.';
+    overlay.append(frame,bar,status);
+    figure.experienceOverlay=overlay;
+    updateEmbedSound(figure,embedState(figure).muted);
+    closeButton.addEventListener('click',()=>closeEmbed(figure));
+    overlay.addEventListener('close',()=>{if(figure.experienceOverlay===overlay)closeEmbed(figure)});
+    document.body.append(overlay);
+    document.documentElement.classList.add('has-experience-overlay');
+    overlay.showModal();
+    closeButton.focus();
+    status.textContent='Experiencia abierta. Usá el botón Cerrar experiencia, arriba a la derecha, para salir.';
   };
   window.addEventListener('message',event=>{
     if(event.origin!==location.origin||event.data?.type!=='pericarion:state')return;
     const frame=[...document.querySelectorAll('[data-controlled-frame]')].find(frame=>frame.contentWindow===event.source);
     if(!frame)return;
-    const figure=frame.closest('[data-interactive-embed]');
+    const figure=[...document.querySelectorAll('[data-interactive-embed]')].find(figure=>figure.experienceOverlay?.contains(frame));
+    if(!figure)return;
     updateEmbedSound(figure,Boolean(event.data.muted));
-    figure.querySelector('[data-embed-status]').textContent=event.data.muted?'Sonido silenciado.':'Sonido activado.';
+    figure.experienceOverlay.querySelector('[data-embed-status]').textContent=event.data.muted?'Sonido silenciado.':'Sonido activado.';
   });
   document.addEventListener('click',event=>{
     if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
-    const embedButton=event.target.closest('[data-embed-start],[data-embed-reset],[data-embed-sound]');
-    if(embedButton){
-      const figure=embedButton.closest('[data-interactive-embed]');
-      if(!figure||embedButton.disabled)return;
+    const sound=event.target.closest('.experience-overlay [data-embed-sound]');
+    if(sound){
+      const figure=[...document.querySelectorAll('[data-interactive-embed]')].find(figure=>figure.experienceOverlay?.contains(sound));
+      if(!figure||sound.disabled)return;
       event.preventDefault();
-      if(embedButton.hasAttribute('data-embed-sound')){
-        const muted=!embedState(figure).muted;
-        updateEmbedSound(figure,muted);
-        figure.querySelector('[data-controlled-frame]')?.contentWindow?.postMessage({type:'pericarion:set-muted',muted},location.origin);
-      }else{
-        for(const button of figure.querySelectorAll('[data-embed-sound],[data-embed-reset]'))button.disabled=true;
-        startEmbed(figure);
-      }
+      const muted=!embedState(figure).muted;
+      updateEmbedSound(figure,muted);
+      figure.experienceOverlay.querySelector('[data-controlled-frame]')?.contentWindow?.postMessage({type:'pericarion:set-muted',muted},location.origin);
       return;
     }
+    const start=event.target.closest('[data-embed-start]');
+    const figure=start?.closest('[data-interactive-embed]');
+    if(figure){event.preventDefault();startEmbed(figure)}
   });
   const viewer=document.querySelector('#project-viewer');
   if(!viewer||typeof viewer.showModal!=='function')return;
