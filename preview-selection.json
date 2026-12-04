@@ -6,40 +6,68 @@
       "height": 720,
       "role": "whole",
       "geometry": {
-        "x": 1452,
-        "y": 300,
-        "width": 340,
-        "height": 191.25,
-        "rotation": -2.2,
+        "x": 1447,
+        "y": 168,
+        "width": 288,
+        "height": 162,
+        "rotation": -4.6,
+        "zIndex": 1
+      }
+    },
+    {
+      "src": "/assets/previews/pericarion/vr-1.jpg",
+      "width": 720,
+      "height": 720,
+      "role": "detail",
+      "geometry": {
+        "x": 1688,
+        "y": 96,
+        "width": 172,
+        "height": 172,
+        "rotation": 5.4,
         "zIndex": 2
       }
     },
     {
-      "src": "/assets/development/pericarion/web-referencia.jpg",
+      "src": "/assets/previews/pericarion/demo-3d.jpg",
       "width": 1280,
       "height": 720,
       "role": "detail",
       "geometry": {
-        "x": 1606,
-        "y": 500,
-        "width": 250,
-        "height": 140.6,
-        "rotation": 5.4,
+        "x": 1598,
+        "y": 322,
+        "width": 272,
+        "height": 153,
+        "rotation": 3.6,
         "zIndex": 3
       }
     },
     {
-      "src": "/assets/development/pericarion/pericarion-vr-poster.jpg",
-      "width": 1080,
-      "height": 1080,
+      "src": "/assets/previews/pericarion/vr-2.jpg",
+      "width": 720,
+      "height": 720,
       "role": "detail",
       "geometry": {
-        "x": 1470,
-        "y": 110,
-        "width": 170,
-        "height": 170,
-        "rotation": -4.5,
-        "zIndex": 1
+        "x": 1462,
+        "y": 424,
+        "width": 182,
+        "height": 182,
+        "rotation": -6.8,
+        "zIndex": 4
+      }
+    },
+    {
+      "src": "/assets/previews/pericarion/vr-3.jpg",
+      "width": 720,
+      "height": 720,
+      "role": "detail",
+      "geometry": {
+        "x": 1652,
+        "y": 566,
+        "width": 186,
+        "height": 186,
+        "rotation": -3.1,
+        "zIndex": 5
       }
     }
   ],

@@ -3,7 +3,7 @@ export const categories=[
   {id:'realidades',label:'VR y realidad aumentada',group:'Diseño digital',match:/realidad|filtros/i},
   {id:'movimiento',label:'Movimiento y 3D',group:'Diseño digital',match:/movimiento|video|cinética|motion|animación|3d|modelado/i},
   {id:'editorial',label:'Editorial',group:'Gráfica y editorial',match:/editorial|fanzine/i},
-  {id:'grafica',label:'Gráfica e identidad',group:'Gráfica y editorial',match:/identidad|sistema|afiche|esquemática|lenguajes|narrativa|gráfica/i}
+  {id:'grafica',label:'Gráfica e identidad',group:'Gráfica y editorial',match:/identidad|(?<!eco)sistema|afiche|esquemática|lenguajes|narrativa|gráfica/i}
 ];
 export const projectCategories=p=>categories.filter(c=>c.match.test(p.discipline+' '+p.title)).map(c=>c.id);
 export function projectFilters(projects){
