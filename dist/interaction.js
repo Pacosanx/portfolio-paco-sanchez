@@ -99,9 +99,22 @@
         sound.disabled=false;
         frame.contentWindow?.postMessage({type:'pericarion:set-muted',muted:embedState(figure).muted},location.origin);
       }
+      if(figure.dataset.embedHint){
+        try{
+          frame.contentWindow.addEventListener('keydown',event=>{
+            if(event.key==='Escape'&&!frame.contentDocument.pointerLockElement)closeEmbed(figure);
+          });
+        }catch{}
+      }
       frame.focus();
     });
-    overlay.append(frame,bar,status);
+    let hint=null;
+    if(figure.dataset.embedHint){
+      hint=document.createElement('p');
+      hint.className='experience-overlay-hint';
+      hint.textContent=figure.dataset.embedHint;
+    }
+    overlay.append(...[frame,bar,hint,status].filter(Boolean));
     figure.experienceOverlay=overlay;
     updateEmbedSound(figure,embedState(figure).muted);
     closeButton.addEventListener('click',()=>closeEmbed(figure));

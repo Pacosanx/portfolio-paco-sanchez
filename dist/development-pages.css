@@ -41,4 +41,5 @@
 .experience-overlay-sound:disabled{opacity:.5;cursor:default}
 .experience-overlay-close:hover,.experience-overlay-sound:not(:disabled):hover{background:rgb(40 40 40 / .75)}
 .experience-overlay-close:focus-visible,.experience-overlay-sound:focus-visible{outline:1px solid #fff;outline-offset:3px}
-@media(max-width:600px){.experience-overlay-bar{top:10px;right:10px}}
+.experience-overlay-hint{position:absolute;z-index:1;top:16px;left:50%;transform:translateX(-50%);margin:0;padding:12px 18px;border-radius:22px;background:rgb(8 8 8 / .55);color:#fff;font-size:.8125rem;line-height:1.5;white-space:nowrap;pointer-events:none;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+@media(max-width:600px){.experience-overlay-bar{top:10px;right:10px}.experience-overlay-hint{top:auto;bottom:16px}}

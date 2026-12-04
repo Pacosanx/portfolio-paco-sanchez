@@ -83,8 +83,9 @@
           "type": "experience",
           "url": "/assets/development/pericarion/vr-demo.html",
           "title": "Demo de exploración 3D de Pericarion",
-          "caption": "Demo 3D de la realidad virtual · requiere WebGL 2 y teclado.",
-          "startLabel": "Iniciar demo 3D"
+          "caption": "Demo 3D de la realidad virtual · requiere WebGL 2 y teclado. Presioná Esc para salir.",
+          "startLabel": "Iniciar demo 3D",
+          "exitHint": "Presioná Esc para salir"
         }
       ]
     },
