@@ -6,15 +6,16 @@
       "ruta": "/proyectos/pericarion",
       "anio": "2026",
       "context": "En dupla con Nacho Araoz · diseñador de imagen y sonido",
-      "discipline": "Ecosistema digital interactivo / Web / Entorno 3D",
-      "format": "Web · 3D",
+      "discipline": "Ecosistema digital interactivo / Web / Realidad virtual",
+      "format": "Web · VR",
       "descripcion": "Pericarion propone un ecosistema que existe y se transforma independientemente de la presencia humana. ¿Bajo qué condiciones podemos considerar a la tecnología como biología y a la biología como tecnología?",
-      "herramientas": "Investigación y escritura · Diseño de interacción · Experiencia web · Entorno 3D",
+      "herramientas": "Investigación y escritura · Diseño de interacción · Experiencia web · Unity · Realidad virtual",
       "tools": [
         "Investigación y escritura",
         "Diseño de interacción",
         "Experiencia web",
-        "Entorno 3D"
+        "Unity",
+        "Realidad virtual"
       ],
       "imagenes": [],
       "preview": "/assets/development/pericarion/web-cerca.jpg",
@@ -56,11 +57,24 @@
         {
           "type": "text",
           "label": "ETAPA 03",
-          "heading": "Instalación virtual 3D",
-          "text": "La tercera etapa traslada el ecosistema a un entorno inmersivo que se recorre con el cuerpo, en primera persona.",
+          "heading": "Instalación en realidad virtual",
+          "text": "La tercera etapa traslada el ecosistema a una instalación en realidad virtual, desarrollada en Unity, que se recorre con el cuerpo."
+        },
+        {
+          "type": "video",
+          "url": "/assets/development/pericarion/pericarion-vr.mp4",
+          "poster": "/assets/development/pericarion/pericarion-vr-poster.jpg",
+          "title": "Pericarion en realidad virtual",
+          "caption": "Registro de la experiencia en realidad virtual, desarrollada en Unity.",
+          "aspectRatio": 1
+        },
+        {
+          "type": "text",
+          "heading": "Demo navegable",
+          "text": "Una versión en primera persona permite recorrer el entorno desde el navegador, sin visor, como demo de la experiencia en realidad virtual.",
           "links": [
             {
-              "text": "Abrir recorrido 3D en otra pestaña",
+              "text": "Abrir demo 3D en otra pestaña",
               "href": "/assets/development/pericarion/vr-demo.html"
             }
           ]
@@ -69,8 +83,8 @@
           "type": "experience",
           "url": "/assets/development/pericarion/vr-demo.html",
           "title": "Demo de exploración 3D de Pericarion",
-          "caption": "Recorrido 3D · requiere WebGL 2 y teclado.",
-          "startLabel": "Iniciar recorrido 3D"
+          "caption": "Demo 3D de la realidad virtual · requiere WebGL 2 y teclado.",
+          "startLabel": "Iniciar demo 3D"
         }
       ]
     },

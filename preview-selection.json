@@ -27,6 +27,20 @@
         "rotation": 5.4,
         "zIndex": 3
       }
+    },
+    {
+      "src": "/assets/development/pericarion/pericarion-vr-poster.jpg",
+      "width": 1080,
+      "height": 1080,
+      "role": "detail",
+      "geometry": {
+        "x": 1470,
+        "y": 110,
+        "width": 170,
+        "height": 170,
+        "rotation": -4.5,
+        "zIndex": 1
+      }
     }
   ],
   "/proyectos/metaphex": [
