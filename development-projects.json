@@ -158,7 +158,8 @@
       "url": "/assets/development/espora/pantallas/espora-2.webp",
       "alt": "Jardín 3D de Espora, con muestras de hongos y referencias a distintas especies.",
       "width": 1280,
-      "height": 720
+      "height": 720,
+      "frame": false
     }
   },
   {
