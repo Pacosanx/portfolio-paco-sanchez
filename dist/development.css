@@ -18,3 +18,5 @@
 .development-project.resource-entry{display:grid;grid-template-rows:auto 1fr auto auto}
 
 .development-project .resource-context>p{text-wrap:pretty}
+
+.development-project-preview.is-rounded img{border-radius:2.7%/4.8%}

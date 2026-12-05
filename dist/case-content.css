@@ -165,4 +165,4 @@
 .case-figure.is-trim-left img{width:100.35%;max-width:none;margin-left:-.35%}
 
 /* Videos that behave like GIFs: autoplay, loop, muted, no controls. */
-.case-figure video.case-ambient{display:block;width:100%;height:auto;pointer-events:none;background:transparent}
+.case-figure.is-rounded img,.case-figure.is-rounded video{border-radius:2.7%/4.8%;overflow:hidden}.case-figure video.case-ambient{display:block;width:100%;height:auto;pointer-events:none;background:transparent}

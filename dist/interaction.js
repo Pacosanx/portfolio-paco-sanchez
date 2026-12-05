@@ -35,6 +35,7 @@
       if(!source)return;
       event.preventDefault();
       imageTrigger=trigger;
+      imageViewer.classList.toggle('is-rounded',!!trigger.closest('.is-rounded'));
       const label=clip?trigger.getAttribute('aria-label')?.replace(/^Ampliar: /,''):source.alt;
       if(clip){
         image.hidden=true;
@@ -54,7 +55,7 @@
     });
     closeButton.addEventListener('click',closeImageViewer);
     imageViewer.addEventListener('click',event=>{if(event.target===imageViewer)closeImageViewer()});
-    imageViewer.addEventListener('close',()=>{viewerVideo.pause();viewerVideo.removeAttribute('src');viewerVideo.load();viewerVideo.hidden=true;image.hidden=false;image.removeAttribute('src');image.alt='';caption.textContent='';imageTrigger?.focus({preventScroll:true});imageTrigger=null});
+    imageViewer.addEventListener('close',()=>{imageViewer.classList.remove('is-rounded');viewerVideo.pause();viewerVideo.removeAttribute('src');viewerVideo.load();viewerVideo.hidden=true;image.hidden=false;image.removeAttribute('src');image.alt='';caption.textContent='';imageTrigger?.focus({preventScroll:true});imageTrigger=null});
     imageViewer.addEventListener('cancel',event=>{event.preventDefault();closeImageViewer()});
   }
   const embedState=figure=>({

@@ -186,7 +186,8 @@
         "alt": "Pantalla táctil blanca sobre un pedestal en una sala de museo, con la portada de Micromundos.",
         "caption": "Propuesta de instalación · pantalla táctil en sala",
         "width": 1280,
-        "height": 720
+        "height": 720,
+        "rounded": false
       },
       {
         "type": "text",
@@ -625,7 +626,9 @@
       "alt": "Placa propia de Micromundos con colonias de bacterias, levaduras y mohos.",
       "width": 1280,
       "height": 720,
-      "frame": false
-    }
+      "frame": false,
+      "rounded": true
+    },
+    "roundedMedia": true
   }
 ]
