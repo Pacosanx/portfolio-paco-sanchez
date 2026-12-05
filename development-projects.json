@@ -370,7 +370,8 @@
       "url": "/assets/development/micromundos/pantallas/micromundos-03.webp",
       "alt": "Placa de Petri gráfica de Micromundos con colonias de colores.",
       "width": 1280,
-      "height": 720
+      "height": 720,
+      "frame": false
     }
   }
 ]
