@@ -246,12 +246,13 @@
     chromaticText.setAttribute('mode', 'screen');
     filter.append(map, smoothMap, displacement, softText, red, green, blue, redOffset, blueOffset, redGreen, chromaticText);
     filterSvg.append(filter);
-    return { element, filter, map, bitmap: createLensBitmap(), href: '', redOffset, blueOffset };
+    return { element, filter, map, bitmap: createLensBitmap(), href: '', shift: NaN, region: '', redOffset, blueOffset };
   });
   let lastLensProgress = -1;
   let lastLensScroll = -1;
   let lastLensSize = '';
   let lastLensUpdate = -Infinity;
+  let lensBusy = false;
 
   function refractText(fieldBounds, force) {
     const size = `${innerWidth}:${innerHeight}`;
@@ -259,8 +260,9 @@
     const progressStep = compactDevice ? 0.004 : 0.001;
     const scrollStep = compactDevice ? 2.5 : 0.5;
     if (Math.abs(lastLensProgress - scrollProgress) < progressStep && Math.abs(lastLensScroll - scrollY) < scrollStep && lastLensSize === size) return;
-    const lensUpdateRate = compactDevice ? 15 : 24;
-    if (!force && now - lastLensUpdate < 1000 / lensUpdateRate && lastLensSize === size) return;
+    // The text lens follows the display, but yields to the page when frames run late.
+    const lensUpdateRate = lensBusy ? (compactDevice ? 12 : 20) : (compactDevice ? 30 : 60);
+    if (!force && now - lastLensUpdate < 1000 / lensUpdateRate - 2 && lastLensSize === size) return;
     lastLensProgress = scrollProgress;
     lastLensScroll = scrollY;
     lastLensSize = size;
@@ -294,8 +296,13 @@
       const distortionFade = smooth(0.015, 0.22, scrollProgress);
       const departure = smooth(0.12, 0.48, scrollProgress) * (1 - smooth(12, 180, bounds.top));
       const channelShift = 0.25 + departure * 1.2;
-      lens.redOffset.setAttribute('dx', `${channelShift}`);
-      lens.blueOffset.setAttribute('dx', `${-channelShift}`);
+      // Each attribute write invalidates the SVG filter: write only what changed.
+      const shift = Math.round(channelShift * 20) / 20;
+      if (shift !== lens.shift) {
+        lens.shift = shift;
+        lens.redOffset.setAttribute('dx', `${shift}`);
+        lens.blueOffset.setAttribute('dx', `${-shift}`);
+      }
       const pad = 32;
       const w = bounds.width + pad * 2;
       const h = bounds.height + pad * 2;
@@ -342,11 +349,15 @@
         lens.element.style.removeProperty('filter');
         continue;
       }
-      for (const node of [lens.filter, lens.map]) {
-        node.setAttribute('x', `${-pad}`);
-        node.setAttribute('y', `${-pad}`);
-        node.setAttribute('width', `${w}`);
-        node.setAttribute('height', `${h}`);
+      const region = `${w}x${h}`;
+      if (region !== lens.region) {
+        lens.region = region;
+        for (const node of [lens.filter, lens.map]) {
+          node.setAttribute('x', `${-pad}`);
+          node.setAttribute('y', `${-pad}`);
+          node.setAttribute('width', `${w}`);
+          node.setAttribute('height', `${h}`);
+        }
       }
       const href = lensBitmapURL(lens.bitmap);
       if (href !== lens.href) {
@@ -377,13 +388,12 @@
     if (reduced.matches) {
       scrollProgress = targetScroll;
       draw();
-    } else if (Math.abs(targetScroll - scrollProgress) > 0.12) {
-      // Large scroll jumps should never leave the lens behind a clipped section edge.
-      scrollProgress = targetScroll;
-      draw();
+    } else {
+      // Large scroll jumps should never leave the lens behind a clipped section edge:
+      // cap the lag so the lens travels with the page instead of snapping into place.
+      const maxLag = 0.12;
+      scrollProgress = Math.max(targetScroll - maxLag, Math.min(targetScroll + maxLag, scrollProgress));
       if (inView && !frame) sync();
-    } else if (inView && !frame) {
-      sync();
     }
   }
   function resize() {
@@ -407,6 +417,7 @@
       return;
     }
     const dt = Number.isFinite(last) ? Math.min(now - last, 80) / 1000 : 1 / 60;
+    lensBusy = Number.isFinite(last) && now - last > (compactDevice ? 40 : 20);
     last = now;
     elapsed += dt;
     const follow = 1 - Math.exp(-dt * 9);
