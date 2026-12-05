@@ -34,6 +34,8 @@
     uniform vec3 pointer;
     uniform float scrollProgress;
     uniform vec3 viewGeometry;
+    // Per-frame lens state, computed once on the CPU: bandY, width, curvature, chromatic split.
+    uniform vec4 band;
 
     float bayer2(vec2 p) {
       p = mod(floor(p), 2.0);
@@ -50,10 +52,9 @@
       float screenY = (1.0 - uv.y) * viewGeometry.y + viewGeometry.x;
       vec2 viewUV = vec2(uv.x, 1.0 - screenY / viewGeometry.z);
       vec2 ray = (viewUV - 0.5) * 2.0;
-      float travel = 1.0 - pow(1.0 - scrollProgress, 1.6);
-      float bandY = mix(0.16, 1.16, travel);
-      float width = 0.12 + 0.08 * sin(travel * 3.14159265);
-      float curvature = mix(0.42, 1.0, smoothstep(0.0, 0.36, travel));
+      float bandY = band.x;
+      float width = band.y;
+      float curvature = band.z;
       vec2 surface = vec2(0.5 + (viewUV.x - 0.5) / (1.0 + 0.30 * ray.y * ray.y),
                           0.5 + (viewUV.y - 0.5) / (1.0 + curvature * ray.x * ray.x + 0.20 * ray.y * ray.y));
       vec2 cursorUV = vec2(pointer.x, 1.0 - ((1.0 - pointer.y) * viewGeometry.y + viewGeometry.x) / viewGeometry.z);
@@ -62,22 +63,25 @@
       surface += (viewUV - cursorUV) * touch * 0.15;
       float d = surface.y - bandY;
       d += sin(viewUV.x * 5.0 + time * 0.18) * 0.003;
+      float halo = profile(d, width + 0.045);
+      // The field continues below the hero; its profile supplies the natural falloff.
+      float alpha = clamp(halo * 1.7, 0.0, 0.98);
+      // Outside the halo the pixel rounds to transparent: skip the rest of the work.
+      if (alpha < 0.0015) { gl_FragColor = vec4(0.0); return; }
 
       // One continuous cobalt / cyan / green gradient, refracted by the same lens.
       float edges = pow(abs(ray.x), 0.85);
-      float gradientX = surface.x + ray.x * exp(-pow(d / (width * 1.6), 2.0)) * 0.04;
+      float lensFalloff = d / (width * 1.6);
+      float gradientX = surface.x + ray.x * exp(-lensFalloff * lensFalloff) * 0.04;
       vec3 cobalt = vec3(0.012, 0.085, 0.84);
       vec3 cyan = vec3(0.0, 0.47, 0.76);
       vec3 tint = mix(cobalt, cyan, clamp(edges * 0.76 + smoothstep(0.52, 0.97, gradientX) * 0.16, 0.0, 1.0));
       float greenDistance = (gradientX - 0.76) / 0.12;
       float green = exp(-(greenDistance * greenDistance));
       tint = mix(tint, vec3(0.005, 0.64, 0.24), green * 0.30);
-      float split = (0.002 + edges * 0.004) * sin(travel * 3.14159265);
+      float split = (0.002 + edges * 0.004) * band.w;
       vec3 core = vec3(profile(d + split, width), profile(d, width), profile(d - split, width));
-      float halo = profile(d, width + 0.045);
       vec3 light = tint * (0.45 + core * 0.55);
-      // The field continues below the hero; its profile supplies the natural falloff.
-      float alpha = clamp(halo * 1.7, 0.0, 0.98);
 
       // Small crosses travel with the plane and share its refraction, revealing the lens.
       vec2 grid = vec2(surface.x * resolution.x / pixelRatio, (surface.y - bandY) * viewGeometry.z) / 10.0;
@@ -136,7 +140,7 @@
   const position = gl.getAttribLocation(program, 'position');
   gl.enableVertexAttribArray(position);
   gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
-  const uniforms = Object.fromEntries(['resolution', 'pixelRatio', 'time', 'pointer', 'scrollProgress', 'viewGeometry'].map(key => [key, gl.getUniformLocation(program, key)]));
+  const uniforms = Object.fromEntries(['resolution', 'pixelRatio', 'time', 'pointer', 'scrollProgress', 'viewGeometry', 'band'].map(key => [key, gl.getUniformLocation(program, key)]));
   const compactDevice = matchMedia('(max-width: 700px), (pointer: coarse)').matches;
   const lensMapWidth = compactDevice ? 64 : 128;
   const lensMapHeight = compactDevice ? 32 : 64;
@@ -160,6 +164,30 @@
   filterSvg.style.position = 'absolute';
   opening.prepend(filterSvg);
   const textTargets = compactDevice ? '.opening-copy' : '.opening-label, .opening-copy, .opening-lead, .opening-cue';
+  // Uncompressed 24-bit BMP: the displacement map is rebuilt often, and encoding
+  // a PNG with canvas.toDataURL on every update was the costliest step.
+  function createLensBitmap() {
+    const rowBytes = (lensMapWidth * 3 + 3) & ~3;
+    const bytes = new Uint8Array(54 + rowBytes * lensMapHeight);
+    const header = new DataView(bytes.buffer);
+    bytes[0] = 0x42; bytes[1] = 0x4d;
+    header.setUint32(2, bytes.length, true);
+    header.setUint32(10, 54, true);
+    header.setUint32(14, 40, true);
+    header.setInt32(18, lensMapWidth, true);
+    header.setInt32(22, lensMapHeight, true);
+    header.setUint16(26, 1, true);
+    header.setUint16(28, 24, true);
+    header.setUint32(34, rowBytes * lensMapHeight, true);
+    // The blue channel is unused by the displacement and stays neutral.
+    bytes.fill(128, 54);
+    return { bytes, rowBytes, columnRay: new Float64Array(lensMapWidth), columnBend: new Float64Array(lensMapWidth), rowView: new Float64Array(lensMapHeight), rowBend: new Float64Array(lensMapHeight) };
+  }
+  function lensBitmapURL(bitmap) {
+    let binary = '';
+    for (let i = 0; i < bitmap.bytes.length; i += 0x8000) binary += String.fromCharCode.apply(null, bitmap.bytes.subarray(i, i + 0x8000));
+    return `data:image/bmp;base64,${btoa(binary)}`;
+  }
   const textLenses = [...opening.querySelectorAll(textTargets)].map((element, index) => {
     const filter = document.createElementNS(svgNS, 'filter');
     filter.id = `opening-scroll-lens-${index}`;
@@ -218,24 +246,21 @@
     chromaticText.setAttribute('mode', 'screen');
     filter.append(map, smoothMap, displacement, softText, red, green, blue, redOffset, blueOffset, redGreen, chromaticText);
     filterSvg.append(filter);
-    const bitmap = document.createElement('canvas');
-    bitmap.width = lensMapWidth;
-    bitmap.height = lensMapHeight;
-    return { element, filter, map, bitmap, context: bitmap.getContext('2d'), redOffset, blueOffset };
+    return { element, filter, map, bitmap: createLensBitmap(), href: '', redOffset, blueOffset };
   });
   let lastLensProgress = -1;
   let lastLensScroll = -1;
   let lastLensSize = '';
   let lastLensUpdate = -Infinity;
 
-  function refractText(fieldBounds) {
+  function refractText(fieldBounds, force) {
     const size = `${innerWidth}:${innerHeight}`;
     const now = performance.now();
     const progressStep = compactDevice ? 0.004 : 0.001;
     const scrollStep = compactDevice ? 2.5 : 0.5;
     if (Math.abs(lastLensProgress - scrollProgress) < progressStep && Math.abs(lastLensScroll - scrollY) < scrollStep && lastLensSize === size) return;
     const lensUpdateRate = compactDevice ? 15 : 24;
-    if (now - lastLensUpdate < 1000 / lensUpdateRate && lastLensSize === size) return;
+    if (!force && now - lastLensUpdate < 1000 / lensUpdateRate && lastLensSize === size) return;
     lastLensProgress = scrollProgress;
     lastLensScroll = scrollY;
     lastLensSize = size;
@@ -251,7 +276,7 @@
     };
     for (const lens of textLenses) {
       const bounds = lens.element.getBoundingClientRect();
-      if (!lens.context || reduced.matches || scrollProgress < 0.015 || bounds.bottom < 0 || bounds.top > innerHeight) {
+      if (reduced.matches || scrollProgress < 0.015 || bounds.bottom < 0 || bounds.top > innerHeight) {
         lens.element.style.removeProperty('filter');
         continue;
       }
@@ -274,24 +299,43 @@
       const pad = 32;
       const w = bounds.width + pad * 2;
       const h = bounds.height + pad * 2;
-      const image = lens.context.createImageData(lensMapWidth, lensMapHeight);
+      const { bytes, rowBytes, columnRay, columnBend, rowView, rowBend } = lens.bitmap;
+      // The lens is a product of a column term and a row term: compute each once.
+      for (let x = 0; x < lensMapWidth; x++) {
+        const screenX = bounds.left - pad + (x + 0.5) / lensMapWidth * w;
+        const rx = ((screenX - fieldBounds.left) / fieldBounds.width - 0.5) * 2;
+        columnRay[x] = rx;
+        columnBend[x] = 1 + curvature * rx * rx;
+      }
+      for (let y = 0; y < lensMapHeight; y++) {
+        const screenY = bounds.top - pad + (y + 0.5) / lensMapHeight * h;
+        const vy = 1 - screenY / innerHeight;
+        const ry = (vy - 0.5) * 2;
+        rowView[y] = vy - 0.5;
+        rowBend[y] = 0.20 * ry * ry;
+      }
+      const shiftX = 20 / 64 * 255 * distortionFade;
+      const shiftY = 42 / 64 * 255 * distortionFade;
       let strongest = 0;
       for (let y = 0; y < lensMapHeight; y++) {
-        for (let x = 0; x < lensMapWidth; x++) {
-          const screenX = bounds.left - pad + (x + 0.5) / lensMapWidth * w;
-          const screenY = bounds.top - pad + (y + 0.5) / lensMapHeight * h;
-          const rx = ((screenX - fieldBounds.left) / fieldBounds.width - 0.5) * 2;
-          const vy = 1 - screenY / innerHeight;
-          const ry = (vy - 0.5) * 2;
-          const surfaceY = 0.5 + (vy - 0.5) / (1 + curvature * rx * rx + 0.20 * ry * ry);
-          const d = (surfaceY - bandY) / width;
+        // BMP rows run bottom-up and store blue, green, red.
+        let offset = 54 + (lensMapHeight - 1 - y) * rowBytes;
+        const view = rowView[y];
+        const bendY = rowBend[y];
+        for (let x = 0; x < lensMapWidth; x++, offset += 3) {
+          const d = (0.5 + view / (columnBend[x] + bendY) - bandY) / width;
+          // Beyond 3.2 widths the influence is below 1e-6: the texel stays neutral.
+          if (d > 3.2 || d < -3.2) {
+            bytes[offset + 1] = 128;
+            bytes[offset + 2] = 128;
+            continue;
+          }
           const influence = Math.exp(-d * d * 1.35);
-          strongest = Math.max(strongest, influence);
-          const offset = (y * lensMapWidth + x) * 4;
-          image.data[offset] = 128 + rx * influence * 20 / 64 * 255 * distortionFade;
-          image.data[offset + 1] = 128 - d * influence * 42 / 64 * 255 * distortionFade;
-          image.data[offset + 2] = 128;
-          image.data[offset + 3] = 255;
+          if (influence > strongest) strongest = influence;
+          const g = 128 - d * influence * shiftY;
+          const r = 128 + columnRay[x] * influence * shiftX;
+          bytes[offset + 1] = g <= 0 ? 0 : g >= 255 ? 255 : (g + 0.5) | 0;
+          bytes[offset + 2] = r <= 0 ? 0 : r >= 255 ? 255 : (r + 0.5) | 0;
         }
       }
       if (strongest < 0.025) {
@@ -304,20 +348,27 @@
         node.setAttribute('width', `${w}`);
         node.setAttribute('height', `${h}`);
       }
-      lens.context.putImageData(image, 0, 0);
-      lens.map.setAttribute('href', lens.bitmap.toDataURL());
+      const href = lensBitmapURL(lens.bitmap);
+      if (href !== lens.href) {
+        lens.href = href;
+        lens.map.setAttribute('href', href);
+      }
       lens.element.style.filter = `url(#${lens.filter.id})`;
     }
   }
 
-  function draw() {
+  function draw(force) {
     if (lost) return;
+    const travel = 1 - Math.pow(1 - scrollProgress, 1.6);
+    const bend = Math.min(1, travel / 0.36);
+    gl.uniform4f(uniforms.band, 0.16 + travel, 0.12 + 0.08 * Math.sin(travel * Math.PI),
+      0.42 + 0.58 * bend * bend * (3 - 2 * bend), Math.sin(travel * Math.PI));
     gl.uniform1f(uniforms.time, reduced.matches ? 0 : elapsed);
     gl.uniform3f(uniforms.pointer, pointer.x, pointer.y, reduced.matches ? 0 : pointer.active);
     gl.uniform1f(uniforms.scrollProgress, scrollProgress);
     const fieldBounds = field.getBoundingClientRect();
     gl.uniform3f(uniforms.viewGeometry, fieldBounds.top, fieldBounds.height, innerHeight);
-    refractText(fieldBounds);
+    refractText(fieldBounds, force);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
   function updateScroll() {
@@ -350,20 +401,28 @@
   function animate(now) {
     frame = 0;
     if (!inView || document.hidden || reduced.matches || lost) return;
-    const scrollMoving = Math.abs(targetScroll - scrollProgress) > 0.002;
-    const pointerMoving = Math.abs(targetPointer.x - pointer.x) + Math.abs(targetPointer.y - pointer.y) + Math.abs(targetPointer.active - pointer.active) > 0.01;
-    const frameRate = compactDevice ? (scrollMoving || pointerMoving ? 24 : 15) : (scrollMoving || pointerMoving ? 30 : 24);
-    const frameInterval = 1000 / frameRate;
-    if (now - last >= frameInterval) {
-      const dt = Number.isFinite(last) ? Math.min(now - last, 80) / 1000 : 1 / 30;
-      elapsed += dt;
-      const follow = 1 - Math.exp(-dt * 9);
-      for (const key of ['x', 'y', 'active']) pointer[key] += (targetPointer[key] - pointer[key]) * follow;
-      scrollProgress += (targetScroll - scrollProgress) * (1 - Math.exp(-dt * 6));
-      last = now;
-      draw();
+    // Phones cap the lens at 30 fps; desktops follow the display while something moves.
+    if (compactDevice && now - last < 1000 / 30 - 2) {
+      frame = requestAnimationFrame(animate);
+      return;
     }
-    frame = requestAnimationFrame(animate);
+    const dt = Number.isFinite(last) ? Math.min(now - last, 80) / 1000 : 1 / 60;
+    last = now;
+    elapsed += dt;
+    const follow = 1 - Math.exp(-dt * 9);
+    for (const key of ['x', 'y', 'active']) pointer[key] += (targetPointer[key] - pointer[key]) * follow;
+    scrollProgress += (targetScroll - scrollProgress) * (1 - Math.exp(-dt * 6));
+    const scrollMoving = Math.abs(targetScroll - scrollProgress) > 0.0005;
+    const pointerMoving = Math.abs(targetPointer.x - pointer.x) + Math.abs(targetPointer.y - pointer.y) + Math.abs(targetPointer.active - pointer.active) > 0.002;
+    if (scrollMoving || pointerMoving) {
+      draw();
+      frame = requestAnimationFrame(animate);
+      return;
+    }
+    // At rest the field holds still: settle exactly and stop until scroll or pointer moves again.
+    scrollProgress = targetScroll;
+    Object.assign(pointer, targetPointer);
+    draw(true);
   }
   function sync() {
     cancelAnimationFrame(frame);
@@ -386,8 +445,12 @@
     targetPointer.x = Math.max(0, Math.min(1, (event.clientX - bounds.left) / bounds.width));
     targetPointer.y = Math.max(-0.2, Math.min(1.3, 1 - (event.clientY - bounds.top) / bounds.height));
     targetPointer.active = 1;
+    if (inView && !frame) sync();
   }, { passive: true });
-  opening.addEventListener('pointerleave', () => { targetPointer.active = 0; });
+  opening.addEventListener('pointerleave', () => {
+    targetPointer.active = 0;
+    if (inView && !frame) sync();
+  });
   canvas.addEventListener('webglcontextlost', event => {
     event.preventDefault();
     lost = true;
