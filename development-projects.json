@@ -160,5 +160,217 @@
       "width": 1280,
       "height": 720
     }
+  },
+  {
+    "slug": "micromundos",
+    "title": "Micromundos",
+    "context": "2026 · Contraparte de Espora",
+    "status": "Prototipo publicado · proyecto en evolución",
+    "discipline": "Atlas interactivo de microorganismos para pantalla táctil",
+    "summary": "Micromundos es un atlas interactivo de bacterias, levaduras y mohos pensado para una pantalla táctil de museo: se recorren muestras, se conocen sus grupos y se siembra una placa propia.",
+    "description": "Micromundos es la contraparte de Espora: un atlas interactivo de una colección de bacterias, levaduras y mohos que viven en la comida, en las casas y en nuestro propio cuerpo. Está pensado para una pantalla táctil de 27\" en el Museo de Ciencias Interactivo de la UNC, de uso de pie y para público general. Se pueden recorrer las muestras, conocer a cada grupo y sembrar una placa propia.",
+    "tools": [
+      "Figma",
+      "Sistema gráfico e identidad",
+      "Visualización de datos",
+      "Diseño de interacción táctil",
+      "Desarrollo web"
+    ],
+    "sections": [],
+    "images": [],
+    "presentation": [
+      {
+        "type": "image",
+        "url": "/assets/development/micromundos/totem.webp",
+        "alt": "Pantalla táctil blanca sobre un pedestal en una sala de museo, con la portada de Micromundos.",
+        "caption": "Propuesta de instalación · pantalla táctil en sala",
+        "width": 1280,
+        "height": 720
+      },
+      {
+        "type": "text",
+        "label": "PROTOTIPO INTERACTIVO · EN DESARROLLO",
+        "heading": "Explorar Micromundos",
+        "text": "El prototipo se usa en el navegador, con mouse o con el dedo. La colección es ficticia y las reacciones de TU PLACA son interpretaciones gráficas.",
+        "links": [
+          {
+            "text": "Probar prototipo interactivo",
+            "href": "https://pacosanx.github.io/Micromundos-espora/"
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "label": "01 / Las muestras",
+        "heading": "Una colección en una placa",
+        "text": "La portada es una placa de Petri gráfica: cada colonia es una muestra de la colección. Tocar una la destaca y abre su ficha, con su grupo, su estado, sus colonias y sus especies."
+      },
+      {
+        "type": "image",
+        "url": "/assets/development/micromundos/pantallas/micromundos-03.webp",
+        "alt": "Placa de Petri gráfica con colonias de colores superpuestas, anillos de años y un control de zoom en arco.",
+        "caption": "Placa · la colección completa",
+        "width": 1280,
+        "height": 720
+      },
+      {
+        "type": "gallery",
+        "columns": 2,
+        "layout": "espora-pair",
+        "images": [
+          {
+            "type": "image",
+            "url": "/assets/development/micromundos/pantallas/micromundos-01.webp",
+            "alt": "Portada de Micromundos: el nombre compuesto con colonias de colores y la marca Espora.",
+            "caption": "Portada",
+            "width": 1280,
+            "height": 720
+          },
+          {
+            "type": "image",
+            "url": "/assets/development/micromundos/interacciones/placa-ficha.gif",
+            "still": "/assets/development/micromundos/interacciones/placa-ficha.webp",
+            "alt": "Selección de una colonia en la placa y apertura de su ficha.",
+            "caption": "Placa · abrir una muestra",
+            "width": 560,
+            "height": 322
+          }
+        ]
+      },
+      {
+        "type": "image",
+        "url": "/assets/development/micromundos/pantallas/micromundos-05.webp",
+        "alt": "Ficha del yogur natural abierta sobre la placa, junto al listado completo de muestras.",
+        "caption": "Ficha y listado · buscar una muestra",
+        "width": 1280,
+        "height": 720,
+        "size": "detail"
+      },
+      {
+        "type": "text",
+        "label": "02 / Las relaciones",
+        "heading": "Otras formas de leer la colección",
+        "text": "VÍNCULOS une las muestras que comparten especies y MUESTRARIO las ordena en una grilla. Son tres vistas de los mismos datos."
+      },
+      {
+        "type": "gallery",
+        "columns": 2,
+        "layout": "espora-pair-reverse",
+        "images": [
+          {
+            "type": "image",
+            "url": "/assets/development/micromundos/pantallas/micromundos-06.webp",
+            "alt": "Vista de vínculos: las muestras en un círculo, unidas por curvas de color según las especies que comparten.",
+            "caption": "Vínculos · muestras que comparten especies",
+            "width": 1280,
+            "height": 720
+          },
+          {
+            "type": "image",
+            "url": "/assets/development/micromundos/interacciones/vinculos-muestrario.gif",
+            "still": "/assets/development/micromundos/interacciones/vinculos-muestrario.webp",
+            "alt": "Paso de la vista de vínculos al muestrario.",
+            "caption": "Vínculos y muestrario",
+            "width": 560,
+            "height": 322
+          }
+        ]
+      },
+      {
+        "type": "image",
+        "url": "/assets/development/micromundos/pantallas/micromundos-08.webp",
+        "alt": "Muestrario: las muestras ordenadas en una grilla de pequeñas colonias.",
+        "caption": "Muestrario · la colección en grilla",
+        "width": 1280,
+        "height": 720,
+        "size": "detail"
+      },
+      {
+        "type": "text",
+        "label": "03 / El glosario",
+        "heading": "Tres universos",
+        "text": "El glosario presenta los términos y los tres grupos de la colección. Cada universo tiene su color, sus formas y una sección «Dónde están», que muestra en qué entornos viven."
+      },
+      {
+        "type": "image",
+        "url": "/assets/development/micromundos/pantallas/micromundos-09.webp",
+        "alt": "Glosario con tres colonias grandes: bacterias en rosa, levaduras en amarillo y mohos en verde.",
+        "caption": "Glosario · bacterias, levaduras y mohos",
+        "width": 1280,
+        "height": 720
+      },
+      {
+        "type": "gallery",
+        "columns": 2,
+        "layout": "espora-pair",
+        "images": [
+          {
+            "type": "image",
+            "url": "/assets/development/micromundos/interacciones/glosario-paleta.gif",
+            "still": "/assets/development/micromundos/interacciones/glosario-paleta.webp",
+            "alt": "Recorrido por los universos del glosario y sus colores.",
+            "caption": "Glosario · los colores de cada universo",
+            "width": 480,
+            "height": 276
+          },
+          {
+            "type": "image",
+            "url": "/assets/development/micromundos/pantallas/micromundos-13.webp",
+            "alt": "Sección «Dónde están» del universo bacterias, con una mano como entorno.",
+            "caption": "Dónde están · la mano como entorno",
+            "width": 1280,
+            "height": 720
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "label": "04 / Tu placa",
+        "heading": "Sembrar una placa propia",
+        "text": "En TU PLACA se arrastran colonias desde una biblioteca, se giran, se multiplican y se transforman. Cuando dos colonias se encuentran reaccionan. La placa terminada se firma y se guarda como imagen."
+      },
+      {
+        "type": "image",
+        "url": "/assets/development/micromundos/interacciones/tu-placa.gif",
+        "still": "/assets/development/micromundos/interacciones/tu-placa.webp",
+        "alt": "Arrastre de colonias desde la biblioteca hasta la placa propia.",
+        "caption": "Tu placa · sembrar colonias",
+        "width": 560,
+        "height": 322
+      },
+      {
+        "type": "gallery",
+        "columns": 2,
+        "layout": "espora-pair-reverse",
+        "images": [
+          {
+            "type": "image",
+            "url": "/assets/development/micromundos/pantallas/micromundos-34.webp",
+            "alt": "Placa propia con colonias de los tres grupos y las herramientas de edición.",
+            "caption": "Tu placa · una composición",
+            "width": 1280,
+            "height": 720
+          },
+          {
+            "type": "image",
+            "url": "/assets/development/micromundos/pantallas/micromundos-36.webp",
+            "alt": "Pantalla para dictar o escribir el nombre de la placa antes de guardarla.",
+            "caption": "Firmar la placa",
+            "width": 1280,
+            "height": 720
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "text": "Las capturas y las interacciones corresponden al prototipo de noviembre de 2026. El proyecto continúa en desarrollo."
+      }
+    ],
+    "cardImage": {
+      "url": "/assets/development/micromundos/pantallas/micromundos-03.webp",
+      "alt": "Placa de Petri gráfica de Micromundos con colonias de colores.",
+      "width": 1280,
+      "height": 720
+    }
   }
 ]
