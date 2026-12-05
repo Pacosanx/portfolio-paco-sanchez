@@ -202,9 +202,47 @@
       },
       {
         "type": "text",
-        "label": "01 / Las muestras",
+        "label": "01 / Tu placa",
+        "heading": "Sembrar una placa propia",
+        "text": "Es el centro de Micromundos. Cada visitante arrastra colonias desde una biblioteca, las gira, las multiplica y las transforma. Cuando dos colonias se encuentran reaccionan. La placa terminada se firma y se guarda como imagen."
+      },
+      {
+        "type": "image",
+        "url": "/assets/development/micromundos/interacciones/tu-placa.gif",
+        "still": "/assets/development/micromundos/interacciones/tu-placa.webp",
+        "alt": "Arrastre de colonias desde la biblioteca hasta la placa propia.",
+        "caption": "Tu placa · sembrar colonias",
+        "width": 560,
+        "height": 322
+      },
+      {
+        "type": "gallery",
+        "columns": 2,
+        "layout": "espora-pair-reverse",
+        "images": [
+          {
+            "type": "image",
+            "url": "/assets/development/micromundos/pantallas/micromundos-34.webp",
+            "alt": "Placa propia con colonias de los tres grupos y las herramientas de edición.",
+            "caption": "Tu placa · una composición",
+            "width": 1280,
+            "height": 720
+          },
+          {
+            "type": "image",
+            "url": "/assets/development/micromundos/pantallas/micromundos-36.webp",
+            "alt": "Pantalla para dictar o escribir el nombre de la placa antes de guardarla.",
+            "caption": "Firmar la placa",
+            "width": 1280,
+            "height": 720
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "label": "02 / Las muestras",
         "heading": "Una colección en una placa",
-        "text": "La portada es una placa de Petri gráfica: cada colonia es una muestra de la colección. Tocar una la destaca y abre su ficha, con su grupo, su estado, sus colonias y sus especies."
+        "text": "Las colonias de TU PLACA salen de una colección. La portada es una placa de Petri gráfica: cada colonia es una muestra. Tocar una la destaca y abre su ficha, con su grupo, su estado, sus colonias y sus especies."
       },
       {
         "type": "image",
@@ -249,7 +287,7 @@
       },
       {
         "type": "text",
-        "label": "02 / Las relaciones",
+        "label": "03 / Las relaciones",
         "heading": "Otras formas de leer la colección",
         "text": "VÍNCULOS une las muestras que comparten especies y MUESTRARIO las ordena en una grilla. Son tres vistas de los mismos datos."
       },
@@ -288,7 +326,7 @@
       },
       {
         "type": "text",
-        "label": "03 / El glosario",
+        "label": "04 / El glosario",
         "heading": "Tres universos",
         "text": "El glosario presenta los términos y los tres grupos de la colección. Cada universo tiene su color, sus formas y una sección «Dónde están», que muestra en qué entornos viven."
       },
@@ -326,50 +364,12 @@
       },
       {
         "type": "text",
-        "label": "04 / Tu placa",
-        "heading": "Sembrar una placa propia",
-        "text": "En TU PLACA se arrastran colonias desde una biblioteca, se giran, se multiplican y se transforman. Cuando dos colonias se encuentran reaccionan. La placa terminada se firma y se guarda como imagen."
-      },
-      {
-        "type": "image",
-        "url": "/assets/development/micromundos/interacciones/tu-placa.gif",
-        "still": "/assets/development/micromundos/interacciones/tu-placa.webp",
-        "alt": "Arrastre de colonias desde la biblioteca hasta la placa propia.",
-        "caption": "Tu placa · sembrar colonias",
-        "width": 560,
-        "height": 322
-      },
-      {
-        "type": "gallery",
-        "columns": 2,
-        "layout": "espora-pair-reverse",
-        "images": [
-          {
-            "type": "image",
-            "url": "/assets/development/micromundos/pantallas/micromundos-34.webp",
-            "alt": "Placa propia con colonias de los tres grupos y las herramientas de edición.",
-            "caption": "Tu placa · una composición",
-            "width": 1280,
-            "height": 720
-          },
-          {
-            "type": "image",
-            "url": "/assets/development/micromundos/pantallas/micromundos-36.webp",
-            "alt": "Pantalla para dictar o escribir el nombre de la placa antes de guardarla.",
-            "caption": "Firmar la placa",
-            "width": 1280,
-            "height": 720
-          }
-        ]
-      },
-      {
-        "type": "text",
         "text": "Las capturas y las interacciones corresponden al prototipo de noviembre de 2026. El proyecto continúa en desarrollo."
       }
     ],
     "cardImage": {
-      "url": "/assets/development/micromundos/pantallas/micromundos-03.webp",
-      "alt": "Placa de Petri gráfica de Micromundos con colonias de colores.",
+      "url": "/assets/development/micromundos/pantallas/micromundos-34.webp",
+      "alt": "Placa propia de Micromundos con colonias de bacterias, levaduras y mohos.",
       "width": 1280,
       "height": 720,
       "frame": false
