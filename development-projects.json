@@ -368,16 +368,33 @@
         "height": 720
       },
       {
-        "type": "video",
-        "ambient": true,
-        "url": "/assets/development/micromundos/videos/listado-completo.mp4",
-        "poster": "/assets/development/micromundos/videos/listado-completo.webp",
-        "alt": "Se abre el listado completo de muestras sobre la vista de vínculos.",
-        "title": "Se abre el listado completo de muestras sobre la vista de vínculos.",
-        "caption": "Listado completo",
-        "width": 1280,
-        "height": 720,
-        "size": "detail"
+        "type": "gallery",
+        "columns": 2,
+        "layout": "espora-pair",
+        "images": [
+          {
+            "type": "video",
+            "ambient": true,
+            "url": "/assets/development/micromundos/videos/muestrario-vinculos.mp4",
+            "poster": "/assets/development/micromundos/videos/muestrario-vinculos.webp",
+            "alt": "La grilla del muestrario se desarma y las colonias se reacomodan como red de vínculos.",
+            "title": "La grilla del muestrario se desarma y las colonias se reacomodan como red de vínculos.",
+            "caption": "Del muestrario a los vínculos",
+            "width": 1280,
+            "height": 720
+          },
+          {
+            "type": "video",
+            "ambient": true,
+            "url": "/assets/development/micromundos/videos/listado-completo.mp4",
+            "poster": "/assets/development/micromundos/videos/listado-completo.webp",
+            "alt": "Se abre el listado completo de muestras sobre la vista de vínculos.",
+            "title": "Se abre el listado completo de muestras sobre la vista de vínculos.",
+            "caption": "Listado completo",
+            "width": 1280,
+            "height": 720
+          }
+        ]
       },
       {
         "type": "text",

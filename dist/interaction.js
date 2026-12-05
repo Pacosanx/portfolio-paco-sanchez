@@ -20,23 +20,41 @@
     const caption=imageViewer.querySelector('.image-viewer-caption');
     const closeButton=imageViewer.querySelector('.image-viewer-close');
     let imageTrigger=null;
+    const viewerVideo=document.createElement('video');
+    viewerVideo.className='image-viewer-image image-viewer-video';
+    Object.assign(viewerVideo,{muted:true,loop:true,autoplay:true,playsInline:true,hidden:true});
+    viewerVideo.setAttribute('disablepictureinpicture','');
+    viewerVideo.setAttribute('disableremoteplayback','');
+    image.after(viewerVideo);
     const closeImageViewer=()=>{if(imageViewer.open)imageViewer.close()};
     document.addEventListener('click',event=>{
       const trigger=event.target.closest('a[data-image-viewer-trigger], a.case-zoom, .development-image-gallery a');
       if(!trigger||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
-      const source=trigger.querySelector('img');
+      const clip=trigger.hasAttribute('data-viewer-video')?trigger.querySelector('video'):null;
+      const source=clip||trigger.querySelector('img');
       if(!source)return;
       event.preventDefault();
       imageTrigger=trigger;
-      image.src=trigger.href||source.currentSrc||source.src;
-      image.alt=source.alt||'';
-      caption.textContent=trigger.closest('figure')?.querySelector('figcaption')?.textContent||source.alt||'';
+      const label=clip?trigger.getAttribute('aria-label')?.replace(/^Ampliar: /,''):source.alt;
+      if(clip){
+        image.hidden=true;
+        viewerVideo.poster=clip.getAttribute('poster')||'';
+        viewerVideo.src=trigger.href;
+        viewerVideo.setAttribute('aria-label',label||'');
+        viewerVideo.hidden=false;
+        viewerVideo.play().catch(()=>{});
+      }else{
+        image.hidden=false;
+        image.src=trigger.href||source.currentSrc||source.src;
+        image.alt=source.alt||'';
+      }
+      caption.textContent=trigger.closest('figure')?.querySelector('figcaption')?.textContent||label||'';
       if(!imageViewer.open)imageViewer.showModal();
       closeButton.focus({preventScroll:true});
     });
     closeButton.addEventListener('click',closeImageViewer);
     imageViewer.addEventListener('click',event=>{if(event.target===imageViewer)closeImageViewer()});
-    imageViewer.addEventListener('close',()=>{image.removeAttribute('src');image.alt='';caption.textContent='';imageTrigger?.focus({preventScroll:true});imageTrigger=null});
+    imageViewer.addEventListener('close',()=>{viewerVideo.pause();viewerVideo.removeAttribute('src');viewerVideo.load();viewerVideo.hidden=true;image.hidden=false;image.removeAttribute('src');image.alt='';caption.textContent='';imageTrigger?.focus({preventScroll:true});imageTrigger=null});
     imageViewer.addEventListener('cancel',event=>{event.preventDefault();closeImageViewer()});
   }
   const embedState=figure=>({
