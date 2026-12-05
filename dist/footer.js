@@ -157,7 +157,8 @@
   filterSvg.setAttribute('height', '0');
   filterSvg.style.position = 'absolute';
   opening.prepend(filterSvg);
-  const textTargets = compactDevice ? '.opening-copy' : '.opening-label, .opening-copy, .opening-lead, .opening-cue';
+  // Every line of the opening type shares the lens, on phones as well.
+  const textTargets = '.opening-label, .opening-copy, .opening-lead, .opening-cue';
   // Uncompressed 24-bit BMP: the displacement map is rebuilt often, and encoding
   // a PNG with canvas.toDataURL on every update was the costliest step.
   function createLensBitmap() {
