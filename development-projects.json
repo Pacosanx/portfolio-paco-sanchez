@@ -258,10 +258,13 @@
         "height": 720
       },
       {
-        "type": "image",
-        "url": "/assets/development/micromundos/pantallas/micromundos-36.webp",
-        "alt": "Pantalla para dictar o escribir el nombre de la placa antes de guardarla.",
-        "caption": "Firmar la placa",
+        "type": "video",
+        "ambient": true,
+        "url": "/assets/development/micromundos/videos/firmar.mp4",
+        "poster": "/assets/development/micromundos/videos/firmar.webp",
+        "alt": "Se dicta el nombre de quien creó la placa, se confirma y la placa queda guardada con su firma.",
+        "title": "Firmar la placa",
+        "caption": "Firmar la placa · dictar el nombre y guardarla",
         "width": 1280,
         "height": 720,
         "size": "detail"
