@@ -201,6 +201,35 @@
         ]
       },
       {
+        "type": "gallery",
+        "columns": 2,
+        "layout": "espora-pair",
+        "images": [
+          {
+            "type": "video",
+            "ambient": true,
+            "url": "/assets/development/micromundos/videos/portada.mp4",
+            "poster": "/assets/development/micromundos/videos/portada.webp",
+            "alt": "Portada de Micromundos: se toca la pantalla, el nombre se dispersa en colonias y aparece la placa con un mensaje de bienvenida.",
+            "title": "Portada de Micromundos: se toca la pantalla, el nombre se dispersa en colonias y aparece la placa con un mensaje de bienvenida.",
+            "caption": "Portada y bienvenida",
+            "width": 1280,
+            "height": 720
+          },
+          {
+            "type": "video",
+            "ambient": true,
+            "url": "/assets/development/micromundos/videos/que-es.mp4",
+            "poster": "/assets/development/micromundos/videos/que-es.webp",
+            "alt": "Pantalla «Micromundos», con la presentación del proyecto y sus tres secciones.",
+            "title": "Pantalla «Micromundos», con la presentación del proyecto y sus tres secciones.",
+            "caption": "Qué es Micromundos",
+            "width": 1280,
+            "height": 720
+          }
+        ]
+      },
+      {
         "type": "text",
         "label": "01 / Tu placa",
         "heading": "Sembrar una placa propia",
@@ -258,28 +287,93 @@
         "height": 720
       },
       {
-        "type": "video",
-        "ambient": true,
-        "url": "/assets/development/micromundos/videos/firmar.mp4",
-        "poster": "/assets/development/micromundos/videos/firmar.webp",
-        "alt": "Se dicta el nombre de quien creó la placa, se confirma y la placa queda guardada con su firma.",
-        "title": "Firmar la placa",
-        "caption": "Firmar la placa · dictar el nombre y guardarla",
-        "width": 1280,
-        "height": 720,
-        "size": "detail"
+        "type": "gallery",
+        "columns": 2,
+        "layout": "espora-pair",
+        "images": [
+          {
+            "type": "video",
+            "ambient": true,
+            "url": "/assets/development/micromundos/videos/firmar.mp4",
+            "poster": "/assets/development/micromundos/videos/firmar.webp",
+            "alt": "Se dicta el nombre de quien creó la placa, se confirma y la placa queda guardada con su firma.",
+            "title": "Se dicta el nombre de quien creó la placa, se confirma y la placa queda guardada con su firma.",
+            "caption": "Firmar la placa · dictar el nombre y guardarla",
+            "width": 1280,
+            "height": 720
+          },
+          {
+            "type": "video",
+            "ambient": true,
+            "url": "/assets/development/micromundos/videos/otras-placas.mp4",
+            "poster": "/assets/development/micromundos/videos/otras-placas.webp",
+            "alt": "Galería de placas de otras personas, donde aparece la placa recién guardada.",
+            "title": "Galería de placas de otras personas, donde aparece la placa recién guardada.",
+            "caption": "Placas de otras personas",
+            "width": 1280,
+            "height": 720
+          }
+        ]
       },
       {
         "type": "text",
         "label": "02 / Las muestras",
         "heading": "Una colección en una placa",
-        "text": "Las colonias de TU PLACA salen de una colección. La portada es una placa de Petri gráfica: cada colonia es una muestra. Tocar una la destaca y abre su ficha, con su grupo, su estado, sus colonias y sus especies."
+        "text": "Las colonias de TU PLACA salen de una colección. La portada es una placa de Petri gráfica: cada colonia es una muestra. Tocar una la destaca y abre su ficha; el arco acerca y aleja la placa."
       },
       {
-        "type": "image",
-        "url": "/assets/development/micromundos/pantallas/micromundos-03.webp",
-        "alt": "Placa de Petri gráfica con colonias de colores superpuestas, anillos de años y un control de zoom en arco.",
-        "caption": "Placa · la colección completa",
+        "type": "video",
+        "ambient": true,
+        "url": "/assets/development/micromundos/videos/abrir-muestra.mp4",
+        "poster": "/assets/development/micromundos/videos/abrir-muestra.webp",
+        "alt": "Se toca una colonia de la placa y se abre la ficha de su muestra.",
+        "title": "Se toca una colonia de la placa y se abre la ficha de su muestra.",
+        "caption": "Abrir una muestra",
+        "width": 1280,
+        "height": 720
+      },
+      {
+        "type": "gallery",
+        "columns": 2,
+        "layout": "espora-pair-reverse",
+        "images": [
+          {
+            "type": "video",
+            "ambient": true,
+            "url": "/assets/development/micromundos/videos/zoom-placa.mp4",
+            "poster": "/assets/development/micromundos/videos/zoom-placa.webp",
+            "alt": "El arco lateral acerca la placa para ver las colonias más chicas.",
+            "title": "El arco lateral acerca la placa para ver las colonias más chicas.",
+            "caption": "Acercar la placa con el arco",
+            "width": 1280,
+            "height": 720
+          },
+          {
+            "type": "video",
+            "ambient": true,
+            "url": "/assets/development/micromundos/videos/entrar-ficha.mp4",
+            "poster": "/assets/development/micromundos/videos/entrar-ficha.webp",
+            "alt": "Desde la ficha flotante se entra a la página de la muestra.",
+            "title": "Desde la ficha flotante se entra a la página de la muestra.",
+            "caption": "Entrar a la ficha de la muestra",
+            "width": 1280,
+            "height": 720
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "heading": "La ficha de la muestra",
+        "text": "Cada muestra tiene su propia placa, sus colonias y sus especies. Las palabras del glosario y las especies se abren en tarjetas sin salir de la ficha."
+      },
+      {
+        "type": "video",
+        "ambient": true,
+        "url": "/assets/development/micromundos/videos/explorar-ficha.mp4",
+        "poster": "/assets/development/micromundos/videos/explorar-ficha.webp",
+        "alt": "Ficha del yogur natural: al recorrer su placa se destacan las colonias.",
+        "title": "Ficha del yogur natural: al recorrer su placa se destacan las colonias.",
+        "caption": "Recorrer la placa de la muestra",
         "width": 1280,
         "height": 720
       },
@@ -289,40 +383,28 @@
         "layout": "espora-pair",
         "images": [
           {
-            "type": "image",
-            "url": "/assets/development/micromundos/pantallas/micromundos-01.webp",
-            "alt": "Portada de Micromundos: el nombre compuesto con colonias de colores y la marca Espora.",
-            "caption": "Portada",
+            "type": "video",
+            "ambient": true,
+            "url": "/assets/development/micromundos/videos/ficha-glosario.mp4",
+            "poster": "/assets/development/micromundos/videos/ficha-glosario.webp",
+            "alt": "Una palabra del texto abre su definición del glosario.",
+            "title": "Una palabra del texto abre su definición del glosario.",
+            "caption": "Palabras del glosario en la ficha",
             "width": 1280,
             "height": 720
           },
           {
             "type": "video",
             "ambient": true,
-            "url": "/assets/development/micromundos/videos/placa-ficha.mp4",
-            "poster": "/assets/development/micromundos/videos/placa-ficha.webp",
-            "alt": "Selección de una colonia en la placa y apertura de su ficha.",
-            "title": "Selección de una colonia en la placa y apertura de su ficha.",
-            "caption": "Placa · abrir una muestra",
+            "url": "/assets/development/micromundos/videos/ficha-especies.mp4",
+            "poster": "/assets/development/micromundos/videos/ficha-especies.webp",
+            "alt": "Se abren las tarjetas de las especies de la muestra.",
+            "title": "Se abren las tarjetas de las especies de la muestra.",
+            "caption": "Las especies de la muestra",
             "width": 1280,
-            "height": 734
+            "height": 720
           }
         ]
-      },
-      {
-        "type": "image",
-        "url": "/assets/development/micromundos/pantallas/micromundos-05.webp",
-        "alt": "Ficha del yogur natural abierta sobre la placa, junto al listado completo de muestras.",
-        "caption": "Ficha y listado · buscar una muestra",
-        "width": 1280,
-        "height": 720,
-        "size": "detail"
-      },
-      {
-        "type": "text",
-        "label": "03 / Las relaciones",
-        "heading": "Otras formas de leer la colección",
-        "text": "VÍNCULOS une las muestras que comparten especies y MUESTRARIO las ordena en una grilla. Son tres vistas de los mismos datos."
       },
       {
         "type": "gallery",
@@ -331,30 +413,65 @@
         "images": [
           {
             "type": "image",
-            "url": "/assets/development/micromundos/pantallas/micromundos-06.webp",
-            "alt": "Vista de vínculos: las muestras en un círculo, unidas por curvas de color según las especies que comparten.",
-            "caption": "Vínculos · muestras que comparten especies",
+            "url": "/assets/development/micromundos/pantallas/ficha-441.webp",
+            "alt": "Diagrama del proceso por el que las especies transforman el alimento.",
+            "caption": "El proceso, paso a paso",
+            "width": 1280,
+            "height": 720
+          },
+          {
+            "type": "image",
+            "url": "/assets/development/micromundos/pantallas/ficha-447.webp",
+            "alt": "Muestras que comparten especies con el yogur: manteca, crema agria y tempeh.",
+            "caption": "Muestras que comparten especies",
+            "width": 1280,
+            "height": 720
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "label": "03 / Las relaciones",
+        "heading": "Otras formas de leer la colección",
+        "text": "VÍNCULOS une las muestras que comparten especies y MUESTRARIO las ordena en una grilla. Son tres vistas de los mismos datos, con un listado completo para buscar."
+      },
+      {
+        "type": "gallery",
+        "columns": 2,
+        "layout": "espora-pair",
+        "images": [
+          {
+            "type": "video",
+            "ambient": true,
+            "url": "/assets/development/micromundos/videos/vista-muestrario.mp4",
+            "poster": "/assets/development/micromundos/videos/vista-muestrario.webp",
+            "alt": "Cambio de la vista placa a la vista muestrario.",
+            "title": "Cambio de la vista placa a la vista muestrario.",
+            "caption": "De la placa al muestrario",
             "width": 1280,
             "height": 720
           },
           {
             "type": "video",
             "ambient": true,
-            "url": "/assets/development/micromundos/videos/vinculos-muestrario.mp4",
-            "poster": "/assets/development/micromundos/videos/vinculos-muestrario.webp",
-            "alt": "Paso de la vista de vínculos al muestrario.",
-            "title": "Paso de la vista de vínculos al muestrario.",
-            "caption": "Vínculos y muestrario",
+            "url": "/assets/development/micromundos/videos/vista-vinculos.mp4",
+            "poster": "/assets/development/micromundos/videos/vista-vinculos.webp",
+            "alt": "Vista de vínculos: las muestras unidas por las especies que comparten.",
+            "title": "Vista de vínculos: las muestras unidas por las especies que comparten.",
+            "caption": "Vínculos",
             "width": 1280,
-            "height": 734
+            "height": 720
           }
         ]
       },
       {
-        "type": "image",
-        "url": "/assets/development/micromundos/pantallas/micromundos-08.webp",
-        "alt": "Muestrario: las muestras ordenadas en una grilla de pequeñas colonias.",
-        "caption": "Muestrario · la colección en grilla",
+        "type": "video",
+        "ambient": true,
+        "url": "/assets/development/micromundos/videos/listado-completo.mp4",
+        "poster": "/assets/development/micromundos/videos/listado-completo.webp",
+        "alt": "Se abre el listado completo de muestras sobre la vista de vínculos.",
+        "title": "Se abre el listado completo de muestras sobre la vista de vínculos.",
+        "caption": "Listado completo",
         "width": 1280,
         "height": 720,
         "size": "detail"
@@ -363,13 +480,43 @@
         "type": "text",
         "label": "04 / El glosario",
         "heading": "Tres universos",
-        "text": "El glosario presenta los términos y los tres grupos de la colección. Cada universo tiene su color, sus formas y una sección «Dónde están», que muestra en qué entornos viven."
+        "text": "El glosario presenta los términos y los tres grupos de la colección. Cada universo tiene su color, sus formas, sus especies y una sección «Dónde están», que muestra en qué entornos viven."
       },
       {
-        "type": "image",
-        "url": "/assets/development/micromundos/pantallas/micromundos-09.webp",
-        "alt": "Glosario con tres colonias grandes: bacterias en rosa, levaduras en amarillo y mohos en verde.",
-        "caption": "Glosario · bacterias, levaduras y mohos",
+        "type": "gallery",
+        "columns": 2,
+        "layout": "espora-pair-reverse",
+        "images": [
+          {
+            "type": "image",
+            "url": "/assets/development/micromundos/pantallas/glosario-tabla.webp",
+            "alt": "Listado de términos del glosario.",
+            "title": "Listado de términos del glosario.",
+            "caption": "Los términos del glosario",
+            "width": 1280,
+            "height": 720
+          },
+          {
+            "type": "video",
+            "ambient": true,
+            "url": "/assets/development/micromundos/videos/glosario-terminos.mp4",
+            "poster": "/assets/development/micromundos/videos/glosario-terminos.webp",
+            "alt": "Al tocar un término se abre su definición.",
+            "title": "Al tocar un término se abre su definición.",
+            "caption": "Definiciones",
+            "width": 1280,
+            "height": 720
+          }
+        ]
+      },
+      {
+        "type": "video",
+        "ambient": true,
+        "url": "/assets/development/micromundos/videos/entrar-universo.mp4",
+        "poster": "/assets/development/micromundos/videos/entrar-universo.webp",
+        "alt": "Se elige un universo y se entra a su página.",
+        "title": "Se elige un universo y se entra a su página.",
+        "caption": "Entrar a un universo",
         "width": 1280,
         "height": 720
       },
@@ -381,19 +528,89 @@
           {
             "type": "video",
             "ambient": true,
-            "url": "/assets/development/micromundos/videos/glosario-paleta.mp4",
-            "poster": "/assets/development/micromundos/videos/glosario-paleta.webp",
-            "alt": "Recorrido por los universos del glosario y sus colores.",
-            "title": "Recorrido por los universos del glosario y sus colores.",
-            "caption": "Glosario · los colores de cada universo",
+            "url": "/assets/development/micromundos/videos/bacterias-celulas.mp4",
+            "poster": "/assets/development/micromundos/videos/bacterias-celulas.webp",
+            "alt": "Página de bacterias: las células flotan y al tocarlas se abre su tarjeta.",
+            "title": "Página de bacterias: las células flotan y al tocarlas se abre su tarjeta.",
+            "caption": "Bacterias · células que se pueden tocar",
             "width": 1280,
-            "height": 734
+            "height": 720
           },
           {
             "type": "image",
-            "url": "/assets/development/micromundos/pantallas/micromundos-13.webp",
-            "alt": "Sección «Dónde están» del universo bacterias, con una mano como entorno.",
-            "caption": "Dónde están · la mano como entorno",
+            "url": "/assets/development/micromundos/pantallas/bacterias-formas.webp",
+            "alt": "Las formas que toman las colonias de bacterias.",
+            "title": "Las formas que toman las colonias de bacterias.",
+            "caption": "Formas de las colonias",
+            "width": 1280,
+            "height": 720
+          }
+        ]
+      },
+      {
+        "type": "video",
+        "ambient": true,
+        "url": "/assets/development/micromundos/videos/donde-estan.mp4",
+        "poster": "/assets/development/micromundos/videos/donde-estan.webp",
+        "alt": "Carrusel «Dónde están»: la mano, el yogur, la tierra y otros entornos.",
+        "title": "Carrusel «Dónde están»: la mano, el yogur, la tierra y otros entornos.",
+        "caption": "Dónde están · los entornos de cada grupo",
+        "width": 1280,
+        "height": 720
+      },
+      {
+        "type": "gallery",
+        "columns": 2,
+        "layout": "espora-pair-reverse",
+        "images": [
+          {
+            "type": "video",
+            "ambient": true,
+            "url": "/assets/development/micromundos/videos/bacterias-especies.mp4",
+            "poster": "/assets/development/micromundos/videos/bacterias-especies.webp",
+            "alt": "Listado de especies de bacterias con la tarjeta de una de ellas abierta.",
+            "title": "Listado de especies de bacterias con la tarjeta de una de ellas abierta.",
+            "caption": "Las especies de cada universo",
+            "width": 1280,
+            "height": 720
+          },
+          {
+            "type": "video",
+            "ambient": true,
+            "url": "/assets/development/micromundos/videos/otro-universo.mp4",
+            "poster": "/assets/development/micromundos/videos/otro-universo.webp",
+            "alt": "Se pasa a otro universo y se entra a la página de los mohos.",
+            "title": "Se pasa a otro universo y se entra a la página de los mohos.",
+            "caption": "Pasar a otro universo",
+            "width": 1280,
+            "height": 720
+          }
+        ]
+      },
+      {
+        "type": "gallery",
+        "columns": 2,
+        "layout": "espora-pair",
+        "images": [
+          {
+            "type": "video",
+            "ambient": true,
+            "url": "/assets/development/micromundos/videos/mohos-donde.mp4",
+            "poster": "/assets/development/micromundos/videos/mohos-donde.webp",
+            "alt": "Dónde están los mohos: el pan, la naranja y el queso.",
+            "title": "Dónde están los mohos: el pan, la naranja y el queso.",
+            "caption": "Mohos · dónde están",
+            "width": 1280,
+            "height": 720
+          },
+          {
+            "type": "video",
+            "ambient": true,
+            "url": "/assets/development/micromundos/videos/levaduras.mp4",
+            "poster": "/assets/development/micromundos/videos/levaduras.webp",
+            "alt": "Levaduras: dónde están.",
+            "title": "Levaduras: dónde están.",
+            "caption": "Levaduras · dónde están",
             "width": 1280,
             "height": 720
           }
@@ -401,7 +618,7 @@
       },
       {
         "type": "text",
-        "text": "Las capturas y las interacciones corresponden al prototipo de noviembre de 2026. El proyecto continúa en desarrollo."
+        "text": "Las animaciones son fragmentos de un recorrido grabado del prototipo en noviembre de 2026. La colección es ficticia y el proyecto continúa en desarrollo."
       }
     ],
     "cardImage": {
