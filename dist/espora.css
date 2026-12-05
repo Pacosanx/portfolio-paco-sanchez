@@ -13,6 +13,11 @@
 .espora-presentation .case-gallery>.case-figure.is-detail:has(img[src*="espora-55"]){grid-column:2/7;max-width:440px}
 .espora-presentation .case-gallery>.case-text:last-child{font-size:.75rem;max-width:70ch;color:var(--muted)}
 .espora-presentation picture{display:block}
+/* Modular scale (12-column grid): full 12, 8+4, 4+8, 6+6, 4+4+4; pairs align on their lower edge. */
+.espora-presentation .case-image-group:is(.mod-8-4,.mod-4-8,.mod-6-6,.mod-trio){grid-template-columns:repeat(12,minmax(0,1fr));gap:var(--grid-gap);align-items:end}
+.espora-presentation .mod-8-4>.case-figure:first-child,.espora-presentation .mod-4-8>.case-figure:last-child{grid-column:span 8}
+.espora-presentation .mod-8-4>.case-figure:last-child,.espora-presentation .mod-4-8>.case-figure:first-child,.espora-presentation .mod-trio>.case-figure{grid-column:span 4}
+.espora-presentation .mod-6-6>.case-figure{grid-column:span 6}
 @container(max-width:650px){
  .espora-presentation .case-gallery{grid-template-columns:repeat(4,minmax(0,1fr));row-gap:var(--s7)}
  .espora-presentation .case-gallery>.case-text,.espora-presentation .case-gallery>.case-figure.is-detail{grid-column:1/-1}
@@ -21,4 +26,7 @@
  .espora-presentation .espora-pair>.case-figure:first-child{grid-column:2/5}
  .espora-presentation .espora-pair-reverse>.case-figure:last-child{grid-column:2/5}
  .espora-presentation .case-gallery>.case-figure.is-detail:has(img[src*="espora-55"]){grid-column:1/4;max-width:none}
+ .espora-presentation .case-image-group:is(.mod-8-4,.mod-4-8,.mod-6-6,.mod-trio){grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--s6)}
+ .espora-presentation .case-image-group:is(.mod-8-4,.mod-4-8,.mod-6-6,.mod-trio)>.case-figure{grid-column:1/-1}
+ .espora-presentation .mod-8-4>.case-figure:last-child,.espora-presentation .mod-4-8>.case-figure:first-child{grid-column:2/5}
 }

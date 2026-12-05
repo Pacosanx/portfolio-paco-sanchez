@@ -204,7 +204,7 @@
       {
         "type": "gallery",
         "columns": 2,
-        "layout": "espora-pair",
+        "layout": "mod-8-4",
         "images": [
           {
             "type": "video",
@@ -249,28 +249,79 @@
       },
       {
         "type": "gallery",
-        "columns": 2,
-        "layout": "espora-pair-reverse",
+        "columns": 3,
+        "layout": "mod-trio",
         "images": [
           {
             "type": "video",
             "ambient": true,
-            "url": "/assets/development/micromundos/videos/transformar.mp4",
-            "poster": "/assets/development/micromundos/videos/transformar.webp",
-            "alt": "Edición de una colonia: forma, borde y corte, y materia.",
-            "title": "Edición de una colonia: forma, borde y corte, y materia.",
-            "caption": "Transformar · forma, borde y corte, materia",
+            "url": "/assets/development/micromundos/videos/transformar-forma.mp4",
+            "poster": "/assets/development/micromundos/videos/transformar-forma.webp",
+            "alt": "Se deforma el contorno de la colonia.",
+            "title": "Se deforma el contorno de la colonia.",
+            "caption": "Transformar · forma",
             "width": 1280,
             "height": 720
           },
           {
             "type": "video",
             "ambient": true,
-            "url": "/assets/development/micromundos/videos/multiplicar-reacciones.mp4",
-            "poster": "/assets/development/micromundos/videos/multiplicar-reacciones.webp",
-            "alt": "Una colonia se multiplica y colonias de distintos grupos reaccionan al encontrarse.",
-            "title": "Una colonia se multiplica y colonias de distintos grupos reaccionan al encontrarse.",
-            "caption": "Multiplicar y reacciones",
+            "url": "/assets/development/micromundos/videos/transformar-borde.mp4",
+            "poster": "/assets/development/micromundos/videos/transformar-borde.webp",
+            "alt": "El anillo define el borde y corta la colonia en gajos.",
+            "title": "El anillo define el borde y corta la colonia en gajos.",
+            "caption": "Transformar · borde y corte",
+            "width": 1280,
+            "height": 720
+          },
+          {
+            "type": "video",
+            "ambient": true,
+            "url": "/assets/development/micromundos/videos/transformar-materia.mp4",
+            "poster": "/assets/development/micromundos/videos/transformar-materia.webp",
+            "alt": "Se cambia la materia y la textura de la colonia.",
+            "title": "Se cambia la materia y la textura de la colonia.",
+            "caption": "Transformar · materia",
+            "width": 1280,
+            "height": 720
+          }
+        ]
+      },
+      {
+        "type": "gallery",
+        "columns": 3,
+        "layout": "mod-trio",
+        "images": [
+          {
+            "type": "video",
+            "ambient": true,
+            "url": "/assets/development/micromundos/videos/multiplicar.mp4",
+            "poster": "/assets/development/micromundos/videos/multiplicar.webp",
+            "alt": "Se multiplica una colonia sobre la placa.",
+            "title": "Se multiplica una colonia sobre la placa.",
+            "caption": "Multiplicar",
+            "width": 1280,
+            "height": 720
+          },
+          {
+            "type": "video",
+            "ambient": true,
+            "url": "/assets/development/micromundos/videos/sumar-grupo.mp4",
+            "poster": "/assets/development/micromundos/videos/sumar-grupo.webp",
+            "alt": "Se suma una colonia de otro grupo.",
+            "title": "Se suma una colonia de otro grupo.",
+            "caption": "Sumar otro grupo",
+            "width": 1280,
+            "height": 720
+          },
+          {
+            "type": "video",
+            "ambient": true,
+            "url": "/assets/development/micromundos/videos/reacciones.mp4",
+            "poster": "/assets/development/micromundos/videos/reacciones.webp",
+            "alt": "Las colonias reaccionan entre sí al tocarse.",
+            "title": "Las colonias reaccionan entre sí al tocarse.",
+            "caption": "Reacciones",
             "width": 1280,
             "height": 720
           }
@@ -290,7 +341,7 @@
       {
         "type": "gallery",
         "columns": 2,
-        "layout": "espora-pair",
+        "layout": "mod-8-4",
         "images": [
           {
             "type": "video",
@@ -304,12 +355,10 @@
             "height": 720
           },
           {
-            "type": "video",
-            "ambient": true,
-            "url": "/assets/development/micromundos/videos/otras-placas.mp4",
-            "poster": "/assets/development/micromundos/videos/otras-placas.webp",
-            "alt": "Galería de placas de otras personas, donde aparece la placa recién guardada.",
-            "title": "Galería de placas de otras personas, donde aparece la placa recién guardada.",
+            "type": "image",
+            "url": "/assets/development/micromundos/pantallas/otras-placas.webp",
+            "alt": "Galería de placas firmadas por otras personas.",
+            "title": "Galería de placas firmadas por otras personas.",
             "caption": "Placas de otras personas",
             "width": 1280,
             "height": 720
@@ -325,7 +374,7 @@
       {
         "type": "gallery",
         "columns": 2,
-        "layout": "espora-pair-reverse",
+        "layout": "mod-8-4",
         "images": [
           {
             "type": "video",
@@ -371,7 +420,7 @@
       {
         "type": "gallery",
         "columns": 2,
-        "layout": "espora-pair",
+        "layout": "mod-8-4",
         "images": [
           {
             "type": "video",
@@ -403,31 +452,38 @@
         "text": "Cada muestra tiene su propia placa, sus colonias y sus especies. Las palabras del glosario y las especies se abren en tarjetas sin salir de la ficha."
       },
       {
-        "type": "video",
-        "ambient": true,
-        "url": "/assets/development/micromundos/videos/entrar-ficha.mp4",
-        "poster": "/assets/development/micromundos/videos/entrar-ficha.webp",
-        "alt": "Desde la ficha flotante de la placa se entra a la página de la muestra.",
-        "title": "Desde la ficha flotante de la placa se entra a la página de la muestra.",
-        "caption": "Entrar a la ficha de la muestra",
-        "width": 1280,
-        "height": 720
-      },
-      {
-        "type": "video",
-        "ambient": true,
-        "url": "/assets/development/micromundos/videos/explorar-ficha.mp4",
-        "poster": "/assets/development/micromundos/videos/explorar-ficha.webp",
-        "alt": "Ficha del yogur natural: al recorrer su placa se destacan las colonias.",
-        "title": "Ficha del yogur natural: al recorrer su placa se destacan las colonias.",
-        "caption": "Recorrer la placa de la muestra",
-        "width": 1280,
-        "height": 720
+        "type": "gallery",
+        "columns": 2,
+        "layout": "mod-4-8",
+        "images": [
+          {
+            "type": "video",
+            "ambient": true,
+            "url": "/assets/development/micromundos/videos/entrar-ficha.mp4",
+            "poster": "/assets/development/micromundos/videos/entrar-ficha.webp",
+            "alt": "Desde la ficha flotante de la placa se entra a la página de la muestra.",
+            "title": "Desde la ficha flotante de la placa se entra a la página de la muestra.",
+            "caption": "Entrar a la ficha de la muestra",
+            "width": 1280,
+            "height": 720
+          },
+          {
+            "type": "video",
+            "ambient": true,
+            "url": "/assets/development/micromundos/videos/explorar-ficha.mp4",
+            "poster": "/assets/development/micromundos/videos/explorar-ficha.webp",
+            "alt": "Ficha del yogur natural: al recorrer su placa se destacan las colonias.",
+            "title": "Ficha del yogur natural: al recorrer su placa se destacan las colonias.",
+            "caption": "Recorrer la placa de la muestra",
+            "width": 1280,
+            "height": 720
+          }
+        ]
       },
       {
         "type": "gallery",
         "columns": 2,
-        "layout": "espora-pair",
+        "layout": "mod-6-6",
         "images": [
           {
             "type": "video",
@@ -456,7 +512,7 @@
       {
         "type": "gallery",
         "columns": 2,
-        "layout": "espora-pair-reverse",
+        "layout": "mod-8-4",
         "images": [
           {
             "type": "image",
@@ -485,7 +541,7 @@
       {
         "type": "gallery",
         "columns": 2,
-        "layout": "espora-pair-reverse",
+        "layout": "mod-4-8",
         "images": [
           {
             "type": "image",
@@ -523,7 +579,7 @@
       {
         "type": "gallery",
         "columns": 2,
-        "layout": "espora-pair",
+        "layout": "mod-8-4",
         "images": [
           {
             "type": "video",
@@ -561,7 +617,7 @@
       {
         "type": "gallery",
         "columns": 2,
-        "layout": "espora-pair-reverse",
+        "layout": "mod-6-6",
         "images": [
           {
             "type": "video",
@@ -590,7 +646,7 @@
       {
         "type": "gallery",
         "columns": 2,
-        "layout": "espora-pair",
+        "layout": "mod-6-6",
         "images": [
           {
             "type": "video",
