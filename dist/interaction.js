@@ -269,3 +269,23 @@
   window.addEventListener('hashchange',sync);
   sync();
 })();
+
+/* Ambient loops (video.case-ambient) behave like GIFs: they play while visible, pause off screen and stay still with reduced motion. */
+(()=>{
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+  const play=video=>{if(!reduce.matches)video.play().catch(()=>{})};
+  const observer='IntersectionObserver' in window?new IntersectionObserver(entries=>entries.forEach(entry=>entry.isIntersecting?play(entry.target):entry.target.pause()),{rootMargin:'200px'}):null;
+  const seen=new WeakSet();
+  const scan=root=>{
+    const videos=root.matches?.('video.case-ambient')?[root]:[...(root.querySelectorAll?.('video.case-ambient')||[])];
+    for(const video of videos){
+      if(seen.has(video))continue;
+      seen.add(video);video.muted=true;
+      if(reduce.matches){video.removeAttribute('autoplay');video.pause()}
+      observer?observer.observe(video):play(video);
+    }
+  };
+  scan(document);
+  new MutationObserver(records=>records.forEach(record=>record.addedNodes.forEach(node=>{if(node.nodeType===1)scan(node)}))).observe(document.documentElement,{childList:true,subtree:true});
+  reduce.addEventListener?.('change',()=>document.querySelectorAll('video.case-ambient').forEach(video=>reduce.matches?video.pause():play(video)));
+})();

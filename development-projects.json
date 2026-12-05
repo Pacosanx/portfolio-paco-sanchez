@@ -207,13 +207,15 @@
         "text": "Es el centro de Micromundos. Cada visitante arrastra colonias desde una biblioteca, las gira, las multiplica y las transforma. Cuando dos colonias se encuentran reaccionan. La placa terminada se firma y se guarda como imagen."
       },
       {
-        "type": "image",
-        "url": "/assets/development/micromundos/interacciones/tu-placa.gif",
-        "still": "/assets/development/micromundos/interacciones/tu-placa.webp",
-        "alt": "Arrastre de colonias desde la biblioteca hasta la placa propia.",
-        "caption": "Tu placa · sembrar colonias",
-        "width": 560,
-        "height": 322
+        "type": "video",
+        "ambient": true,
+        "url": "/assets/development/micromundos/videos/sembrar.mp4",
+        "poster": "/assets/development/micromundos/videos/sembrar.webp",
+        "alt": "Una colonia se arrastra desde la biblioteca hasta la placa y se abre su menú.",
+        "title": "Una colonia se arrastra desde la biblioteca hasta la placa y se abre su menú.",
+        "caption": "Sembrar una colonia y abrir su menú",
+        "width": 1280,
+        "height": 720
       },
       {
         "type": "gallery",
@@ -221,22 +223,48 @@
         "layout": "espora-pair-reverse",
         "images": [
           {
-            "type": "image",
-            "url": "/assets/development/micromundos/pantallas/micromundos-34.webp",
-            "alt": "Placa propia con colonias de los tres grupos y las herramientas de edición.",
-            "caption": "Tu placa · una composición",
+            "type": "video",
+            "ambient": true,
+            "url": "/assets/development/micromundos/videos/transformar.mp4",
+            "poster": "/assets/development/micromundos/videos/transformar.webp",
+            "alt": "Edición de una colonia: forma, borde y corte, y materia.",
+            "title": "Edición de una colonia: forma, borde y corte, y materia.",
+            "caption": "Transformar · forma, borde y corte, materia",
             "width": 1280,
             "height": 720
           },
           {
-            "type": "image",
-            "url": "/assets/development/micromundos/pantallas/micromundos-36.webp",
-            "alt": "Pantalla para dictar o escribir el nombre de la placa antes de guardarla.",
-            "caption": "Firmar la placa",
+            "type": "video",
+            "ambient": true,
+            "url": "/assets/development/micromundos/videos/multiplicar-reacciones.mp4",
+            "poster": "/assets/development/micromundos/videos/multiplicar-reacciones.webp",
+            "alt": "Una colonia se multiplica y colonias de distintos grupos reaccionan al encontrarse.",
+            "title": "Una colonia se multiplica y colonias de distintos grupos reaccionan al encontrarse.",
+            "caption": "Multiplicar y reacciones",
             "width": 1280,
             "height": 720
           }
         ]
+      },
+      {
+        "type": "video",
+        "ambient": true,
+        "url": "/assets/development/micromundos/videos/generar-composicion.mp4",
+        "poster": "/assets/development/micromundos/videos/generar-composicion.webp",
+        "alt": "Se genera una composición y la placa se completa con colonias de los tres grupos.",
+        "title": "Se genera una composición y la placa se completa con colonias de los tres grupos.",
+        "caption": "Generar una composición y completar la placa",
+        "width": 1280,
+        "height": 720
+      },
+      {
+        "type": "image",
+        "url": "/assets/development/micromundos/pantallas/micromundos-36.webp",
+        "alt": "Pantalla para dictar o escribir el nombre de la placa antes de guardarla.",
+        "caption": "Firmar la placa",
+        "width": 1280,
+        "height": 720,
+        "size": "detail"
       },
       {
         "type": "text",
@@ -266,13 +294,15 @@
             "height": 720
           },
           {
-            "type": "image",
-            "url": "/assets/development/micromundos/interacciones/placa-ficha.gif",
-            "still": "/assets/development/micromundos/interacciones/placa-ficha.webp",
+            "type": "video",
+            "ambient": true,
+            "url": "/assets/development/micromundos/videos/placa-ficha.mp4",
+            "poster": "/assets/development/micromundos/videos/placa-ficha.webp",
             "alt": "Selección de una colonia en la placa y apertura de su ficha.",
+            "title": "Selección de una colonia en la placa y apertura de su ficha.",
             "caption": "Placa · abrir una muestra",
-            "width": 560,
-            "height": 322
+            "width": 1280,
+            "height": 734
           }
         ]
       },
@@ -305,13 +335,15 @@
             "height": 720
           },
           {
-            "type": "image",
-            "url": "/assets/development/micromundos/interacciones/vinculos-muestrario.gif",
-            "still": "/assets/development/micromundos/interacciones/vinculos-muestrario.webp",
+            "type": "video",
+            "ambient": true,
+            "url": "/assets/development/micromundos/videos/vinculos-muestrario.mp4",
+            "poster": "/assets/development/micromundos/videos/vinculos-muestrario.webp",
             "alt": "Paso de la vista de vínculos al muestrario.",
+            "title": "Paso de la vista de vínculos al muestrario.",
             "caption": "Vínculos y muestrario",
-            "width": 560,
-            "height": 322
+            "width": 1280,
+            "height": 734
           }
         ]
       },
@@ -344,13 +376,15 @@
         "layout": "espora-pair",
         "images": [
           {
-            "type": "image",
-            "url": "/assets/development/micromundos/interacciones/glosario-paleta.gif",
-            "still": "/assets/development/micromundos/interacciones/glosario-paleta.webp",
+            "type": "video",
+            "ambient": true,
+            "url": "/assets/development/micromundos/videos/glosario-paleta.mp4",
+            "poster": "/assets/development/micromundos/videos/glosario-paleta.webp",
             "alt": "Recorrido por los universos del glosario y sus colores.",
+            "title": "Recorrido por los universos del glosario y sus colores.",
             "caption": "Glosario · los colores de cada universo",
-            "width": 480,
-            "height": 276
+            "width": 1280,
+            "height": 734
           },
           {
             "type": "image",
