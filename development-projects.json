@@ -322,21 +322,21 @@
         "text": "Las colonias de TU PLACA salen de una colección. La portada es una placa de Petri gráfica: cada colonia es una muestra. Tocar una la destaca y abre su ficha; el arco acerca y aleja la placa."
       },
       {
-        "type": "video",
-        "ambient": true,
-        "url": "/assets/development/micromundos/videos/abrir-muestra.mp4",
-        "poster": "/assets/development/micromundos/videos/abrir-muestra.webp",
-        "alt": "Se toca una colonia de la placa y se abre la ficha de su muestra.",
-        "title": "Se toca una colonia de la placa y se abre la ficha de su muestra.",
-        "caption": "Abrir una muestra",
-        "width": 1280,
-        "height": 720
-      },
-      {
         "type": "gallery",
         "columns": 2,
         "layout": "espora-pair-reverse",
         "images": [
+          {
+            "type": "video",
+            "ambient": true,
+            "url": "/assets/development/micromundos/videos/abrir-muestra.mp4",
+            "poster": "/assets/development/micromundos/videos/abrir-muestra.webp",
+            "alt": "Se toca una colonia de la placa y se abre la ficha de su muestra.",
+            "title": "Se toca una colonia de la placa y se abre la ficha de su muestra.",
+            "caption": "Abrir una muestra",
+            "width": 1280,
+            "height": 720
+          },
           {
             "type": "video",
             "ambient": true,
@@ -347,24 +347,53 @@
             "caption": "Acercar la placa con el arco",
             "width": 1280,
             "height": 720
-          },
-          {
-            "type": "video",
-            "ambient": true,
-            "url": "/assets/development/micromundos/videos/entrar-ficha.mp4",
-            "poster": "/assets/development/micromundos/videos/entrar-ficha.webp",
-            "alt": "Desde la ficha flotante se entra a la página de la muestra.",
-            "title": "Desde la ficha flotante se entra a la página de la muestra.",
-            "caption": "Entrar a la ficha de la muestra",
-            "width": 1280,
-            "height": 720
           }
         ]
       },
       {
         "type": "text",
+        "label": "03 / Las relaciones",
+        "heading": "Otras formas de leer la colección",
+        "text": "Las mismas colonias se pueden leer de tres maneras: PLACA, MUESTRARIO, que las ordena en una grilla, y VÍNCULOS, que une las muestras que comparten especies. El paso de una vista a otra es animado: cada colonia viaja a su nuevo lugar. Un listado completo permite buscar."
+      },
+      {
+        "type": "video",
+        "ambient": true,
+        "url": "/assets/development/micromundos/videos/tres-estados.mp4",
+        "poster": "/assets/development/micromundos/videos/tres-estados.webp",
+        "alt": "Transiciones animadas: las colonias de la placa se ordenan en la grilla del muestrario y luego se reacomodan como red de vínculos.",
+        "title": "Transiciones animadas: las colonias de la placa se ordenan en la grilla del muestrario y luego se reacomodan como red de vínculos.",
+        "caption": "De la placa al muestrario y a los vínculos",
+        "width": 1280,
+        "height": 720
+      },
+      {
+        "type": "video",
+        "ambient": true,
+        "url": "/assets/development/micromundos/videos/listado-completo.mp4",
+        "poster": "/assets/development/micromundos/videos/listado-completo.webp",
+        "alt": "Se abre el listado completo de muestras sobre la vista de vínculos.",
+        "title": "Se abre el listado completo de muestras sobre la vista de vínculos.",
+        "caption": "Listado completo",
+        "width": 1280,
+        "height": 720,
+        "size": "detail"
+      },
+      {
+        "type": "text",
         "heading": "La ficha de la muestra",
         "text": "Cada muestra tiene su propia placa, sus colonias y sus especies. Las palabras del glosario y las especies se abren en tarjetas sin salir de la ficha."
+      },
+      {
+        "type": "video",
+        "ambient": true,
+        "url": "/assets/development/micromundos/videos/entrar-ficha.mp4",
+        "poster": "/assets/development/micromundos/videos/entrar-ficha.webp",
+        "alt": "Desde la ficha flotante de la placa se entra a la página de la muestra.",
+        "title": "Desde la ficha flotante de la placa se entra a la página de la muestra.",
+        "caption": "Entrar a la ficha de la muestra",
+        "width": 1280,
+        "height": 720
       },
       {
         "type": "video",
@@ -428,53 +457,6 @@
             "height": 720
           }
         ]
-      },
-      {
-        "type": "text",
-        "label": "03 / Las relaciones",
-        "heading": "Otras formas de leer la colección",
-        "text": "VÍNCULOS une las muestras que comparten especies y MUESTRARIO las ordena en una grilla. Son tres vistas de los mismos datos, con un listado completo para buscar."
-      },
-      {
-        "type": "gallery",
-        "columns": 2,
-        "layout": "espora-pair",
-        "images": [
-          {
-            "type": "video",
-            "ambient": true,
-            "url": "/assets/development/micromundos/videos/vista-muestrario.mp4",
-            "poster": "/assets/development/micromundos/videos/vista-muestrario.webp",
-            "alt": "Cambio de la vista placa a la vista muestrario.",
-            "title": "Cambio de la vista placa a la vista muestrario.",
-            "caption": "De la placa al muestrario",
-            "width": 1280,
-            "height": 720
-          },
-          {
-            "type": "video",
-            "ambient": true,
-            "url": "/assets/development/micromundos/videos/vista-vinculos.mp4",
-            "poster": "/assets/development/micromundos/videos/vista-vinculos.webp",
-            "alt": "Vista de vínculos: las muestras unidas por las especies que comparten.",
-            "title": "Vista de vínculos: las muestras unidas por las especies que comparten.",
-            "caption": "Vínculos",
-            "width": 1280,
-            "height": 720
-          }
-        ]
-      },
-      {
-        "type": "video",
-        "ambient": true,
-        "url": "/assets/development/micromundos/videos/listado-completo.mp4",
-        "poster": "/assets/development/micromundos/videos/listado-completo.webp",
-        "alt": "Se abre el listado completo de muestras sobre la vista de vínculos.",
-        "title": "Se abre el listado completo de muestras sobre la vista de vínculos.",
-        "caption": "Listado completo",
-        "width": 1280,
-        "height": 720,
-        "size": "detail"
       },
       {
         "type": "text",
