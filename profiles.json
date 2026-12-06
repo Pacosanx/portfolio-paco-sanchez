@@ -1,0 +1,77 @@
+{
+  "_nota": "Cada perfil reordena los proyectos sin ocultar ninguno. «orden» lista primero los proyectos destacados para ese perfil; los que no aparecen siguen después, en el orden de content.json. «enProceso» ordena la sección En proceso. El perfil por defecto se usa cuando el link no trae ?perfil=; los demás se eligen con ?perfil=<id>.",
+  "porDefecto": "creativo",
+  "perfiles": [
+    {
+      "id": "creativo",
+      "nombre": "Tecnología creativa",
+      "orden": [
+        "/proyectos/pericarion",
+        "/proyectos/metaphex",
+        "/proyectos/instalacion-vr",
+        "/proyectos/vr-medios-groisman-2",
+        "/proyectos/maradona-alien",
+        "/proyectos/web-arquitectura",
+        "/proyectos/filtros-instagram",
+        "/proyectos/nexo",
+        "/proyectos/editorial-registros",
+        "/proyectos/esquematica-microevento",
+        "/proyectos/festival-sistema-grafico-v1",
+        "/proyectos/motion-graphics"
+      ],
+      "enProceso": ["espora", "micromundos"]
+    },
+    {
+      "id": "museos",
+      "nombre": "Museos y experiencias",
+      "orden": [
+        "/proyectos/pericarion",
+        "/proyectos/instalacion-vr",
+        "/proyectos/vr-medios-groisman-2",
+        "/proyectos/web-arquitectura",
+        "/proyectos/metaphex",
+        "/proyectos/maradona-alien",
+        "/proyectos/filtros-instagram",
+        "/proyectos/editorial-registros",
+        "/proyectos/nexo",
+        "/proyectos/esquematica-microevento"
+      ],
+      "enProceso": ["micromundos", "espora"]
+    },
+    {
+      "id": "ux",
+      "nombre": "UX y herramientas complejas",
+      "orden": [
+        "/proyectos/nexo",
+        "/proyectos/web-arquitectura",
+        "/proyectos/pericarion",
+        "/proyectos/instalacion-vr",
+        "/proyectos/metaphex",
+        "/proyectos/maradona-alien",
+        "/proyectos/vr-medios-groisman-2",
+        "/proyectos/filtros-instagram",
+        "/proyectos/esquematica-microevento",
+        "/proyectos/editorial-espacial"
+      ],
+      "enProceso": ["espora", "micromundos"]
+    },
+    {
+      "id": "web",
+      "nombre": "Desarrollo creativo web",
+      "orden": [
+        "/proyectos/pericarion",
+        "/proyectos/instalacion-vr",
+        "/proyectos/metaphex",
+        "/proyectos/web-arquitectura",
+        "/proyectos/maradona-alien",
+        "/proyectos/nexo",
+        "/proyectos/vr-medios-groisman-2",
+        "/proyectos/filtros-instagram",
+        "/proyectos/festival-sistema-grafico-v1",
+        "/proyectos/motion-graphics",
+        "/proyectos/video-cinetica-dg2-gabriele"
+      ],
+      "enProceso": ["espora", "micromundos"]
+    }
+  ]
+}
