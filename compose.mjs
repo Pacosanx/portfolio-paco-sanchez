@@ -67,7 +67,7 @@ const profileData=JSON.stringify({
     grid:profileOrder(contentOrder,profile.orden,p=>p.ruta).map(p=>sitePath(p.ruta)+'/'),
     dev:profileOrder(developmentSource,profile.enProceso||[],p=>p.slug).map(p=>p.slug)
   }]))
-}).replaceAll('<','\u003c');
+}).replaceAll('<','\\u003c');
 const experienceRoutes=new Set(projects.filter(p=>p.blocks?.some(b=>b.type==='experience')).map(p=>p.ruta+'/'));
 
 function document(title,description,route,body,theme){return `<!doctype html>
