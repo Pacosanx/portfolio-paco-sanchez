@@ -1,5 +1,5 @@
 {
-  "_nota": "Un link con ?perfil=<id> agrega arriba del índice una selección de proyectos destacados para ese perfil. El índice no cambia: mismo orden y mismos números para todos. «destacados» acepta rutas de proyectos (/proyectos/...) y de proyectos en proceso (/en-desarrollo/...). Sin parámetro no se muestra ninguna selección.",
+  "_nota": "Un link con ?perfil=<id> agrega arriba del índice una selección de proyectos destacados para ese perfil. El índice no cambia: mismo orden y mismos números para todos. «destacados» acepta rutas de proyectos (/proyectos/...) y de proyectos en proceso (/en-desarrollo/...). Sin parámetro no se muestra ninguna selección. «imagenes» elige la imagen de la tarjeta de un proyecto en todas las selecciones (si falta, se usa la primera de la vista previa); «posicion» encuadra la imagen como object-position.",
   "perfiles": [
     {
       "id": "creativo",
@@ -15,10 +15,10 @@
       "id": "inmersivo",
       "nombre": "Experiencias inmersivas e instalaciones",
       "destacados": [
-        "/en-desarrollo/micromundos",
         "/proyectos/pericarion",
         "/proyectos/instalacion-vr",
-        "/proyectos/vr-medios-groisman-2"
+        "/proyectos/vr-medios-groisman-2",
+        "/proyectos/maradona-alien"
       ]
     },
     {
@@ -41,5 +41,30 @@
         "/proyectos/web-arquitectura"
       ]
     }
-  ]
+  ],
+  "imagenes": {
+    "/proyectos/pericarion": {
+      "src": "/assets/development/pericarion/pericarion-vr-poster.jpg",
+      "alt": "Pericarion en realidad virtual: una mano con el control frente al ecosistema.",
+      "width": 1080,
+      "height": 1080,
+      "posicion": "center 80%"
+    },
+    "/proyectos/instalacion-vr": {
+      "src": "/assets/inmson/registro-instalacion-01.jpg",
+      "alt": "Una persona con visor de realidad virtual dibuja frente a la proyección de la instalación.",
+      "width": 960,
+      "height": 540
+    },
+    "/proyectos/vr-medios-groisman-2": {
+      "src": "/assets/vr-medios2/02-tren.webp",
+      "alt": "Escena del recorrido en realidad virtual de Pesadilla VR.",
+      "width": 1920,
+      "height": 1080
+    },
+    "/proyectos/maradona-alien": {
+      "src": "/assets/previews/figma/5e6ca.png",
+      "alt": "Experiencia de realidad virtual de Maradona Alien: la Tierra y el control en primera persona."
+    }
+  }
 }
