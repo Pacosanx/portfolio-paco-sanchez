@@ -17,6 +17,8 @@
   if (!chosen) return;
   document.documentElement.dataset.profile = id;
   chosen.replaceWith(chosen.content.cloneNode(true));
+  const section = document.querySelector('.profile-selection');
+  if (section) window.portfolioSelectionView?.(section);
 
   /* «Siguiente proyecto» recorre la selección solo si se entró desde ella. */
   const items = [...document.querySelectorAll('[data-selection-item]')];

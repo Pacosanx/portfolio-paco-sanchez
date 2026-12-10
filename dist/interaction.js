@@ -224,7 +224,7 @@
       history.scrollRestoration='manual';
       const state=history.state?.portfolioProject;
       returnScroll=state?.scrollY??Math.max(0,document.querySelector('#proyectos').getBoundingClientRect().top+window.scrollY-48);
-      returnFocus=document.activeElement?.closest('.project-row, .development-project')||document.querySelector(`.project-row[href="${activeRoute}"], .development-project[href="${activeRoute}"]`);
+      returnFocus=document.activeElement?.closest('.project-row, .development-project, [data-selection-item]')||document.querySelector(`.project-row[href="${activeRoute}"], .development-project[href="${activeRoute}"]`);
       fill(template);
       content.classList.remove('is-changing');
       document.documentElement.classList.add('viewer-open');
@@ -275,7 +275,7 @@
   };
   document.addEventListener('click',event=>{
     if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
-    const row=event.target.closest('.project-row, .development-project');
+    const row=event.target.closest('.project-row, .development-project, [data-selection-item]');
     const next=event.target.closest('#project-viewer .next-project');
     const template=byRoute.get((row||next)?.getAttribute('href'));
     if(template){event.preventDefault();open(template)}
