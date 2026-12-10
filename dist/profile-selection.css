@@ -1,0 +1,16 @@
+/* Selección por perfil (?perfil=): reutiliza la grilla y las tarjetas de «En proceso». */
+.profile-selection{border-top:0}
+.profile-selection-heading{grid-column:1/4;margin:0}
+.profile-selection-heading .eyebrow{margin:0;color:var(--muted)}
+.profile-selection-name{margin:var(--s2) 0 0;max-width:16ch;font-size:clamp(20px,1.6vw,26px);line-height:1.2;letter-spacing:-.02em;color:var(--text);text-wrap:balance}
+.profile-selection .development-project-preview img{object-fit:cover}
+.profile-selection-index{grid-column:4/-1;margin:var(--s6) 0 0}
+#contenido>.profile-selection+.work-section{margin-top:var(--section-gap)}
+@media(max-width:1000px){
+  .profile-selection-heading{grid-column:1/3}
+  .profile-selection-index{grid-column:3/-1}
+}
+@media(max-width:800px){
+  .profile-selection-heading,.profile-selection-index{grid-column:1/-1}
+  .profile-selection-heading{margin-bottom:var(--s6)}
+}

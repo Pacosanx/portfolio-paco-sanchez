@@ -9,22 +9,11 @@ import { projectFilters, projectCategories } from './filters.mjs';
 const content=JSON.parse(fs.readFileSync(new URL('./content.json',import.meta.url),'utf8'));
 const projects=content.projects.filter(p=>!['/proyectos/algo-esta-mutando','/proyectos/editorial-tipografico-2021','/proyectos/pirana-modelado-3d'].includes(p.ruta));
 if(!projects.some(p=>p.ruta==='/proyectos/pirana-modelado-3d'))fs.rmSync(new URL('./dist/proyectos/pirana-modelado-3d/',import.meta.url),{recursive:true,force:true});
-const profileConfig=JSON.parse(fs.readFileSync(new URL('./profiles.json',import.meta.url),'utf8'));
-const profileOrder=(routes,order,key)=>{const rank=new Map(order.map((r,i)=>[r,i]));return [...routes].sort((a,b)=>(rank.get(key(a))??order.length+routes.indexOf(a))-(rank.get(key(b))??order.length+routes.indexOf(b)))};
-for(const profile of profileConfig.perfiles){
-  const unknown=[...profile.orden.filter(r=>!projects.some(p=>p.ruta===r)),...(profile.enProceso||[]).filter(s=>!JSON.parse(fs.readFileSync(new URL('./development-projects.json',import.meta.url),'utf8')).some(p=>p.slug===s))];
-  if(unknown.length)throw new Error(`El perfil «${profile.id}» nombra proyectos que no existen: ${unknown.join(', ')}`);
-}
-const defaultProfile=profileConfig.perfiles.find(p=>p.id===profileConfig.porDefecto);
-if(!defaultProfile)throw new Error('profiles.json: porDefecto no coincide con ningún perfil');
-const contentOrder=[...projects];
-projects.splice(0,projects.length,...profileOrder(contentOrder,defaultProfile.orden,p=>p.ruta));
 const projectCount=projects.length;
 const years=projects.map(p=>Number(p.anio)).filter(Number.isFinite);
 const period=[Math.min(...years),Math.max(...years)].join('–');
 const teaching=JSON.parse(fs.readFileSync(new URL('./teaching.json',import.meta.url),'utf8'));
-const developmentSource=JSON.parse(fs.readFileSync(new URL('./development-projects.json',import.meta.url),'utf8'));
-const developmentProjects=profileOrder(developmentSource,defaultProfile.enProceso||[],p=>p.slug);
+const developmentProjects=JSON.parse(fs.readFileSync(new URL('./development-projects.json',import.meta.url),'utf8'));
 const selections=JSON.parse(fs.readFileSync(new URL('./preview-selection.json',import.meta.url),'utf8'));
 const optimizedPreviews=JSON.parse(fs.readFileSync(new URL('./preview-optimized.json',import.meta.url),'utf8'));
 const basePath=(process.env.SITE_BASE_PATH||'').replace(/\/+$/,'');
@@ -60,14 +49,6 @@ const lightSurface=color=>/^#[0-9a-f]{6}$/i.test(color||'')&&[1,3,5].reduce((sum
 const caseTheme=p=>Object.entries(p.theme||{}).filter(([key,value])=>['bg','text','secondary','muted','line'].includes(key)&&/^#[0-9a-f]{6}$/i.test(value)).map(([key,value])=>`--${key}:${value}`).join(';');
 const favicon=sitePath('/assets/favicon-paco.png');
 const experienceEmbed=embed=>{const src=/^https?:\/\//i.test(embed.url)?embed.url:sitePath(embed.url);return `<figure class="development-embed development-interactive" data-interactive-embed data-embed-src="${esc(src)}" data-embed-title="${esc(embed.title)}"${embed.audioControls?' data-embed-audio':''}${embed.exitHint?` data-embed-hint="${esc(embed.exitHint)}"`:''}><div class="development-embed-viewport"><button type="button" class="development-embed-start" data-embed-start aria-haspopup="dialog"><span>${esc(embed.startLabel||'Iniciar experiencia')}</span></button></div>${embed.caption?`<figcaption>${esc(embed.caption)}</figcaption>`:''}</figure>`};
-const profileData=JSON.stringify({
-  default:profileConfig.porDefecto,
-  titles:Object.fromEntries(projects.map(p=>[sitePath(p.ruta)+'/',p.title])),
-  profiles:Object.fromEntries(profileConfig.perfiles.map(profile=>[profile.id,{
-    grid:profileOrder(contentOrder,profile.orden,p=>p.ruta).map(p=>sitePath(p.ruta)+'/'),
-    dev:profileOrder(developmentSource,profile.enProceso||[],p=>p.slug).map(p=>p.slug)
-  }]))
-}).replaceAll('<','\\u003c');
 const experienceRoutes=new Set(projects.filter(p=>p.blocks?.some(b=>b.type==='experience')).map(p=>p.ruta+'/'));
 
 function document(title,description,route,body,theme){return `<!doctype html>
@@ -78,7 +59,7 @@ function document(title,description,route,body,theme){return `<!doctype html>
 <link rel="icon" type="image/png" sizes="256x256" href="${favicon}">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;450;500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="${versionedAsset('/styles.css','dist/styles.css')}"><link rel="stylesheet" href="${versionedAsset('/parallel.css','dist/parallel.css')}"><link rel="stylesheet" href="${versionedAsset('/trajectory.css','dist/trajectory.css')}"><link rel="stylesheet" href="${versionedAsset('/project-previews.css','dist/project-previews.css')}"><link rel="stylesheet" href="${versionedAsset('/case-content.css','dist/case-content.css')}"><link rel="stylesheet" href="${versionedAsset('/project-filters.css','dist/project-filters.css')}"><link rel="stylesheet" href="${versionedAsset('/editorial-grid.css','dist/editorial-grid.css')}">${route==='/'?`<link rel="stylesheet" href="${sitePath('/hero.css')}?v=${heroRevision}"><link rel="stylesheet" href="${versionedAsset('/development.css','dist/development.css')}">`:''}${route==='/'||route.startsWith('/en-desarrollo/')||experienceRoutes.has(route)?`<link rel="stylesheet" href="${versionedAsset('/development-pages.css','dist/development-pages.css')}">`:''}<script>window.portfolioProfiles=${profileData}</script><script src="${versionedAsset('/profiles.js','dist/profiles.js')}" defer></script><script src="${versionedAsset('/project-filters.js','dist/project-filters.js')}" defer></script><script src="${versionedAsset('/interaction.js','dist/interaction.js')}" defer></script><script src="${versionedAsset('/project-previews.js','dist/project-previews.js')}" defer></script><script src="${versionedAsset('/footer.js','dist/footer.js')}" defer></script>${route==='/'?`<script src="${versionedAsset('/parallel.js','dist/parallel.js')}" defer></script>`:''}${route==='/'||route.replace(/\/+$/,'')==='/proyectos/instalacion-vr'?`<script src="${versionedAsset('/assets/inmson-drawing.js','assets/inmson-drawing.js')}" defer></script>`:''}
+<link rel="stylesheet" href="${versionedAsset('/styles.css','dist/styles.css')}"><link rel="stylesheet" href="${versionedAsset('/parallel.css','dist/parallel.css')}"><link rel="stylesheet" href="${versionedAsset('/trajectory.css','dist/trajectory.css')}"><link rel="stylesheet" href="${versionedAsset('/project-previews.css','dist/project-previews.css')}"><link rel="stylesheet" href="${versionedAsset('/case-content.css','dist/case-content.css')}"><link rel="stylesheet" href="${versionedAsset('/project-filters.css','dist/project-filters.css')}"><link rel="stylesheet" href="${versionedAsset('/editorial-grid.css','dist/editorial-grid.css')}">${route==='/'?`<link rel="stylesheet" href="${versionedAsset('/profile-selection.css','dist/profile-selection.css')}"><script src="${versionedAsset('/profiles.js','dist/profiles.js')}" defer></script>`:''}${route==='/'?`<link rel="stylesheet" href="${sitePath('/hero.css')}?v=${heroRevision}"><link rel="stylesheet" href="${versionedAsset('/development.css','dist/development.css')}">`:''}${route==='/'||route.startsWith('/en-desarrollo/')||experienceRoutes.has(route)?`<link rel="stylesheet" href="${versionedAsset('/development-pages.css','dist/development-pages.css')}">`:''}<script src="${versionedAsset('/project-filters.js','dist/project-filters.js')}" defer></script><script src="${versionedAsset('/interaction.js','dist/interaction.js')}" defer></script><script src="${versionedAsset('/project-previews.js','dist/project-previews.js')}" defer></script><script src="${versionedAsset('/footer.js','dist/footer.js')}" defer></script>${route==='/'?`<script src="${versionedAsset('/parallel.js','dist/parallel.js')}" defer></script>`:''}${route==='/'||route.replace(/\/+$/,'')==='/proyectos/instalacion-vr'?`<script src="${versionedAsset('/assets/inmson-drawing.js','assets/inmson-drawing.js')}" defer></script>`:''}
 <link rel="stylesheet" href="${versionedAsset('/layout-system.css','dist/layout-system.css')}">${route==='/'||route==='/en-desarrollo/espora/'||route==='/en-desarrollo/micromundos/'?`<link rel="stylesheet" href="${versionedAsset('/espora.css','dist/espora.css')}">`:''}</head><body${theme?` class="case-page" style="${caseTheme({theme})}"`:''}><a class="skip-link" href="#contenido">Ir al contenido</a>${body}${route==='/'?'':`<dialog id="image-viewer" class="image-viewer" aria-label="Imagen ampliada"><button type="button" class="image-viewer-close" aria-label="Cerrar imagen" autofocus>×</button><img class="image-viewer-image" alt=""><p class="image-viewer-caption"></p></dialog>`}${route==='/'?`<button class="back-to-top" type="button" aria-label="Volver arriba" title="Volver arriba" aria-hidden="true" tabindex="-1"><canvas class="back-to-top-shader" aria-hidden="true"></canvas><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 19V5m-7 7 7-7 7 7"/></svg></button><script src="${sitePath('/back-to-top.js')}" defer></script>`:''}</body></html>`}
 
 function header(home=false){const prefix=home?'':sitePath('/');return `<header class="site-header shell">
@@ -196,11 +177,25 @@ const viewer=`<dialog id="project-viewer" class="project-viewer" aria-labelledby
 <dialog id="image-viewer" class="image-viewer" aria-label="Imagen ampliada"><button type="button" class="image-viewer-close" aria-label="Cerrar imagen" autofocus>×</button><img class="image-viewer-image" alt=""><p class="image-viewer-caption"></p></dialog>
 ${projects.map((p,i)=>`<template data-project-template data-project-theme="${caseTheme(p)}" data-project-route="${sitePath(p.ruta)}/" data-project-slug="${p.ruta.split('/').filter(Boolean).at(-1)}" data-project-title="${esc(p.title)}" data-project-index="${i}">${caseContent(p,i,true)}</template>`).join('')}`;
 
+const profileConfig=JSON.parse(fs.readFileSync(new URL('./profiles.json',import.meta.url),'utf8'));
+const firstSentence=text=>{const clean=String(text||'').replace(/\s+/g,' ').trim(),match=clean.match(/^.{40,}?[.!?](?=\s|$)/),sentence=(match?match[0]:clean).trim();return sentence.length>170?sentence.slice(0,167).replace(/\s+\S*$/,'')+'…':sentence};
+const selectionItem=route=>{
+  if(route.startsWith('/en-desarrollo/')){
+    const p=developmentProjects.find(d=>'/en-desarrollo/'+d.slug===route);
+    return p&&{href:sitePath(route)+'/',title:p.title,kicker:p.status,summary:p.summary,image:p.cardImage&&{src:p.cardImage.url,alt:p.cardImage.alt,width:p.cardImage.width,height:p.cardImage.height,rounded:p.cardImage.rounded}};
+  }
+  const p=projects.find(x=>x.ruta===route),image=p&&(selections[p.ruta]||[])[0];
+  return p&&{href:sitePath(p.ruta)+'/',title:p.title,kicker:[projectFormat(p),p.anio].filter(Boolean).join(' · '),summary:firstSentence(p.descripcion),image:image&&{src:image.src,alt:p.title,width:image.width,height:image.height}};
+};
+const selectionTemplates=profileConfig.perfiles.map(profile=>{
+  const items=profile.destacados.map(route=>{const item=selectionItem(route);if(!item)throw new Error(`El perfil «${profile.id}» destaca un proyecto que no existe: ${route}`);return item});
+  return `<template data-profile-selection="${esc(profile.id)}"><section class="development-section profile-selection" id="seleccion" aria-labelledby="selection-title"><div class="profile-selection-heading"><h2 class="eyebrow" id="selection-title">Selección</h2><p class="profile-selection-name">${esc(profile.nombre)}</p></div><div class="development-projects">${items.map(item=>`<a class="development-project resource-entry" href="${esc(item.href)}" data-selection-item data-selection-title="${esc(item.title)}"><div class="resource-heading"><p class="resource-kicker mono">${esc(item.kicker)}</p><h3>${esc(item.title)}</h3></div><div class="resource-context"><p>${esc(item.summary)}</p></div><span class="text-link resource-link">Ver proyecto</span>${item.image?`<span class="development-project-preview${item.image.rounded?' is-rounded':''}"><img src="${esc(assetPath(item.image.src))}" alt="${esc(item.image.alt)}"${item.image.width?` width="${item.image.width}" height="${item.image.height}"`:''} loading="lazy" decoding="async"></span>`:''}</a>`).join('')}</div><p class="profile-selection-index"><a class="text-link" href="#proyectos">Ver todos los proyectos</a></p></section></template>`;
+}).join('');
 const home=`${header(true)}<main id="contenido" class="shell">
 <section class="opening" aria-labelledby="intro-title"><div class="opening-atmosphere" aria-hidden="true"><canvas class="opening-shader"></canvas></div><script src="${sitePath('/hero.js')}?v=${heroRevision}" defer></script><p class="eyebrow opening-label">Portfolio / ${period}</p>
 <div class="opening-copy"><h1 id="intro-title">Experimento con tecnología.<br><span>Diseño experiencias digitales<br>e interactivas.</span></h1></div><p class="opening-lead">Exploro la vanguardia digital a través de la web, los entornos inmersivos y la imagen en movimiento.</p><a class="opening-cue mono" href="#proyectos">Deslizá para explorar</a>
 </section>
-<section class="work-section" id="proyectos" aria-labelledby="work-title"><div class="project-sidebar"><div class="work-heading"><h2 id="work-title">Proyectos</h2></div>${projectFilters(projects)}</div>
+${selectionTemplates}<section class="work-section" id="proyectos" aria-labelledby="work-title"><div class="project-sidebar"><div class="work-heading"><h2 id="work-title">Proyectos</h2></div>${projectFilters(projects)}</div>
 <div class="work-index" id="project-index">${projects.map(projectRow).join('')}<p class="project-empty" data-project-empty hidden>No se encontraron proyectos.<br>Probá con otros términos o cambiá el área.</p><button class="index-more" type="button" data-project-more aria-expanded="false" aria-controls="project-index">Ver ${Math.max(0,projectCount-15)} proyectos más</button><noscript><style>.project-row[hidden]{display:grid}.index-more{display:none}</style></noscript></div>
 <aside class="preview-column" aria-hidden="true"><div class="preview-stage"><div class="preview-image-wrap"></div></div></aside></section>
 <section class="development-section" id="en-desarrollo" aria-labelledby="development-title">
