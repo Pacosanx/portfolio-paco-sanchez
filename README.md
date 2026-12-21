@@ -31,6 +31,8 @@ La verificación comprueba las páginas de proyectos, sus enlaces internos y las
 
 - `content.json`, `teaching.json`, `parallel.mjs` y `filters.mjs`: contenido y datos del portfolio.
 - `compose.mjs`: genera la página principal y las páginas de cada proyecto en `dist/`.
+- `i18n.mjs` y `locales/en.json`: idiomas del sitio (ver «Idiomas»).
+- `profiles.json`: selección de proyectos por perfil (`?perfil=`).
 - `dist/`: sitio estático generado, listo para servir desde un hosting estático.
 - `verify.mjs`: comprobaciones estructurales del sitio.
 - `.openai/hosting.json`: configuración de publicación del proyecto existente en Codex Sites.
@@ -38,6 +40,16 @@ La verificación comprueba las páginas de proyectos, sus enlaces internos y las
 La publicación principal es [GitHub Pages](https://pacosanx.github.io/portfolio-paco-sanchez/). El workflow configura `SITE_BASE_PATH=/portfolio-paco-sanchez` y `SITE_ORIGIN=https://pacosanx.github.io`; el generador y la verificación admiten también la raíz local.
 
 Espora define su secuencia en `presentation`, dentro de `development-projects.json`, usando los mismos bloques del lector de proyectos. `dist/espora.css` alterna escalas y mantiene el video completo entre ambos márgenes. Los tres GIFs de `assets/development/espora/interacciones` son fragmentos del recorrido original (jardín: 8,5–14,5 s; nodos: 139–146 s; visor: 640–646 s) y tienen una imagen estática para la preferencia de movimiento reducido. El reporte se presenta únicamente como una captura secundaria.
+
+## Idiomas
+
+El sitio se genera en español (`/`, `/proyectos/…`) y en inglés (`/en/`, `/en/projects/…`) con el mismo generador: imágenes, orden y diseño son compartidos. El español es la fuente; `locales/en.json` asocia cada texto en español con su traducción, agrupado por página.
+
+- Al agregar o cambiar un texto en español, agregá o actualizá su entrada en `locales/en.json`. Si falta, la página en inglés lo muestra en español, `compose.mjs` avisa y `verify.mjs` falla; la lista queda en `.qa/traducciones-pendientes.json`.
+- `iguales` reúne los textos que no cambian (nombres, herramientas). `scripts` reúne los que arma el navegador.
+- En `compose.mjs`, `filters.mjs` y `parallel.mjs`, los textos visibles se escriben con `t('…')`.
+- El texto de un enlace dentro de un párrafo tiene que aparecer igual en la traducción del párrafo.
+- El selector ES / EN lleva a la misma página en el otro idioma y conserva el perfil. Perfiles en inglés: `/en/?profile=creative`, `immersive`, `ux` o `web`.
 
 ## Presentaciones de proyectos
 

@@ -2,11 +2,11 @@ const esc=value=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;'
 const source=block=>block.sourceModule?` data-source-module="${esc(block.sourceModule)}"`:'';
 
 // Keep authored modules in sequence; blank text modules are part of the composition.
-export function renderBehanceModules(project,{embedded=false}={}){
+export function renderBehanceModules(project,{embedded=false,t}={}){
   let imageIndex=0;
   const image=block=>{
-    const alt=block.alt||`${project.title}, estudio visual ${imageIndex+1}`;imageIndex++;
-    return `<figure class="case-figure"${source(block)}><a class="case-zoom" href="${esc(block.url)}" data-image-viewer-trigger aria-label="Ampliar: ${esc(alt)}"><img src="${esc(block.url)}" width="${Number(block.width)}" height="${Number(block.height)}" alt="${esc(alt)}" loading="lazy" decoding="async"></a></figure>`;
+    const alt=block.alt||t('{title}, estudio visual {n}',{title:project.title,n:imageIndex+1});imageIndex++;
+    return `<figure class="case-figure"${source(block)}><a class="case-zoom" href="${esc(block.url)}" data-image-viewer-trigger aria-label="${esc(t('Ampliar: {title}',{title:alt}))}"><img src="${esc(block.url)}" width="${Number(block.width)}" height="${Number(block.height)}" alt="${esc(alt)}" loading="lazy" decoding="async"></a></figure>`;
   };
   return project.blocks.map(block=>{
     if(block.type==='text'){
@@ -30,7 +30,7 @@ export function renderBehanceModules(project,{embedded=false}={}){
         const images=block.images.slice(offset,offset+length);offset+=length;
         return `<div class="behance-mosaic-row" style="grid-template-columns:${images.map(item=>`${Number(item.width)/Number(item.height)}fr`).join(' ')}">${images.map(image).join('')}</div>`;
       }).join('');
-      return `<div class="behance-mosaic${block.inset?' behance-inset':''}"${source(block)} aria-label="${esc(block.label||`Estudios animados de ${project.title.toUpperCase()}`)}">${rows}</div>`;
+      return `<div class="behance-mosaic${block.inset?' behance-inset':''}"${source(block)} aria-label="${esc(block.label||t('Estudios animados de {title}',{title:project.title.toUpperCase()}))}">${rows}</div>`;
     }
     throw new Error(`Módulo original sin soporte: ${block.type}`);
   }).join('');

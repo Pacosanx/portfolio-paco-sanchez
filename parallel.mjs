@@ -51,34 +51,34 @@ const mediaExplorations = [
   { number: '16', tool: 'Blender', title: 'Piraña — modelado y animación 3D', preview: '/assets/previews/pirana-modelado-3d-v2-01.webp', video: '/assets/previews/pirana-depth-of-field.mp4', width: 719, height: 540 }
 ];
 const explorations = [...splineExplorations, ...mediaExplorations];
-const renderExploration = (item, sitePath, decorative = false) => {
-  const title = item.title || 'Exploración en Spline';
+const renderExploration = (item, sitePath, t, decorative = false) => {
+  const title = t(item.title || 'Exploración en Spline');
   const preview = item.preview.startsWith('/assets/') ? sitePath(item.preview) : item.preview;
   const loop = item.loop === false ? "" : " loop";
-  const image = item.video ? `<video data-gallery-video data-src="${sitePath(item.video)}" poster="${preview}" width="${item.width}" height="${item.height}" muted${loop} playsinline preload="none" aria-hidden="true"></video>` : `<img src="${preview}" width="${item.width}" height="${item.height}" alt="Vista previa de ${title}" loading="eager" decoding="async">`;
-  const caption = `<span class="lab-entry-caption"><span class="lab-entry-number mono">${item.number}</span><span class="lab-entry-title">${title}</span>${item.tool ? '' : '<span class="lab-entry-action">Ver escena</span>'}</span>`;
+  const image = item.video ? `<video data-gallery-video data-src="${sitePath(item.video)}" poster="${preview}" width="${item.width}" height="${item.height}" muted${loop} playsinline preload="none" aria-hidden="true"></video>` : `<img src="${preview}" width="${item.width}" height="${item.height}" alt="${t('Vista previa de {title}', {title})}" loading="eager" decoding="async">`;
+  const caption = `<span class="lab-entry-caption"><span class="lab-entry-number mono">${item.number}</span><span class="lab-entry-title">${title}</span>${item.tool ? '' : `<span class="lab-entry-action">${t('Ver escena')}</span>`}</span>`;
 
   if (item.tool) return `<div class="lab-entry lab-entry-media">${image}${caption}</div>`;
 
-  return `<a class="lab-entry" draggable="false" href="${item.url}" target="_blank" rel="noopener noreferrer" aria-label="Abrir exploración ${item.number} en Spline">${image}${caption}</a>`;
+  return `<a class="lab-entry" draggable="false" href="${item.url}" target="_blank" rel="noopener noreferrer" aria-label="${t('Abrir exploración {n} en Spline', {n: item.number})}">${image}${caption}</a>`;
 };
 
-export function parallelSection(sitePath = route => route) {
+export function parallelSection(sitePath, t) {
   return `<section id="en-paralelo" class="parallel" aria-labelledby="parallel-title">
-  <h2 class="eyebrow" id="parallel-title">En paralelo</h2>
+  <h2 class="eyebrow" id="parallel-title">${t('En paralelo')}</h2>
   <article class="datita resource-entry" aria-labelledby="datita-title">
-    <div class="datita-heading resource-heading"><p class="resource-kicker mono">Recursos compartidos</p><h3 id="datita-title">Datita digital<br>de Paco.</h3></div>
-    <div class="datita-context resource-context"><p>Una colección de herramientas digitales que uso para diseñar, experimentar y compartir con colegas y estudiantes.</p><p class="resource-note">Imagen, código, 3D, movimiento y tipografía.<br>Herramientas ajenas, curiosidad propia.</p></div>
-    <a class="datita-preview" href="${datitaUrl}" target="_blank" rel="noopener noreferrer" aria-label="Explorar Datita digital de Paco"><img src="${sitePath('/assets/dddp-preview.png')}" width="1896" height="1078" alt="Datita digital de Paco: buscador, filtros y categorías de herramientas, con una trama de píxeles amarillos" loading="lazy" decoding="async"></a>
-    <a class="text-link datita-link resource-link" href="${datitaUrl}" target="_blank" rel="noopener noreferrer">Explorar Datita</a>
+    <div class="datita-heading resource-heading"><p class="resource-kicker mono">${t('Recursos compartidos')}</p><h3 id="datita-title">${t('Datita digital')}<br>${t('de Paco.')}</h3></div>
+    <div class="datita-context resource-context"><p>${t('Una colección de herramientas digitales que uso para diseñar, experimentar y compartir con colegas y estudiantes.')}</p><p class="resource-note">${t('Imagen, código, 3D, movimiento y tipografía.')}<br>${t('Herramientas ajenas, curiosidad propia.')}</p></div>
+    <a class="datita-preview" href="${datitaUrl}" target="_blank" rel="noopener noreferrer" aria-label="${t('Explorar Datita digital de Paco')}"><img src="${sitePath('/assets/dddp-preview.png')}" width="1896" height="1078" alt="${t('Datita digital de Paco: buscador, filtros y categorías de herramientas, con una trama de píxeles amarillos')}" loading="lazy" decoding="async"></a>
+    <a class="text-link datita-link resource-link" href="${datitaUrl}" target="_blank" rel="noopener noreferrer">${t('Explorar Datita')}</a>
   </article>
   <article class="lab" aria-labelledby="lab-title">
-    <p class="lab-label resource-kicker mono">Pruebas gráficas y técnicas</p>
-    <div class="lab-heading"><h3 id="lab-title">Exploraciones.</h3><p class="lab-description">Forma, espacio e interacción en Spline, TouchDesigner y Blender.</p></div>
-    <div class="lab-gallery" role="region" tabindex="0" aria-label="Galería horizontal infinita de exploraciones en Spline, TouchDesigner y Blender">
+    <p class="lab-label resource-kicker mono">${t('Pruebas gráficas y técnicas')}</p>
+    <div class="lab-heading"><h3 id="lab-title">${t('Exploraciones.')}</h3><p class="lab-description">${t('Forma, espacio e interacción en Spline, TouchDesigner y Blender.')}</p></div>
+    <div class="lab-gallery" role="region" tabindex="0" aria-label="${t('Galería horizontal infinita de exploraciones en Spline, TouchDesigner y Blender')}">
       <div class="lab-track">
-        <div class="lab-set">${explorations.map(item => renderExploration(item, sitePath)).join('')}</div>
-        <div class="lab-set" aria-hidden="true" inert>${explorations.map(item => renderExploration(item, sitePath, true)).join('')}</div>
+        <div class="lab-set">${explorations.map(item => renderExploration(item, sitePath, t)).join('')}</div>
+        <div class="lab-set" aria-hidden="true" inert>${explorations.map(item => renderExploration(item, sitePath, t, true)).join('')}</div>
       </div>
     </div>
   </article>

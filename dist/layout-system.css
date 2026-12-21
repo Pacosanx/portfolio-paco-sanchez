@@ -31,7 +31,14 @@ h1,h2,h3,h4,p,figure,blockquote { margin: 0; }
 .site-header .identity { grid-column:1/var(--content-start); max-width:none; }
 .identity span { margin-top:var(--s2); }
 .site-header nav { grid-column:var(--content-start)/12; display:flex; gap:var(--s5); padding-top:0; align-self:start; }
-.header-email { grid-column:12/13; padding-top:0; }
+.header-actions { grid-column:12/13; justify-self:end; display:flex; gap:var(--s5); white-space:nowrap; }
+.header-email { padding-top:0; }
+/* Idioma: el activo en blanco, el otro es el enlace. El área táctil crece sin mover el texto. */
+.language-switch { display:flex; gap:var(--s3); font-family:var(--mono); font-size:.75rem; line-height:1.75; color:var(--muted); }
+.language-switch abbr { color:var(--text); text-decoration:none; }
+.language-switch a { position:relative; }
+.language-switch a::after { content:''; position:absolute; inset:-14px -12px; }
+.language-switch a:hover { color:var(--text); }
 .menu-toggle { display:none; padding:0; }
 .skip-link { padding:var(--s3); }
 
@@ -208,8 +215,10 @@ h1,h2,h3,h4,p,figure,blockquote { margin: 0; }
 @media(max-width:1000px) {
   :root { --grid-columns:8; --content-start:3; --section-gap:var(--s8); --section-inset:var(--s6); --subsection-gap:var(--s7); }
   .site-header { position:relative; }
-  .site-header .identity { grid-column:1/7; }
-  .menu-toggle { display:flex; grid-column:8/9; justify-self:end; }
+  .site-header { grid-template-columns:minmax(0,1fr) auto auto; }
+  .site-header .identity { grid-column:1; }
+  .header-actions { grid-column:2; grid-row:1; align-self:start; min-height:44px; align-items:center; }
+  .menu-toggle { display:flex; grid-column:3; grid-row:1; justify-self:end; }
   .header-email { display:none; }
   .site-header nav { display:none; position:absolute; top:calc(100% + var(--s3)); right:var(--gutter); z-index:20; width:min(260px,calc(100vw - 2 * var(--gutter))); flex-direction:column; gap:0; padding:var(--s2) var(--s4); background:var(--bg); border:1px solid var(--line); }
   .site-header.is-menu-open nav { display:flex; }
@@ -244,8 +253,6 @@ h1,h2,h3,h4,p,figure,blockquote { margin: 0; }
 }
 @media(max-width:600px) {
   :root { --gutter:24px; --grid-gap:var(--s4); --grid-columns:4; --content-start:1; --module-gap:var(--s6); }
-  .site-header .identity { grid-column:1/4; max-width:none; }
-  .menu-toggle { grid-column:4/5; }
   .opening { display:grid; grid-template-rows:auto auto auto 1fr auto; }
   .opening-label,.opening-copy,.opening-lead,.opening-cue { grid-column:1/-1; margin:0; }
   .opening-label { grid-row:1; }

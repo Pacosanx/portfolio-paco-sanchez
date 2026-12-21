@@ -1,8 +1,9 @@
 {
-  "_nota": "Un link con ?perfil=<id> agrega arriba del índice una selección de proyectos destacados para ese perfil. El índice no cambia: mismo orden y mismos números para todos. «destacados» acepta rutas de proyectos (/proyectos/...) y de proyectos en proceso (/en-desarrollo/...). Sin parámetro no se muestra ninguna selección. «imagenes» elige la imagen de la tarjeta de un proyecto en todas las selecciones (si falta, se usa la primera de la vista previa); Un perfil puede tener sus propias «imagenes», que reemplazan a las generales. «completa»: true muestra la imagen entera, sin recorte (para fondos negros). «posicion» encuadra la imagen como object-position.",
+  "_nota": "Un link con ?perfil=<id> agrega arriba del índice una selección de proyectos destacados para ese perfil. «alias» es el mismo perfil en inglés: /en/?profile=<alias>. El índice no cambia: mismo orden y mismos números para todos. «destacados» acepta rutas de proyectos (/proyectos/...) y de proyectos en proceso (/en-desarrollo/...). Sin parámetro no se muestra ninguna selección. «imagenes» elige la imagen de la tarjeta de un proyecto en todas las selecciones (si falta, se usa la primera de la vista previa); Un perfil puede tener sus propias «imagenes», que reemplazan a las generales. «completa»: true muestra la imagen entera, sin recorte (para fondos negros). «posicion» encuadra la imagen como object-position.",
   "perfiles": [
     {
       "id": "creativo",
+      "alias": "creative",
       "nombre": "Tecnología creativa",
       "destacados": [
         "/proyectos/pericarion",
@@ -13,6 +14,7 @@
     },
     {
       "id": "inmersivo",
+      "alias": "immersive",
       "nombre": "Experiencias inmersivas e instalaciones",
       "destacados": [
         "/proyectos/pericarion",

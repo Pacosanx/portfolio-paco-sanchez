@@ -1,11 +1,13 @@
-/* Perfiles: ?perfil=<id> muestra arriba del índice una selección de proyectos destacados.
+/* Perfiles: ?perfil=<id> (o ?profile=<alias>, para el sitio en inglés) muestra arriba del índice una selección de proyectos destacados.
    El índice no cambia. El perfil se recuerda en la pestaña (sessionStorage); ?perfil= vacío
    o desconocido lo borra. Corre antes que interaction.js (ambos defer, en ese orden). */
 (() => {
   const templates = new Map([...document.querySelectorAll('template[data-profile-selection]')].map(t => [t.dataset.profileSelection, t]));
   if (!templates.size) return;
   const key = 'portfolio:perfil';
-  let id = new URLSearchParams(location.search).get('perfil');
+  const query = new URLSearchParams(location.search);
+  let id = query.get('perfil') ?? query.get('profile');
+  for (const [profile, template] of templates) if (template.dataset.profileAlias === id) id = profile;
   try {
     if (id !== null) {
       if (templates.has(id)) sessionStorage.setItem(key, id);

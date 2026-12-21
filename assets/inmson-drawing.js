@@ -1,10 +1,11 @@
 /* Standalone component: no dependencies, no external audio or network requests. */
 (() => {
   'use strict';
+  const t = text => window.portfolioText?.[text] ?? text;
   const voices = [
-    {name:'Celeste', color:'#079eff', wave:'sine'},
-    {name:'Azul', color:'#527aff', wave:'triangle'},
-    {name:'Azul profundo', color:'#233ac7', wave:'custom'}
+    {name:t('Celeste'), color:'#079eff', wave:'sine'},
+    {name:t('Azul'), color:'#527aff', wave:'triangle'},
+    {name:t('Azul profundo'), color:'#233ac7', wave:'custom'}
   ];
   const css = `
     :host{display:block;container-type:inline-size;color:var(--text,#ececec);font:400 .875rem/1.6 var(--sans,'Inter',Arial,sans-serif);color-scheme:dark}
@@ -20,10 +21,10 @@
       super();
       this.attachShadow({mode:'open'});
       this.shadowRoot.innerHTML = `<style>${css}</style>
-        <div class="toolbar"><div class="palette" role="group" aria-label="Color y timbre del trazo"><span class="label">Trazo</span>${voices.map((v,i)=>`<button class="swatch" style="--color:${v.color}" data-voice="${i}" aria-label="${v.name}" aria-pressed="${i===0}"><span></span></button>`).join('')}</div>
-        <div class="actions"><button class="action sound" aria-pressed="true" aria-label="Silenciar sonido"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8h3l4-4v12l-4-4H3zM13 7q3 3 0 6M15 4q6 6 0 12"/></svg><span>Sonido activo</span></button><span class="divider"></span><button class="action play" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 4 10 6-10 6z"/></svg><span>Escuchar dibujo</span></button><button class="action clear" disabled>Borrar</button></div></div>
-        <div class="stage"><canvas tabindex="0" role="application" aria-label="Lienzo sonoro. Dibujá arrastrando. Con teclado: flechas para moverte y espacio para dibujar. Arriba agudo, abajo grave." aria-describedby="keyboard-help"></canvas><span class="pitch-label high">Agudo</span><div class="ruler"><span class="pitch-dot"></span></div><span class="pitch-label low">Grave</span><div class="hint"><svg viewBox="0 0 180 62" aria-hidden="true"><path d="M3 51C20 47 16 12 37 13S55 57 77 50 83 3 109 9 125 57 147 46 158 20 177 12" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/><circle cx="177" cy="12" r="4" fill="currentColor"/></svg><p>Un movimiento, una línea, un sonido.</p><small>DIBUJÁ PARA EMPEZAR</small></div></div>
-        <div class="bottom"><span class="status"><span class="led"></span><span class="status-text" role="status">El sonido empieza con tu primer trazo.</span></span><span class="frequency">Grave ↕ Agudo</span></div><p class="keyboard" id="keyboard-help">También con teclado: flechas para moverte · mantené espacio para dibujar.</p><span class="sr-only announcement" aria-live="polite"></span>`;
+        <div class="toolbar"><div class="palette" role="group" aria-label="${t('Color y timbre del trazo')}"><span class="label">${t('Trazo')}</span>${voices.map((v,i)=>`<button class="swatch" style="--color:${v.color}" data-voice="${i}" aria-label="${v.name}" aria-pressed="${i===0}"><span></span></button>`).join('')}</div>
+        <div class="actions"><button class="action sound" aria-pressed="true" aria-label="${t('Silenciar sonido')}"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8h3l4-4v12l-4-4H3zM13 7q3 3 0 6M15 4q6 6 0 12"/></svg><span>${t('Sonido activo')}</span></button><span class="divider"></span><button class="action play" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 4 10 6-10 6z"/></svg><span>${t('Escuchar dibujo')}</span></button><button class="action clear" disabled>${t('Borrar')}</button></div></div>
+        <div class="stage"><canvas tabindex="0" role="application" aria-label="${t('Lienzo sonoro. Dibujá arrastrando. Con teclado: flechas para moverte y espacio para dibujar. Arriba agudo, abajo grave.')}" aria-describedby="keyboard-help"></canvas><span class="pitch-label high">${t('Agudo')}</span><div class="ruler"><span class="pitch-dot"></span></div><span class="pitch-label low">${t('Grave')}</span><div class="hint"><svg viewBox="0 0 180 62" aria-hidden="true"><path d="M3 51C20 47 16 12 37 13S55 57 77 50 83 3 109 9 125 57 147 46 158 20 177 12" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/><circle cx="177" cy="12" r="4" fill="currentColor"/></svg><p>${t('Un movimiento, una línea, un sonido.')}</p><small>${t('DIBUJÁ PARA EMPEZAR')}</small></div></div>
+        <div class="bottom"><span class="status"><span class="led"></span><span class="status-text" role="status">${t('El sonido empieza con tu primer trazo.')}</span></span><span class="frequency">${t('Grave ↕ Agudo')}</span></div><p class="keyboard" id="keyboard-help">${t('También con teclado: flechas para moverte · mantené espacio para dibujar.')}</p><span class="sr-only announcement" aria-live="polite"></span>`;
       this.$ = s => this.shadowRoot.querySelector(s);
       this.canvas = this.$('canvas');
       this.playhead=document.createElement('span');this.playhead.className='playhead';this.playhead.setAttribute('aria-hidden','true');this.$('.stage').append(this.playhead);
@@ -55,15 +56,15 @@
       on(this.$('.sound'),'click',()=>{
         this.soundEnabled=!this.soundEnabled;
         this.$('.sound').setAttribute('aria-pressed',String(this.soundEnabled));
-        this.$('.sound').setAttribute('aria-label',this.soundEnabled?'Silenciar sonido':'Activar sonido');
-        this.$('.sound span').textContent=this.soundEnabled?'Sonido activo':'Sin sonido';
+        this.$('.sound').setAttribute('aria-label',this.soundEnabled?t('Silenciar sonido'):t('Activar sonido'));
+        this.$('.sound span').textContent=this.soundEnabled?t('Sonido activo'):t('Sin sonido');
         if(!this.soundEnabled)this.silence();
         else this.ensureAudio();
-        this.status(this.soundEnabled?'Sonido activo. Dibujá para escuchar.':'Podés seguir dibujando sin sonido.');
+        this.status(this.soundEnabled?t('Sonido activo. Dibujá para escuchar.'):t('Podés seguir dibujando sin sonido.'));
       });
       on(this.$('.clear'),'click',()=>{
         this.stop();this.strokes=[];this.redraw();this.updateControls();
-        this.$('.hint').classList.remove('hidden');this.$('.frequency').textContent='Grave ↕ Agudo';this.status('Lienzo vacío. Probá un nuevo movimiento.');this.announce('Dibujo borrado.');
+        this.$('.hint').classList.remove('hidden');this.$('.frequency').textContent=t('Grave ↕ Agudo');this.status(t('Lienzo vacío. Probá un nuevo movimiento.'));this.announce(t('Dibujo borrado.'));
       });
       on(this.$('.play'),'click',()=>this.replayFrame?this.stop():this.replay());
       this.observer=new ResizeObserver(()=>this.resize());this.observer.observe(this.canvas);
@@ -95,25 +96,25 @@
     startStroke(point){
       this.ensureAudio();this.started=performance.now();this.cursor={...point};
       this.current={voice:this.voice,points:[{...point,t:0}]};this.strokes.push(this.current);
-      this.$('.hint').classList.add('hidden');this.updateControls();this.schedulePaint();this.tone(point.y,this.voice);this.status('Dibujando · la altura cambia el sonido.',true);
+      this.$('.hint').classList.add('hidden');this.updateControls();this.schedulePaint();this.tone(point.y,this.voice);this.status(t('Dibujando · la altura cambia el sonido.'),true);
     }
     addPoint(point){
       if(!this.current)return;
       const last=this.current.points.at(-1);
       if(Math.hypot((point.x-last.x)*this.w,(point.y-last.y)*this.h)<1)return;
-      if(this.current.points.length>=12000){this.endStroke();this.status('Soltá y empezá un nuevo trazo.');return;}
+      if(this.current.points.length>=12000){this.endStroke();this.status(t('Soltá y empezá un nuevo trazo.'));return;}
       const next={...point,t:performance.now()-this.started};this.current.points.push(next);this.cursor={...point};
       this.schedulePaint();this.tone(point.y,this.current.voice);
     }
     endStroke(){
       if(!this.current)return;
       this.paintStroke(this.finishedCtx,this.current);this.current=null;this.pointerId=null;this.schedulePaint();this.silence();this.$('.pitch-dot').classList.remove('active');
-      this.status(this.soundEnabled?'Tu trazo queda. Podés seguir o volver a escucharlo.':'Podés seguir dibujando sin sonido.');
+      this.status(this.soundEnabled?t('Tu trazo queda. Podés seguir o volver a escucharlo.'):t('Podés seguir dibujando sin sonido.'));
     }
     schedulePaint(){if(!this.paintFrame)this.paintFrame=requestAnimationFrame(()=>{this.paintFrame=0;this.paint();});}
     paint(){
       const c=this.ctx;c.clearRect(0,0,this.w,this.h);
-      c.drawImage(this.finished,0,0,this.w,this.h);
+      if(this.finished.width&&this.finished.height)c.drawImage(this.finished,0,0,this.w,this.h);
       if(this.current)this.paintStroke(c,this.current);
     }
     paintStroke(c,stroke){
@@ -146,8 +147,8 @@
           this.osc=this.audio.createOscillator();this.osc.connect(this.gain);this.osc.start();
           this.indigoWave=this.audio.createPeriodicWave(new Float32Array([0,0,0,0]),new Float32Array([0,1,.22,.08]));
         }
-        if(this.audio.state==='suspended')this.audio.resume().catch(()=>this.status('El navegador no pudo activar el sonido. Podés seguir dibujando.'));
-      }catch{this.status('Audio no disponible en este navegador. Podés dibujar sin sonido.');}
+        if(this.audio.state==='suspended')this.audio.resume().catch(()=>this.status(t('El navegador no pudo activar el sonido. Podés seguir dibujando.')));
+      }catch{this.status(t('Audio no disponible en este navegador. Podés dibujar sin sonido.'));}
     }
     tone(y,voice){
       const f=110*Math.pow(8,1-y);
@@ -187,18 +188,18 @@
         offset=t+260;
       }
       const started=performance.now();let index=0;
-      this.$('.play span').textContent='Detener';this.$('.play').setAttribute('aria-label','Detener reproducción');this.status('Escuchando el recorrido de tus trazos.',true);this.announce('Reproduciendo dibujo.');
+      this.$('.play span').textContent=t('Detener');this.$('.play').setAttribute('aria-label',t('Detener reproducción'));this.status(t('Escuchando el recorrido de tus trazos.'),true);this.announce(t('Reproduciendo dibujo.'));
       const frame=()=>{
         const time=performance.now()-started;
         while(index<timeline.length&&timeline[index].t<=time){const event=timeline[index++];this.tone(event.p.y,event.voice);this.playhead.style.left=`${event.p.x*100}%`;this.playhead.style.top=`${event.p.y*100}%`;this.playhead.classList.add('active');}
         if(index<timeline.length){this.replayFrame=requestAnimationFrame(frame);return;}
-        this.stop();this.status('Podés seguir dibujando.');
+        this.stop();this.status(t('Podés seguir dibujando.'));
       };
       this.replayFrame=requestAnimationFrame(frame);
     }
     stop(){
-      this.endStroke();if(this.replayFrame){cancelAnimationFrame(this.replayFrame);this.status('Podés seguir dibujando.');}this.replayFrame=0;
-      this.silence();this.$('.pitch-dot').classList.remove('active');this.playhead.classList.remove('active');this.$('.play span').textContent='Escuchar dibujo';this.$('.play').removeAttribute('aria-label');
+      this.endStroke();if(this.replayFrame){cancelAnimationFrame(this.replayFrame);this.status(t('Podés seguir dibujando.'));}this.replayFrame=0;
+      this.silence();this.$('.pitch-dot').classList.remove('active');this.playhead.classList.remove('active');this.$('.play span').textContent=t('Escuchar dibujo');this.$('.play').removeAttribute('aria-label');
       this.$('.led').classList.remove('active');
     }
   }

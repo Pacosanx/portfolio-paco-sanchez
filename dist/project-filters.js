@@ -1,4 +1,6 @@
 (() => {
+  /* En español el texto queda igual; en otros idiomas viene de locales/<idioma>.json (scripts). */
+  const t=(text,values={})=>(window.portfolioText?.[text]??text).replace(/\{(\w+)\}/g,(match,name)=>values[name]??match);
   const index=document.querySelector('#project-index');
   const control=document.querySelector('#project-filter');
   const result=document.querySelector('[data-filter-result]');
@@ -22,12 +24,12 @@
       row.hidden=!area||!matches||(!filtered&&!expanded&&row.hasAttribute('data-overflow'));
     });
     const count=rows.filter(row=>!row.hidden).length;
-    result.textContent=count+' de '+rows.length+' proyectos';
+    result.textContent=t('{n} de {total} proyectos',{n:count,total:rows.length});
     more.hidden=filtered||rows.length<=15;
     clear.hidden=!search.value;
     reset.hidden=!filtered;
     empty.hidden=count>0;
-    more.textContent=expanded?'Mostrar menos':'Ver '+(rows.length-15)+' proyectos más';
+    more.textContent=expanded?t('Mostrar menos'):t('Ver {n} proyectos más',{n:rows.length-15});
     more.setAttribute('aria-expanded',String(expanded));
     document.dispatchEvent(new CustomEvent('portfolio:filter'));
   };

@@ -104,6 +104,38 @@ for(const [i,preview] of previews.entries()){
   }
   if(projects[i].imagenes.length)for(const image of preview.images)assert.notEqual(image.src,projects[i].preview);
 }
-console.log(JSON.stringify({pages:htmlFiles.length,internalLinks:links,imageReferences:images,projectImages:projects.reduce((n,p)=>n+p.imagenes.length,0),passed:true}));
+/* Versión en inglés: mismas páginas, misma estructura, sin textos pendientes. */
+const pending=JSON.parse(fs.readFileSync('.qa/traducciones-pendientes.json','utf8'));
+assert.deepEqual(pending,{},'Faltan traducciones en locales/: '+JSON.stringify(pending));
+const developmentRoutes=developmentProjects.map(p=>'/en-desarrollo/'+p.slug);
+const pairs=['',...projects.map(p=>p.ruta),...developmentRoutes].map(route=>[route+'/','/en'+route.replace('/proyectos/','/projects/').replace('/en-desarrollo/','/in-progress/')+'/']);
+const count=(html,pattern)=>(html.match(pattern)||[]).length;
+for(const [es,en] of pairs){
+  const read=route=>fs.readFileSync(path.join('dist',route,'index.html'),'utf8');
+  const spanish=read(es),english=read(en);
+  assert(spanish.includes('<html lang="es"')&&english.includes('<html lang="en"'),en+': lang');
+  assert(spanish.includes(`href="${basePath}${en}" lang="en"`)&&english.includes(`href="${basePath}${es}" lang="es"`),en+': selector de idioma');
+  for(const html of [spanish,english])for(const [code,route] of [['es',es],['en',en],['x-default',es]])assert(new RegExp(`hreflang="${code}" href="https?://[^"/]+${basePath}${route}"`).test(html),`${en}: hreflang ${code}`);
+  assert(new RegExp(`rel="canonical" href="[^"]+${en}"`).test(english),en+': canonical');
+  for(const pattern of [/<img\b/g,/<video\b/g,/<iframe\b/g,/<h2\b/g,/<template\b/g,/class="case-figure/g,/class="project-row"/g])assert.equal(count(english,pattern),count(spanish,pattern),`${en}: ${pattern}`);
+  assert.equal(count(english,/<h1\b/g),1,en);
+  assert(!/[↗↘↙↖→←↑↓]/u.test(english)||developmentRoutes.some(route=>es.startsWith(route)),'Arrow glyph in '+en);
+  for(const match of english.matchAll(/href="([^"#]+)(?:#[^"]*)?"/g)){
+    const href=match[1].split('?')[0];
+    if(!href.startsWith('/')||href.startsWith('//'))continue;
+    assert(!/^\/(proyectos|en-desarrollo)\//.test(href.slice(basePath.length))||href===basePath+es,`${en}: enlaza a la versión en español ${href}`);
+    let target=localPath(href);
+    if(!path.extname(target))target=path.join(target,'index.html');
+    assert(fs.existsSync(target),`${en}: missing ${href}`);links++;
+  }
+}
+const englishPreviews=JSON.parse(fs.readFileSync('dist/en/preview-data.json','utf8'));
+assert.deepEqual(englishPreviews.map(p=>p.images),previews.map(p=>p.images));
+/* Los textos que arman los scripts tienen que estar en el diccionario. */
+const {scripts}=JSON.parse(fs.readFileSync('locales/en.json','utf8'));
+for(const file of ['dist/interaction.js','dist/project-filters.js','assets/inmson-drawing.js'])
+  for(const match of fs.readFileSync(file,'utf8').matchAll(/\bt\(([^()]*)\)/g))
+    for(const text of match[1].matchAll(/'([^']*\p{L}[^']*)'/gu))assert(text[1] in scripts||/^\d+$|^0$/.test(text[1]),`${file}: falta «${text[1]}» en locales/en.json (scripts)`);
+console.log(JSON.stringify({languages:2,pages:htmlFiles.length+pairs.length,internalLinks:links,imageReferences:images,projectImages:projects.reduce((n,p)=>n+p.imagenes.length,0),passed:true}));
 
 

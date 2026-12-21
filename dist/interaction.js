@@ -1,4 +1,12 @@
 (() => {
+  /* En español el texto queda igual; en otros idiomas viene de locales/<idioma>.json (scripts). */
+  const t=(text,values={})=>(window.portfolioText?.[text]??text).replace(/\{(\w+)\}/g,(match,name)=>values[name]??match);
+  const home=document.documentElement.dataset.homePath||(document.documentElement.dataset.basePath||'')+'/';
+  /* Cambiar de idioma conserva el perfil y la sección o el proyecto abierto. */
+  document.querySelector('[data-language-link]')?.addEventListener('click',event=>{
+    const link=event.currentTarget,hash=location.hash.replace(/^#(?:proyecto|project)\//,link.lang==='es'?'#proyecto/':'#project/');
+    link.href=link.pathname+location.search+hash;
+  });
   const header=document.querySelector('.site-header');
   const menuToggle=header?.querySelector('.menu-toggle');
   const primaryNav=header?.querySelector('#primary-navigation');
@@ -6,7 +14,7 @@
     const setMenuOpen=(open,restoreFocus=false)=>{
       header.classList.toggle('is-menu-open',open);
       menuToggle.setAttribute('aria-expanded',String(open));
-      menuToggle.setAttribute('aria-label',open?'Cerrar menú':'Abrir menú');
+      menuToggle.setAttribute('aria-label',t(open?'Cerrar menú':'Abrir menú'));
       if(!open&&restoreFocus)menuToggle.focus();
     };
     menuToggle.addEventListener('click',()=>setMenuOpen(menuToggle.getAttribute('aria-expanded')!=='true'));
@@ -36,7 +44,7 @@
       event.preventDefault();
       imageTrigger=trigger;
       imageViewer.classList.toggle('is-rounded',!!trigger.closest('.is-rounded'));
-      const label=clip?trigger.getAttribute('aria-label')?.replace(/^Ampliar: /,''):source.alt;
+      const label=clip?trigger.getAttribute('aria-label')?.replace(/^(?:Ampliar|Enlarge): /,''):source.alt;
       if(clip){
         image.hidden=true;
         viewerVideo.poster=clip.getAttribute('poster')||'';
@@ -66,7 +74,7 @@
     const button=figure.experienceOverlay?.querySelector('[data-embed-sound]');
     if(button){
       button.setAttribute('aria-pressed',String(muted));
-      button.textContent=muted?'Activar sonido':'Silenciar';
+      button.textContent=t(muted?'Activar sonido':'Silenciar');
     }
   };
   const closeEmbed=figure=>{
@@ -96,7 +104,7 @@
     const closeButton=document.createElement('button');
     closeButton.type='button';
     closeButton.className='experience-overlay-close';
-    closeButton.setAttribute('aria-label','Cerrar experiencia');
+    closeButton.setAttribute('aria-label',t('Cerrar experiencia'));
     closeButton.textContent='×';
     bar.append(closeButton);
     const status=document.createElement('span');
@@ -142,7 +150,7 @@
     document.documentElement.classList.add('has-experience-overlay');
     overlay.showModal();
     closeButton.focus();
-    status.textContent='Experiencia abierta. Usá el botón Cerrar experiencia, arriba a la derecha, para salir.';
+    status.textContent=t('Experiencia abierta. Usá el botón Cerrar experiencia, arriba a la derecha, para salir.');
   };
   window.addEventListener('message',event=>{
     if(event.origin!==location.origin||event.data?.type!=='pericarion:state')return;
@@ -151,7 +159,7 @@
     const figure=[...document.querySelectorAll('[data-interactive-embed]')].find(figure=>figure.experienceOverlay?.contains(frame));
     if(!figure)return;
     updateEmbedSound(figure,Boolean(event.data.muted));
-    figure.experienceOverlay.querySelector('[data-embed-status]').textContent=event.data.muted?'Sonido silenciado.':'Sonido activado.';
+    figure.experienceOverlay.querySelector('[data-embed-status]').textContent=t(event.data.muted?'Sonido silenciado.':'Sonido activado.');
   });
   document.addEventListener('click',event=>{
     if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
@@ -181,8 +189,9 @@
   const originalScrollRestoration=history.scrollRestoration;
   let activeRoute='',returnFocus=null,returnScroll=0,closeTimer,changeTimer,leaving=false;
   const projectFromHash=()=>{
-    if(!location.hash.startsWith('#proyecto/'))return null;
-    try{return bySlug.get(decodeURIComponent(location.hash.slice(10)))}catch{return null}
+    const slug=location.hash.match(/^#(?:proyecto|project)\/(.+)/)?.[1];
+    if(!slug)return null;
+    try{return bySlug.get(decodeURIComponent(slug))}catch{return null}
   };
   const fill=template=>{
     viewer.style.cssText=template.dataset.projectTheme||'';
@@ -194,21 +203,21 @@
       const position=visible.findIndex(row=>row.getAttribute('href')===template.dataset.projectRoute);
       if(position>=0){
         const next=visible[position+1],link=content.querySelector('.next-project');
-        link.href=next?next.getAttribute('href'):(document.documentElement.dataset.basePath||'')+'/#proyectos';
-        link.querySelector('.eyebrow').textContent=next?'Siguiente proyecto':'Fin de la selección';
-        link.querySelector('span:last-child').textContent=next?next.querySelector('h3').textContent:'Volver a proyectos';
+        link.href=next?next.getAttribute('href'):home+'#proyectos';
+        link.querySelector('.eyebrow').textContent=t(next?'Siguiente proyecto':'Fin de la selección');
+        link.querySelector('span:last-child').textContent=next?next.querySelector('h3').textContent:t('Volver a proyectos');
         if(next)link.removeAttribute('data-close-project');else link.setAttribute('data-close-project','');
       }
     }
     const inSelection=window.portfolioSelection?.next(template.dataset.projectRoute),selectionLink=inSelection&&content.querySelector('.next-project');
     if(selectionLink){
       selectionLink.setAttribute('data-selection-next','');
-      if(inSelection.end){selectionLink.href=(document.documentElement.dataset.basePath||'')+'/#seleccion';selectionLink.setAttribute('data-close-project','')}
+      if(inSelection.end){selectionLink.href=home+'#seleccion';selectionLink.setAttribute('data-close-project','')}
       else{selectionLink.href=inSelection.href;selectionLink.removeAttribute('data-close-project')}
-      selectionLink.querySelector('.eyebrow').textContent=inSelection.end?'Fin de la selección':'Siguiente en la selección';
-      selectionLink.querySelector('span:last-child').textContent=inSelection.end?'Volver a la selección':inSelection.title;
+      selectionLink.querySelector('.eyebrow').textContent=t(inSelection.end?'Fin de la selección':'Siguiente en la selección');
+      selectionLink.querySelector('span:last-child').textContent=inSelection.end?t('Volver a la selección'):inSelection.title;
     }
-    counter.textContent=template.dataset.projectKind==='development'?`En desarrollo / ${String(Number(template.dataset.projectIndex)+1).padStart(2,'0')} de ${template.dataset.projectCount}`:`Proyecto / ${String(Number(template.dataset.projectIndex)+1).padStart(2,'0')} de ${templates.filter(t=>t.dataset.projectKind!=='development').length}`;
+    counter.textContent=template.dataset.projectKind==='development'?t('En desarrollo / {n} de {total}',{n:String(Number(template.dataset.projectIndex)+1).padStart(2,'0'),total:template.dataset.projectCount}):t('Proyecto / {n} de {total}',{n:String(Number(template.dataset.projectIndex)+1).padStart(2,'0'),total:templates.filter(item=>item.dataset.projectKind!=='development').length});
     document.title=`${template.dataset.projectTitle} — Paco Sanchez`;
     viewer.scrollTop=0;
   };
@@ -263,8 +272,8 @@
     history.scrollRestoration='manual';
     const previous=history.state?.portfolioProject;
     const state=viewer.open&&previous?{...previous,depth:previous.depth+1}:{baseUrl:location.pathname+location.search+location.hash,depth:1,scrollY:window.scrollY};
-    if(state.baseUrl.includes('#proyecto/'))state.baseUrl=location.pathname+location.search+'#proyectos';
-    history.pushState({...history.state,portfolioProject:state},'',`#proyecto/${encodeURIComponent(template.dataset.projectSlug)}`);
+    if(/#(?:proyecto|project)\//.test(state.baseUrl))state.baseUrl=location.pathname+location.search+'#proyectos';
+    history.pushState({...history.state,portfolioProject:state},'',`#${document.documentElement.lang==='es'?'proyecto':'project'}/${encodeURIComponent(template.dataset.projectSlug)}`);
     show(template);
   };
   const close=()=>{
