@@ -1,5 +1,5 @@
 /* Selección por perfil: hoja de contactos. Cuatro cuadros en fila; el señalado se agranda.
-   Al señalarlo, la lente del inicio lo cruza una vez, desde el lado por donde entra el mouse.
+   Al señalarlo, la lente del inicio lo recorre una vez, de abajo hacia arriba.
    Sin mouse, la pasada ocurre una vez, cuando el cuadro llega a la pantalla.
    Conserva los enlaces (data-selection-item, href) que usan interaction.js y profiles.js. */
 (() => {
@@ -21,26 +21,23 @@
       uniform vec2 resolution;
       uniform float pixelRatio;
       uniform float progress;
-      uniform float side;
       uniform vec4 crop; /* encuadre de object-fit: cover: origen y tamaño */
       vec4 at(vec2 uv) { return texture2D(photo, crop.xy + clamp(uv, 0.0, 1.0) * crop.zw); }
       void main() {
         vec2 uv = gl_FragCoord.xy / resolution;
-        /* Distancias en alturas del cuadro: la lente mide lo mismo aunque el cuadro se agrande. */
-        float aspect = resolution.x / resolution.y;
-        float along = (side > 0.0 ? uv.x : 1.0 - uv.x) * aspect;
-        float y = (uv.y - 0.5) * 2.0;
+        /* Banda horizontal, como la del inicio: cruza la apertura del cuadro en vez de competir con ella. */
+        float x = (uv.x - 0.5) * 2.0;
         float width = 0.24;
-        float band = mix(-0.62, aspect + 0.62, progress) - 0.12 * y * y;
-        float d = along - band;
+        float band = mix(-0.62, 1.74, progress) - 0.12 * x * x;
+        float d = uv.y - band;
         float n = d / width;
         float light = exp(-n * n * 1.35);
-        vec2 bent = vec2(uv.x - side * d * light * 0.55 / aspect, 0.5 + (uv.y - 0.5) / (1.0 + 0.16 * light));
-        vec2 split = vec2(side * (0.007 + 0.014 * abs(y)) / aspect, 0.004 * y) * light;
+        vec2 bent = vec2(0.5 + (uv.x - 0.5) / (1.0 + 0.16 * light), uv.y - d * light * 0.55);
+        vec2 split = vec2(0.004 * x, 0.007 + 0.014 * abs(x)) * light;
         vec3 color = vec3(at(bent + split).r, at(bent).g, at(bent - split).b);
         /* Colores y cruces finas del campo de luz del inicio. */
-        vec3 tint = mix(vec3(0.012, 0.085, 0.84), vec3(0.0, 0.47, 0.76), pow(abs(y), 0.85));
-        float greenAt = (uv.y - 0.76) / 0.12;
+        vec3 tint = mix(vec3(0.012, 0.085, 0.84), vec3(0.0, 0.47, 0.76), pow(abs(x), 0.85));
+        float greenAt = (uv.x - 0.76) / 0.12;
         tint = mix(tint, vec3(0.005, 0.64, 0.24), exp(-greenAt * greenAt) * 0.30);
         vec2 local = abs((fract(bent * resolution / pixelRatio / 10.0) - 0.5) * 10.0);
         vec2 arm = 1.0 - smoothstep(vec2(1.0), vec2(2.1), local);
@@ -67,7 +64,7 @@
       gl.enableVertexAttribArray(position);
       gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
-      const uniform = Object.fromEntries(['resolution', 'pixelRatio', 'progress', 'side', 'crop'].map(name => [name, gl.getUniformLocation(program, name)]));
+      const uniform = Object.fromEntries(['resolution', 'pixelRatio', 'progress', 'crop'].map(name => [name, gl.getUniformLocation(program, name)]));
       return { canvas, gl, uniform };
     };
     return {
@@ -80,7 +77,7 @@
         return texture;
       },
       release(texture) { state.gl.deleteTexture(texture); },
-      draw(texture, target, { ratio, progress, side, crop }) {
+      draw(texture, target, { ratio, progress, crop }) {
         const { canvas, gl, uniform } = state, { width, height } = target;
         if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
         gl.viewport(0, 0, width, height);
@@ -88,7 +85,6 @@
         gl.uniform2f(uniform.resolution, width, height);
         gl.uniform1f(uniform.pixelRatio, ratio);
         gl.uniform1f(uniform.progress, progress);
-        gl.uniform1f(uniform.side, side);
         gl.uniform4f(uniform.crop, ...crop);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
         target.getContext('2d').drawImage(canvas, 0, 0);
@@ -110,7 +106,7 @@
 
   /* Una pasada de la lente. La foto queda siempre debajo: si algo falla, no cambia nada. */
   const running = new WeakMap();
-  const pass = (media, side, finalWidth) => {
+  const pass = (media, finalWidth) => {
     running.get(media)?.();
     const img = media.querySelector('img');
     if (reduce.matches || !img.complete || !img.naturalWidth || !lens.ready) return;
@@ -142,7 +138,7 @@
       if (p >= 1 || !width || !height) return end();
       if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
       const w = Math.min(1, width / height / imageAspect), h = Math.min(1, imageAspect / (width / height));
-      lens.draw(texture, canvas, { ratio, side, progress: p * p * (3 - 2 * p), crop: [(1 - w) * px, (1 - h) * (1 - py), w, h] });
+      lens.draw(texture, canvas, { ratio, progress: p * p * (3 - 2 * p), crop: [(1 - w) * px, (1 - h) * (1 - py), w, h] });
       if (!canvas.isConnected) media.append(canvas);
       requestAnimationFrame(frame);
     };
@@ -173,19 +169,17 @@
     section.querySelector('.profile-selection-index')?.remove();
 
     const stacked = matchMedia('(max-width:800px)');
-    const activate = (i, side) => {
+    const activate = i => {
       if (items[i].classList.contains('is-active')) return;
       items.forEach((item, j) => item.classList.toggle('is-active', i === j));
       /* 2.6 es el flex-grow del cuadro activo en selection-views.css. */
-      pass(medias[i], side, stacked.matches ? medias[i].clientWidth : grid.clientWidth * 2.6 / (items.length + 1.6));
+      pass(medias[i], stacked.matches ? medias[i].clientWidth : grid.clientWidth * 2.6 / (items.length + 1.6));
     };
     items.forEach((item, i) => {
       item.addEventListener('pointerenter', event => {
-        if (event.pointerType !== 'mouse') return;
-        const box = item.getBoundingClientRect();
-        activate(i, event.clientX > box.left + box.width / 2 ? -1 : 1);
+        if (event.pointerType === 'mouse') activate(i);
       });
-      item.addEventListener('focus', () => { if (item.matches(':focus-visible')) activate(i, 1); });
+      item.addEventListener('focus', () => { if (item.matches(':focus-visible')) activate(i); });
     });
     const rest = () => items.forEach(item => item.classList.remove('is-active'));
     grid.addEventListener('pointerleave', rest);
@@ -196,7 +190,7 @@
         if (!entry.isIntersecting) return;
         observer.unobserve(entry.target);
         const media = entry.target;
-        media.querySelector('img').decode().then(() => pass(media, 1, media.clientWidth), () => {});
+        media.querySelector('img').decode().then(() => pass(media, media.clientWidth), () => {});
       }), { threshold: .8 });
       medias.forEach(media => observer.observe(media));
     }
