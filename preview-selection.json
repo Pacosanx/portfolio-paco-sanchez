@@ -1700,9 +1700,9 @@
   ],
   "/proyectos/vr-medios-groisman-2": [
     {
-      "src": "/assets/previews/figma/f1a83.png",
-      "width": 1920,
-      "height": 1080,
+      "src": "/assets/previews/pesadilla-vr-01.webp",
+      "width": 669,
+      "height": 376,
       "role": "whole",
       "geometry": {
         "x": 1444.928,
@@ -1711,24 +1711,12 @@
         "height": 125,
         "rotation": 1.69,
         "zIndex": 2
-      },
-      "layers": [
-        {
-          "src": "/assets/previews/figma/f1a83.png",
-          "width": 1920,
-          "height": 1080
-        },
-        {
-          "src": "/assets/previews/figma/922a9.png",
-          "width": 482,
-          "height": 270
-        }
-      ]
+      }
     },
     {
-      "src": "/assets/previews/figma/678a7.png",
-      "width": 1920,
-      "height": 1081,
+      "src": "/assets/previews/pesadilla-vr-02.webp",
+      "width": 669,
+      "height": 376,
       "role": "detail",
       "geometry": {
         "x": 1643.281,
@@ -1737,24 +1725,12 @@
         "height": 125,
         "rotation": -6.51,
         "zIndex": 3
-      },
-      "layers": [
-        {
-          "src": "/assets/previews/figma/678a7.png",
-          "width": 1920,
-          "height": 1081
-        },
-        {
-          "src": "/assets/previews/figma/e3525.png",
-          "width": 484,
-          "height": 271
-        }
-      ]
+      }
     },
     {
-      "src": "/assets/previews/figma/84652.png",
-      "width": 1920,
-      "height": 1081,
+      "src": "/assets/previews/pesadilla-vr-03.webp",
+      "width": 669,
+      "height": 376,
       "role": "detail",
       "geometry": {
         "x": 1448.865,
@@ -1763,24 +1739,12 @@
         "height": 125,
         "rotation": -2.46,
         "zIndex": 4
-      },
-      "layers": [
-        {
-          "src": "/assets/previews/figma/84652.png",
-          "width": 1920,
-          "height": 1081
-        },
-        {
-          "src": "/assets/previews/figma/ec41f.png",
-          "width": 483,
-          "height": 271
-        }
-      ]
+      }
     },
     {
-      "src": "/assets/previews/figma/445bf.png",
-      "width": 1672,
-      "height": 941,
+      "src": "/assets/previews/pesadilla-vr-04.webp",
+      "width": 669,
+      "height": 376,
       "role": "detail",
       "geometry": {
         "x": 1649.997,
@@ -1789,24 +1753,12 @@
         "height": 125,
         "rotation": 3.82,
         "zIndex": 5
-      },
-      "layers": [
-        {
-          "src": "/assets/previews/figma/445bf.png",
-          "width": 1672,
-          "height": 941
-        },
-        {
-          "src": "/assets/previews/figma/75f37.png",
-          "width": 740,
-          "height": 419
-        }
-      ]
+      }
     },
     {
-      "src": "/assets/previews/figma/75bdb.png",
-      "width": 1920,
-      "height": 1080,
+      "src": "/assets/previews/pesadilla-vr-05.webp",
+      "width": 669,
+      "height": 376,
       "role": "detail",
       "geometry": {
         "x": 1445.847,
@@ -1815,19 +1767,7 @@
         "height": 125,
         "rotation": -3.75,
         "zIndex": 1
-      },
-      "layers": [
-        {
-          "src": "/assets/previews/figma/75bdb.png",
-          "width": 1920,
-          "height": 1080
-        },
-        {
-          "src": "/assets/previews/figma/4629c.png",
-          "width": 734,
-          "height": 419
-        }
-      ]
+      }
     }
   ],
   "/proyectos/nexo": [
