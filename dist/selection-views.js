@@ -21,8 +21,12 @@
       uniform vec2 resolution;
       uniform float pixelRatio;
       uniform float progress;
-      uniform vec4 crop; /* encuadre de object-fit: cover: origen y tamaño */
-      vec4 at(vec2 uv) { return texture2D(photo, crop.xy + clamp(uv, 0.0, 1.0) * crop.zw); }
+      uniform vec4 crop; /* encuadre de object-fit: origen y tamaño */
+      vec4 at(vec2 uv) {
+        vec2 p = crop.xy + clamp(uv, 0.0, 1.0) * crop.zw;
+        vec2 inside = step(vec2(0.0), p) * step(p, vec2(1.0));
+        return texture2D(photo, p) * inside.x * inside.y; /* con contain, negro alrededor */
+      }
       void main() {
         vec2 uv = gl_FragCoord.xy / resolution;
         /* Dos frentes simétricos salen del centro. Distancias en alturas del cuadro, para que
@@ -98,8 +102,8 @@
   })();
 
   /* Reduce la foto al tamaño en que se va a ver, para que la lente no la muestre dentada. */
-  const scaled = (img, width, height) => {
-    const scale = Math.min(1, Math.max(width / img.naturalWidth, height / img.naturalHeight));
+  const scaled = (img, width, height, fit) => {
+    const scale = Math.min(1, fit(width / img.naturalWidth, height / img.naturalHeight));
     const canvas = document.createElement('canvas');
     canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
     canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
@@ -117,9 +121,12 @@
     if (reduce.matches || !img.complete || !img.naturalWidth || !lens.ready) return;
     const ratio = Math.min(devicePixelRatio || 1, 2);
     const imageAspect = img.naturalWidth / img.naturalHeight;
-    const [px, py] = getComputedStyle(img).objectPosition.split(' ').map(value => parseFloat(value) / 100);
+    const style = getComputedStyle(img);
+    /* cover recorta la foto; contain (imágenes «completa») la muestra entera. */
+    const [fit, frameFit] = style.objectFit === 'contain' ? [Math.min, Math.max] : [Math.max, Math.min];
+    const [px, py] = style.objectPosition.split(' ').map(value => parseFloat(value) / 100);
     let texture;
-    try { texture = lens.texture(scaled(img, finalWidth * ratio, media.clientHeight * ratio)); } catch { return; }
+    try { texture = lens.texture(scaled(img, finalWidth * ratio, media.clientHeight * ratio, fit)); } catch { return; }
     const canvas = document.createElement('canvas');
     canvas.className = 'selection-lens';
     canvas.setAttribute('aria-hidden', 'true');
@@ -142,7 +149,7 @@
       const width = Math.round(media.clientWidth * ratio), height = Math.round(media.clientHeight * ratio);
       if (p >= 1 || !width || !height) return end();
       if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
-      const w = Math.min(1, width / height / imageAspect), h = Math.min(1, imageAspect / (width / height));
+      const w = frameFit(1, width / height / imageAspect), h = frameFit(1, imageAspect / (width / height));
       lens.draw(texture, canvas, { ratio, progress: 1 - (1 - p) ** 2, crop: [(1 - w) * px, (1 - h) * (1 - py), w, h] });
       if (!canvas.isConnected) media.append(canvas);
       requestAnimationFrame(frame);

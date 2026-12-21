@@ -1,5 +1,5 @@
 {
-  "_nota": "Un link con ?perfil=<id> agrega arriba del índice una selección de proyectos destacados para ese perfil. El índice no cambia: mismo orden y mismos números para todos. «destacados» acepta rutas de proyectos (/proyectos/...) y de proyectos en proceso (/en-desarrollo/...). Sin parámetro no se muestra ninguna selección. «imagenes» elige la imagen de la tarjeta de un proyecto en todas las selecciones (si falta, se usa la primera de la vista previa); «posicion» encuadra la imagen como object-position.",
+  "_nota": "Un link con ?perfil=<id> agrega arriba del índice una selección de proyectos destacados para ese perfil. El índice no cambia: mismo orden y mismos números para todos. «destacados» acepta rutas de proyectos (/proyectos/...) y de proyectos en proceso (/en-desarrollo/...). Sin parámetro no se muestra ninguna selección. «imagenes» elige la imagen de la tarjeta de un proyecto en todas las selecciones (si falta, se usa la primera de la vista previa); Un perfil puede tener sus propias «imagenes», que reemplazan a las generales. «completa»: true muestra la imagen entera, sin recorte (para fondos negros). «posicion» encuadra la imagen como object-position.",
   "perfiles": [
     {
       "id": "creativo",
@@ -36,10 +36,26 @@
       "nombre": "Desarrollo creativo web",
       "destacados": [
         "/proyectos/pericarion",
-        "/proyectos/instalacion-vr",
+        "/proyectos/web-arquitectura",
         "/proyectos/metaphex",
-        "/proyectos/web-arquitectura"
-      ]
+        "/proyectos/maradona-alien"
+      ],
+      "imagenes": {
+        "/proyectos/pericarion": {
+          "src": "/assets/development/pericarion/web-cerca.jpg",
+          "alt": "Web de Pericarion: mapa del ecosistema con fichas de sus organismos.",
+          "width": 1280,
+          "height": 720,
+          "posicion": "left center"
+        },
+        "/proyectos/maradona-alien": {
+          "src": "/assets/previews/figma/93b6c.png",
+          "alt": "Web de Maradona Alien: una nave ilumina un auto junto al relato.",
+          "width": 724,
+          "height": 426,
+          "posicion": "18% center"
+        }
+      }
     }
   ],
   "imagenes": {
@@ -54,7 +70,8 @@
       "src": "/assets/inmson/registro-instalacion-01.jpg",
       "alt": "Una persona con visor de realidad virtual dibuja frente a la proyección de la instalación.",
       "width": 960,
-      "height": 540
+      "height": 540,
+      "posicion": "78% center"
     },
     "/proyectos/vr-medios-groisman-2": {
       "src": "/assets/vr-medios2/02-tren.webp",
@@ -65,6 +82,13 @@
     "/proyectos/maradona-alien": {
       "src": "/assets/previews/figma/5e6ca.png",
       "alt": "Experiencia de realidad virtual de Maradona Alien: la Tierra y el control en primera persona."
+    },
+    "/proyectos/metaphex": {
+      "src": "/assets/previews/figma/23dc6.png",
+      "alt": "Metaphex: el título atravesado por una forma tridimensional.",
+      "width": 834,
+      "height": 456,
+      "completa": true
     }
   }
 }
