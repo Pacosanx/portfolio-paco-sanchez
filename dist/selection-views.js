@@ -1,11 +1,11 @@
 /* Selección por perfil: hoja de contactos. Cuatro cuadros en fila; el señalado se agranda.
-   Al señalarlo, la lente del inicio lo recorre una vez, de abajo hacia arriba.
+   Al señalarlo, la lente del inicio nace en su centro y se abre con él hacia los costados.
    Sin mouse, la pasada ocurre una vez, cuando el cuadro llega a la pantalla.
    Conserva los enlaces (data-selection-item, href) que usan interaction.js y profiles.js. */
 (() => {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const touch = matchMedia('(hover: none)');
-  const duration = 1000;
+  const duration = 1200;
 
   /* Un único contexto WebGL dibuja todas las pasadas y se copia al lienzo de cada cuadro. */
   const lens = (() => {
@@ -25,19 +25,24 @@
       vec4 at(vec2 uv) { return texture2D(photo, crop.xy + clamp(uv, 0.0, 1.0) * crop.zw); }
       void main() {
         vec2 uv = gl_FragCoord.xy / resolution;
-        /* Banda horizontal, como la del inicio: cruza la apertura del cuadro en vez de competir con ella. */
-        float x = (uv.x - 0.5) * 2.0;
-        float width = 0.24;
-        float band = mix(-0.62, 1.74, progress) - 0.12 * x * x;
-        float d = uv.y - band;
+        /* Dos frentes simétricos salen del centro. Distancias en alturas del cuadro, para que
+           la lente mida lo mismo mientras se agranda; soft evita una costura en el medio. */
+        float aspect = resolution.x / resolution.y;
+        float x = (uv.x - 0.5) * aspect;
+        float y = (uv.y - 0.5) * 2.0;
+        float soft = sqrt(x * x + 0.012);
+        float side = x / soft;
+        float width = 0.22;
+        float front = mix(-0.42, aspect * 0.5 + 0.55, progress) - 0.10 * y * y;
+        float d = soft - front;
         float n = d / width;
         float light = exp(-n * n * 1.35);
-        vec2 bent = vec2(0.5 + (uv.x - 0.5) / (1.0 + 0.16 * light), uv.y - d * light * 0.55);
-        vec2 split = vec2(0.004 * x, 0.007 + 0.014 * abs(x)) * light;
+        vec2 bent = vec2(uv.x - side * d * light * 0.55 / aspect, 0.5 + (uv.y - 0.5) / (1.0 + 0.14 * light));
+        vec2 split = vec2(side * (0.007 + 0.014 * abs(y)) / aspect, 0.004 * y) * light;
         vec3 color = vec3(at(bent + split).r, at(bent).g, at(bent - split).b);
         /* Colores y cruces finas del campo de luz del inicio. */
-        vec3 tint = mix(vec3(0.012, 0.085, 0.84), vec3(0.0, 0.47, 0.76), pow(abs(x), 0.85));
-        float greenAt = (uv.x - 0.76) / 0.12;
+        vec3 tint = mix(vec3(0.012, 0.085, 0.84), vec3(0.0, 0.47, 0.76), pow(abs(y), 0.85));
+        float greenAt = (uv.y - 0.76) / 0.12;
         tint = mix(tint, vec3(0.005, 0.64, 0.24), exp(-greenAt * greenAt) * 0.30);
         vec2 local = abs((fract(bent * resolution / pixelRatio / 10.0) - 0.5) * 10.0);
         vec2 arm = 1.0 - smoothstep(vec2(1.0), vec2(2.1), local);
@@ -138,7 +143,7 @@
       if (p >= 1 || !width || !height) return end();
       if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
       const w = Math.min(1, width / height / imageAspect), h = Math.min(1, imageAspect / (width / height));
-      lens.draw(texture, canvas, { ratio, progress: p * p * (3 - 2 * p), crop: [(1 - w) * px, (1 - h) * (1 - py), w, h] });
+      lens.draw(texture, canvas, { ratio, progress: 1 - (1 - p) ** 2, crop: [(1 - w) * px, (1 - h) * (1 - py), w, h] });
       if (!canvas.isConnected) media.append(canvas);
       requestAnimationFrame(frame);
     };
