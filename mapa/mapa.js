@@ -63,7 +63,7 @@ function armar() {
   let T = []; lazos = [];
   if (vista === 'etiquetas') {
     T = Object.entries(idx).filter(([, t]) => capas.has(t.cat) && t.proyectos.length > 1)
-      .map(([k, t]) => ({ id: k, tipo: 't', nombre: t.nombre, cat: t.cat, color: cat[t.cat].color, n: t.proyectos.length, r: 7 + 4 * Math.sqrt(t.proyectos.length) }));
+      .map(([k, t]) => ({ id: k, tipo: 't', nombre: t.nombre, cat: t.cat, color: cat[t.cat].color, n: t.proyectos.length, r: 9 + 5.5 * Math.sqrt(t.proyectos.length) }));
     for (const t of T) for (const p of idx[t.id].proyectos) lazos.push({ a: p, b: t.id, color: cat[t.cat].color, g: 1.3 });
   } else {
     const vistos = new Map();
@@ -90,23 +90,23 @@ function armar() {
 }
 
 function simular(conZonas) {
-  const N = nodos.length, R = zonas.length > 4 ? 600 : 520;
+  const N = nodos.length, R = zonas.length > 4 ? 1150 : 950;
   const zona = {}; for (const z of zonas) zona[z.c.id] = z.d;
   nodos.forEach((n, i) => { // arranque determinista: espiral sobre una esfera
     const y = 1 - 2 * (i + .5) / N, r = Math.sqrt(1 - y * y), t = i * 2.39996, d = n.tipo === 't' && zona[n.cat];
-    n.x = Math.cos(t) * r * 220 + (d ? d[0] * R : 0); n.y = y * 220 + (d ? d[1] * R : 0); n.z = Math.sin(t) * r * 220 + (d ? d[2] * R : 0);
+    n.x = Math.cos(t) * r * 400 + (d ? d[0] * R : 0); n.y = y * 400 + (d ? d[1] * R : 0); n.z = Math.sin(t) * r * 400 + (d ? d[2] * R : 0);
     n.vx = n.vy = n.vz = 0;
   });
   const grado = new Map(); for (const l of lazos) for (const n of [l.a, l.b]) grado.set(n, (grado.get(n) || 0) + 1);
-  const largo = vista === 'proyectos' ? 190 : 130;
+  const largo = vista === 'proyectos' ? 330 : 230;
   for (let paso = 0; paso < 320; paso++) {
     const alfa = Math.pow(.985, paso);
     for (let i = 0; i < N; i++) {
       const A = nodos[i];
       for (let j = i + 1; j < N; j++) {
         const B = nodos[j]; let dx = B.x - A.x, dy = B.y - A.y, dz = B.z - A.z; const d2 = dx * dx + dy * dy + dz * dz + 1, d = Math.sqrt(d2);
-        const mismos = A.tipo === B.tipo, min = A.tipo === 'p' && mismos ? 185 : mismos ? 105 : 115;
-        let f = alfa * (!conZonas ? 60000 : A.tipo === 'p' && mismos ? 52000 : 8000) / d2; if (d < min) f += (min - d) * .16;
+        const mismos = A.tipo === B.tipo, min = A.tipo === 'p' && mismos ? 330 : mismos ? 190 : 210;
+        let f = alfa * (!conZonas ? 230000 : A.tipo === 'p' && mismos ? 800000 : 42000) / d2; if (d < min) f += (min - d) * .16;
         f /= d; dx *= f; dy *= f; dz *= f;
         A.vx -= dx; A.vy -= dy; A.vz -= dz; B.vx += dx; B.vy += dy; B.vz += dz;
       }
@@ -117,13 +117,14 @@ function simular(conZonas) {
       a.vx += dx * fa; a.vy += dy * fa; a.vz += dz * fa; b.vx -= dx * fb; b.vy -= dy * fb; b.vz -= dz * fb;
     }
     for (const n of nodos) {
-      const d = n.tipo === 't' && zona[n.cat], g = alfa * (d ? .13 : conZonas ? .036 : .035);
+      const d = n.tipo === 't' && zona[n.cat], g = alfa * (d ? .13 : conZonas ? .02 : .035);
       n.vx += ((d ? d[0] * R : 0) - n.x) * g; n.vy += ((d ? d[1] * R : 0) - n.y) * g; n.vz += ((d ? d[2] * R : 0) - n.z) * g;
       n.x += n.vx *= .6; n.y += n.vy *= .6; n.z += n.vz *= .6;
     }
   }
   // Más ancha que alta, como la pantalla.
-  if (!conZonas) for (const n of nodos) { n.x *= 1.25; n.z *= 1.25; n.y *= .82; }
+  const asp = ancho() / alto(), ax = Math.max(1, Math.min(1.4, asp)), ay = Math.min(1, Math.max(.72, 1.1 / asp));
+  if (!conZonas) for (const n of nodos) { n.x *= ax; n.z *= ax; n.y *= ay; }
   for (const z of zonas) {
     for (const e of ['x', 'y', 'z']) z[e] = z.nodos.reduce((s, n) => s + n[e], 0) / z.nodos.length;
     z.r = Math.max(...z.nodos.map(n => Math.hypot(n.x - z.x, n.y - z.y, n.z - z.z))) + 45;
@@ -288,7 +289,7 @@ function medirTope(pitch = -.42) {
       const z1 = n.z * c - n.x * s, z2 = n.y * sq + z1 * cq, p = focal / Math.max(200, focal + z2);
       k = Math.min(k, W / ((Math.abs(n.x * c + n.z * s) + n.r) * p), (H - n.extra - 14) / ((Math.abs(n.y * cq - z1 * sq) + n.r) * p));
     } }
-  topeK = Math.max(.12, k);
+  topeK = Math.max(.1, k * (zonas.length || ancho() < 600 ? .98 : 1.14)); // sin esferas, un poco más cerca
 }
 const kTodo = () => topeK;
 function encuadrar(dur, buscarAngulo) { const g = buscarAngulo ? angulo(nodos) : {}; medirTope(Math.max(-.42, Math.min(.42, g.pitch ?? cam.pitch))); volar({ x: 0, y: 0, z: 0, k: topeK, ...g }, dur ?? (ultimo ? 900 : 0)); }
@@ -311,7 +312,7 @@ function mirar(ids, propio) {
   const q = g.map(({ a: n }) => { const z1 = n.z * c - n.x * s; return [n.x * c + n.z * s, n.y * cq - z1 * sq, n.y * sq + z1 * cq]; });
   const ext = i => [Math.min(...q.map(p => p[i])), Math.max(...q.map(p => p[i]))], [x0, x1] = ext(0), [y0, y1] = ext(1), [z0, z1] = ext(2);
   const u = (x0 + x1) / 2, w = (y0 + y1) / 2, d = (z0 + z1) / 2, m = w * -sq + d * cq; // del plano de la pantalla al espacio
-  const k = Math.min(kTodo() * 1.8, (ancho() - 60) / ((x1 - x0) * 1.15 + 190), (alto() - 100) / ((y1 - y0) * 1.15 + 170));
+  const k = Math.min(kTodo() * 1.8, (ancho() - 60) / ((x1 - x0) * 1.32 + 260), (alto() - 100) / ((y1 - y0) * 1.15 + 170));
   volar({ yaw, pitch, x: u * c - m * s, y: w * cq + d * sq, z: u * s + m * c, k });
 }
 
@@ -520,7 +521,7 @@ let anchoPrevio = 0;
 new ResizeObserver(() => { const w = ancho(); if (anchoPrevio && Math.abs(w - anchoPrevio) > 2 && nodos.length) encuadrar(0); else if (nodos.length) pedir(); anchoPrevio = w; }).observe($('#lienzo'));
 
 // Miniaturas con la proporción de cada pieza y la misma superficie
-Promise.all(PROYECTOS.map(p => new Promise(r => { const i = new Image(); i.onload = () => { if (motor) { const c = document.createElement('canvas'), x = (c.width = i.width, c.height = i.height, c.getContext('2d')); x.drawImage(i, 0, 0); imagenes[p.id] = x.getImageData(0, 0, i.width, i.height); } const a = i.width / i.height, s = motor ? 9800 : 5200; tam[p.id] = [Math.sqrt(s * a), Math.sqrt(s / a)]; r(); }; i.onerror = r; i.src = motor && PUNTOS[p.id] || `img/${p.id}.webp`; }))).then(() => {
+Promise.all(PROYECTOS.map(p => new Promise(r => { const i = new Image(); i.onload = () => { if (motor) { const c = document.createElement('canvas'), x = (c.width = i.width, c.height = i.height, c.getContext('2d')); x.drawImage(i, 0, 0); imagenes[p.id] = x.getImageData(0, 0, i.width, i.height); } const a = i.width / i.height, s = motor ? 11500 : 7000; tam[p.id] = [Math.sqrt(s * a), Math.sqrt(s / a)]; r(); }; i.onerror = r; i.src = motor && PUNTOS[p.id] || `img/${p.id}.webp`; }))).then(() => {
   const h = window.claude?.hot;
   h?.snapshot?.(() => ({ capas: [...capas], vista, sel, ruido }));
   const iniciar = d => { if (d?.capas) { capas = new Set(d.capas.filter(c => cat[c])); if (!capas.size) capas.add('tema'); vista = d.vista; sel = d.sel; ruido = d.ruido ?? ruido; $('#ruido').value = ruido * 100; } indexar(); if (sel?.tipo === 't' && !idx[sel.id]) sel = null; controles(); $('#giro').setAttribute('aria-pressed', girando); armar(); panel(); };
