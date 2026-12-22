@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<title>Mapa de proyectos</title>
+<meta name="claude:search" content="Mapa de nodos interactivo de un portfolio de diseño. Conecta 27 proyectos por temática, tipo de diseño, formato, técnica, herramienta, lenguaje visual y participación. Se eligen capas, se tocan nodos para ver sus conexiones y se corrigen las etiquetas. Fondo negro con miniaturas de los trabajos.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;450;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="mapa.css">
+</head><body>
+<header>
+  <h1>Mapa de proyectos</h1>
+  <div class="vista" role="group" aria-label="Vista">
+    <button type="button" data-vista="etiquetas">Con etiquetas</button><button type="button" data-vista="proyectos">Solo proyectos</button>
+  </div>
+  <form id="buscar" role="search"><input id="q" list="opciones" type="search" placeholder="Buscar proyecto o etiqueta" aria-label="Buscar proyecto o etiqueta" autocomplete="off"><datalist id="opciones"></datalist></form>
+</header>
+<div id="capas" role="group" aria-label="Capas que conectan los proyectos"></div>
+<main>
+  <section id="lienzo" aria-label="Mapa de nodos">
+    <svg id="svg"></svg>
+    <p id="estado" role="status"></p>
+    <div id="zoom"><button type="button" data-z="1.35" aria-label="Acercar">+</button><button type="button" data-z=".74" aria-label="Alejar">−</button><button type="button" data-z="0">Ver todo</button></div>
+  </section>
+  <aside id="panel" aria-live="polite"></aside>
+</main>
+<script src="vendor/d3.min.js"></script>
+<script src="datos.js"></script>
+<script src="mapa.js"></script>
+</body></html>
