@@ -43,7 +43,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 360px;min-height:0}
 .fig{position:absolute;background:var(--bg);transition:opacity .2s;outline:1px solid #3a3a3a}
 .fig>*{display:block;width:100%;height:100%}
 .tag .fig,.tag .fig i{border-radius:50%}.tag .fig{outline:0}
-.tag .fig::after{content:"";position:absolute;inset:-16px;border-radius:50%}
+.tag .fig::after{content:"";position:absolute;inset:-7px;border-radius:50%}
 .nodo:hover .fig,.nodo:focus-visible .fig,.sel .fig{outline:3px solid #fff}
 .nodo span{position:absolute;left:0;top:0;white-space:nowrap;transform-origin:50% 0;font-size:13px;line-height:18px;color:#dcdcdc;pointer-events:none;transition:opacity .2s;text-shadow:0 0 3px #0a0a0a,0 0 3px #0a0a0a,0 0 6px #0a0a0a}
 .tag span{font-size:14px;font-weight:500;color:#fff}
