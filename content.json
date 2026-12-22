@@ -58,7 +58,7 @@
           "type": "text",
           "label": "ETAPA 03",
           "heading": "Instalación en realidad virtual",
-          "text": "La tercera etapa traslada el ecosistema a una instalación en realidad virtual, desarrollada en Unity, que se recorre con el cuerpo."
+          "text": "Elegimos la realidad virtual porque permite ingresar corporalmente al ecosistema. El prototipo, hecho en Unity para Meta Quest, corre al humano del lugar de operador de una pantalla y lo integra como un cuerpo afectado por la escala, el sonido y los ciclos."
         },
         {
           "type": "video",
