@@ -131,6 +131,7 @@ h1,h2,h3,h4,p,figure,blockquote { margin: 0; }
 .case-reference { grid-column:1/4; margin:0; display:block; }
 .case-year { margin-bottom:var(--s4); }
 .case-discipline,.case-reference .project-status { margin-top:var(--s4); }
+.discipline-term { display:inline-block; }
 .case-title-block { grid-column:4/10; }
 .case-description { margin-top:var(--s5); }
 .case-tools { grid-column:11/13; display:block; padding:0; margin:0; }
