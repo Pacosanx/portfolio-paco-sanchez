@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8">
 <title>Mapa de proyectos</title>
-<meta name="claude:search" content="Nube de nodos en 3D de un portfolio de diseño, que se gira y se acerca. Conecta 27 proyectos por temática, tipo de diseño, formato, técnica, herramienta, lenguaje visual y participación. Se eligen capas, se tocan nodos para ver sus conexiones y se corrigen las etiquetas. Fondo negro con miniaturas de los trabajos.">
+<meta name="claude:search" content="Nube de nodos en 3D de un portfolio de diseño, que se gira y se acerca. Conecta 27 proyectos por temática, tipo de diseño, formato, técnica, herramienta, lenguaje visual y participación. Se eligen capas, se tocan nodos para ver sus conexiones y se corrigen las etiquetas. Cada proyecto es una nube de partículas tomada de su imagen, sobre fondo negro.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;450;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="mapa.css">
@@ -19,10 +19,13 @@
     <canvas id="hilos" aria-hidden="true"></canvas>
     <div id="nodos"></div>
     <p id="estado" role="status"></p>
-    <div id="zoom"><button type="button" id="giro" aria-pressed="false">Girar</button><button type="button" data-z="1.35" aria-label="Acercar">+</button><button type="button" data-z=".74" aria-label="Alejar">−</button><button type="button" data-z="0">Ver todo</button></div>
+    <label id="nivel" class="mando">Ruido <input id="ruido" type="range" min="0" max="100" value="55"></label>
+    <div id="zoom" class="mando"><button type="button" id="giro" aria-pressed="false">Girar</button><button type="button" data-z="1.35" aria-label="Acercar">+</button><button type="button" data-z=".74" aria-label="Alejar">−</button><button type="button" data-z="0">Ver todo</button></div>
   </section>
   <aside id="panel" aria-live="polite"></aside>
 </main>
 <script src="datos.js"></script>
+<script src="puntos.js"></script>
+<script src="particulas.js"></script>
 <script src="mapa.js"></script>
 </body></html>

@@ -39,13 +39,16 @@ function parecidos(id, cs) {
 
 /* ---------- mapa 3D ---------- */
 // Cada categoría activa ocupa una esfera propia; los proyectos quedan en el centro,
-// tironeados por sus etiquetas. Los hilos y las esferas van en canvas, los nodos en HTML.
-const lienzo = $('#lienzo'), tela = $('#hilos'), ctx = tela.getContext('2d'), capaN = $('#nodos');
+// tironeados por sus etiquetas. El dibujo son partículas (particulas.js); encima van botones
+// HTML invisibles con los nombres. Sin WebGL 2 se dibujan miniaturas y líneas.
+const lienzo = $('#lienzo'), tela = $('#hilos'), motor = crearParticulas(tela), ctx = motor ? null : tela.getContext('2d'), capaN = $('#nodos');
 const tam = {}, medida = id => tam[id] || [84, 62];
 const ancho = () => lienzo.clientWidth || 800, alto = () => lienzo.clientHeight || 600;
 let focal = 1500, topeK = 1; const INCLINA = 1.25;
 const letra = document.createElement('canvas').getContext('2d');
 const mide = (t, f) => { letra.font = f; return letra.measureText(t).width; };
+const imagenes = {}; let ruido = .55, reloj = 0, sucio = true, aLaVista = true;
+if (motor) lienzo.classList.add('particulas');
 let zonas = [], radio = 500, foco = null, encima = null;
 const cam = { yaw: .5, pitch: -.22, k: .6, x: 0, y: 0, z: 0 };
 let vuelo = null, mudanza = null, girando = !quieto, pendiente = false, ultimo = 0;
@@ -60,7 +63,7 @@ function armar() {
   let T = []; lazos = [];
   if (vista === 'etiquetas') {
     T = Object.entries(idx).filter(([, t]) => capas.has(t.cat) && t.proyectos.length > 1)
-      .map(([k, t]) => ({ id: k, tipo: 't', nombre: t.nombre, cat: t.cat, n: t.proyectos.length, r: 7 + 4 * Math.sqrt(t.proyectos.length) }));
+      .map(([k, t]) => ({ id: k, tipo: 't', nombre: t.nombre, cat: t.cat, color: cat[t.cat].color, n: t.proyectos.length, r: 7 + 4 * Math.sqrt(t.proyectos.length) }));
     for (const t of T) for (const p of idx[t.id].proyectos) lazos.push({ a: p, b: t.id, color: cat[t.cat].color, g: 1.3 });
   } else {
     const vistos = new Map();
@@ -102,7 +105,7 @@ function simular(conZonas) {
       const A = nodos[i];
       for (let j = i + 1; j < N; j++) {
         const B = nodos[j]; let dx = B.x - A.x, dy = B.y - A.y, dz = B.z - A.z; const d2 = dx * dx + dy * dy + dz * dz + 1, d = Math.sqrt(d2);
-        const mismos = A.tipo === B.tipo, min = A.tipo === 'p' && mismos ? 150 : mismos ? 105 : 115;
+        const mismos = A.tipo === B.tipo, min = A.tipo === 'p' && mismos ? 185 : mismos ? 105 : 115;
         let f = alfa * (!conZonas ? 60000 : A.tipo === 'p' && mismos ? 52000 : 8000) / d2; if (d < min) f += (min - d) * .16;
         f /= d; dx *= f; dy *= f; dz *= f;
         A.vx -= dx; A.vy -= dy; A.vz -= dz; B.vx += dx; B.vy += dy; B.vz += dz;
@@ -151,6 +154,11 @@ function crear() {
     z.el = document.createElement('button'); z.el.type = 'button'; z.el.className = 'zona'; z.el.dataset.id = 'zona-' + z.c.id; z.el.dataset.tipo = 'c'; z.el.dataset.cat = z.c.id;
     z.el.style.setProperty('--c', z.c.color); z.el.innerHTML = `<i class="punto"></i>${z.c.nombre}`; capaN.append(z.el); z.tw = mide(z.c.nombre, '500 16px Inter,Arial') + 40;
   }
+  const estado = new Map((crear.previos || []).map(n => [n.id, n]));
+  for (const n of nodos) { const e = estado.get(n.id); n.vivo = e ? e.vivo : 0; n.nitido = e ? e.nitido : 0; }
+  for (const l of lazos) l.vivo = l.fuerte = 0;
+  for (const z of zonas) z.vivo = 0;
+  crear.previos = nodos; motor?.armar(nodos, zonas, lazos, imagenes);
   mudanza = quieto || !lugar.size ? null : { t0: performance.now(), dur: 900 };
   for (const n of nodos) lugar.set(n.id, n.a);
   pedir();
@@ -167,7 +175,8 @@ function proyectar(o, r) {
 let ancho2 = 0, alto2 = 0;
 const suave = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 
-function pedir() { if (!pendiente) { pendiente = true; requestAnimationFrame(cuadro); } }
+function pedir() { sucio = true; seguir(); }
+function seguir() { if (!pendiente) { pendiente = true; requestAnimationFrame(cuadro); } }
 function cuadro(ahora) {
   pendiente = false; let sigue = false;
   const dt = Math.min(50, ahora - ultimo); ultimo = ahora;
@@ -182,19 +191,44 @@ function cuadro(ahora) {
     if (t < 1) sigue = true; else vuelo = null;
   } else if (girando && !sel && !encima && !dedos.size) { cam.yaw += dt * .00012; sigue = true; }
   else if (girando) sigue = false;
-  pintar();
-  if (sigue && !document.hidden) pedir();
+  if (sigue) sucio = true;
+  lentos = dt > 40 ? lentos + 1 : Math.max(0, lentos - 1); // en equipos lentos, menos resolución
+  if (lentos > 30 && topeDpr > 1) { topeDpr = 1; sucio = true; }
+  if (motor) { if (!quieto) reloj += dt / 1000; if (transicion(quieto ? 1e4 : dt)) sigue = true; }
+  if (sucio) pintar();
+  if (motor) motor.pintar(nodos, zonas, lazos, { cy, sy, cp, sp, cam, focal, radio, W: ancho(), H: alto(), dpr: DPR(), t: reloj + 40,
+    ruido: ruido * 1.6 + (mudanza ? 1.5 * Math.sin(Math.PI * Math.min(1, (ahora - mudanza.t0) / mudanza.dur)) : 0) });
+  sucio = false;
+  if ((sigue || (motor && !quieto)) && !document.hidden && aLaVista) seguir();
+}
+let topeDpr = 2, lentos = 0;
+const DPR = () => Math.min(topeDpr, devicePixelRatio || 1);
+// Lo señalado se ordena hasta volverse imagen; el resto se deshace. Devuelve si algo sigue cambiando.
+function transicion(dt) {
+  const s = 1 - Math.exp(-dt / 170); let cambia = false;
+  const ir = (o, e, a) => { const d = a - o[e]; if (Math.abs(d) > .004) { o[e] += d * s; cambia = true; } else o[e] = a; };
+  const v = foco?.nodos, densos = Math.min(1, 150 / Math.max(1, lazos.length));
+  for (const n of nodos) { const si = !v || v.has(n.id); ir(n, 'vivo', si ? 1 : 0); ir(n, 'nitido', n.id === encima || n.id === sel?.id ? 1 : v && si ? (foco.cat && foco.nodos.size > 12 ? .4 : .8) : 0); }
+  for (const l of lazos) { const si = foco?.lazos.has(l); ir(l, 'vivo', foco ? (si ? 1 : .03) : .42 + .3 * densos); ir(l, 'fuerte', si ? 1 : 0); }
+  for (const z of zonas) ir(z, 'vivo', !foco || foco.cat === z.c.id ? 1 : .3);
+  return cambia;
 }
 
 function pintar() {
-  const W = ancho(), H = alto(), dpr = Math.min(2, devicePixelRatio || 1);
+  const W = ancho(), H = alto(), dpr = DPR();
   if (tela.width !== Math.round(W * dpr) || tela.height !== Math.round(H * dpr)) { tela.width = Math.round(W * dpr); tela.height = Math.round(H * dpr); }
   ancho2 = W / 2; alto2 = H / 2 - 14; cy = Math.cos(cam.yaw); sy = Math.sin(cam.yaw); cp = Math.cos(cam.pitch); sp = Math.sin(cam.pitch);
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
   for (const n of nodos) proyectar(n, n);
+  for (const z of zonas) proyectar(z, z);
+  if (ctx) pintarPlano(W, H, dpr);
+  ubicarNombres();
+}
+// Respaldo sin WebGL 2
+function pintarPlano(W, H, dpr) {
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
   const quietas = mudanza ? .25 : 1;
   for (const z of zonas) {
-    proyectar(z, z); const r = z.r * z.p, apagada = foco && !(foco.cat === z.c.id) ? .3 : 1;
+    const r = z.r * z.p, apagada = foco && !(foco.cat === z.c.id) ? .3 : 1;
     ctx.beginPath(); ctx.arc(z.sx, z.sy, r, 0, 7); ctx.fillStyle = z.c.color; ctx.globalAlpha = (.05 + .07 * z.f) * apagada * quietas; ctx.fill();
     ctx.strokeStyle = z.c.color; ctx.lineWidth = 1; ctx.globalAlpha = (.15 + .4 * z.f) * apagada * quietas; ctx.stroke();
   }
@@ -206,6 +240,8 @@ function pintar() {
     ctx.beginPath(); ctx.moveTo(l.a.sx, l.a.sy); ctx.lineTo(l.b.sx, l.b.sy); ctx.stroke();
   }
   ctx.globalAlpha = 1;
+}
+function ubicarNombres() {
   // Nombres: primero lo destacado y lo cercano; el que se pisaría con otro se oculta.
   const cajas = [];
   const ocupa = (x0, y0, x1, y1, f) => cajas.push([x0, y0, x1, y1, f]);
@@ -231,7 +267,7 @@ function pintar() {
     const elegido = o >= 9, v = !vivos || vivos.has(n.id), g = .8 + .28 * n.f, w = n.tw * g / 2 + 3, y = n.sy + n.h * n.p / 2 + 3, h = 18 * g, x0 = n.sx - w, x1 = n.sx + w;
     const mio = n.f + (vivos ? 1 : 0);
     const libre = v && (elegido || !cajas.some(c => c[4] >= mio - .02 && c[0] < x1 && c[2] > x0 && c[1] < y + h && c[3] > y));
-    n.txt.style.opacity = libre ? (elegido ? 1 : .4 + .6 * n.f) : 0;
+    n.txt.style.opacity = libre ? (elegido ? 1 : Math.min(1, (motor ? .62 : .4) + .6 * n.f)) : 0;
     n.txt.style.transform = `translate(-50%,${n.h * n.p / 2 + 3}px) scale(${g})`;
     if (libre) ocupa(x0, y, x1, y + h, 9);
   }
@@ -312,7 +348,7 @@ function desplazar(dx, dy) { // en el plano de la pantalla
   const a = -dx / cam.k, b = -dy / cam.k; cam.x += a * cy + b * sp * sy; cam.y += b * cp; cam.z += a * sy - b * sp * cy;
 }
 lienzo.addEventListener('pointerdown', e => {
-  if (e.target.closest('#zoom')) return;
+  if (e.target.closest('.mando')) return;
   dedos.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (dedos.size === 1) { movio = false; paso = { x: e.clientX, y: e.clientY }; } vuelo = null;
 });
 addEventListener('pointermove', e => {
@@ -329,10 +365,10 @@ addEventListener('pointermove', e => {
 });
 const soltar = e => { if (dedos.delete(e.pointerId) && !dedos.size) { lienzo.classList.remove('girando'); setTimeout(() => { movio = false; }, 0); pedir(); } };
 addEventListener('pointerup', soltar); addEventListener('pointercancel', soltar);
-lienzo.addEventListener('contextmenu', e => { if (!e.target.closest('#zoom')) e.preventDefault(); });
+lienzo.addEventListener('contextmenu', e => { if (!e.target.closest('.mando')) e.preventDefault(); });
 lienzo.addEventListener('wheel', e => { e.preventDefault(); vuelo = null; cam.k = limitarK(cam.k * Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0014))); pedir(); }, { passive: false });
 lienzo.addEventListener('click', e => {
-  if (movio || e.target.closest('#zoom')) return;
+  if (movio || e.target.closest('.mando')) return;
   const b = e.target.closest('[data-id]'); if (!b) return sel && elegir(null);
   elegir(b.dataset.tipo === 'c' ? { tipo: 'c', id: b.dataset.cat } : { tipo: b.dataset.tipo, id: b.dataset.id });
 });
@@ -347,6 +383,10 @@ lienzo.addEventListener('keydown', e => {
 });
 function pararGiro() { girando = false; $('#giro').setAttribute('aria-pressed', 'false'); }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) pedir(); });
+new IntersectionObserver(([e]) => { aLaVista = e.isIntersecting; if (aLaVista && nodos.length) pedir(); }).observe(lienzo);
+tela.addEventListener('webglcontextlost', e => { e.preventDefault(); lienzo.classList.remove('particulas'); });
+tela.addEventListener('webglcontextrestored', () => location.reload());
+$('#ruido').addEventListener('input', e => { ruido = e.target.value / 100; pedir(); });
 
 /* ---------- selección y panel ---------- */
 function elegir(s, conservarEdicion) {
@@ -480,10 +520,10 @@ let anchoPrevio = 0;
 new ResizeObserver(() => { const w = ancho(); if (anchoPrevio && Math.abs(w - anchoPrevio) > 2 && nodos.length) encuadrar(0); else if (nodos.length) pedir(); anchoPrevio = w; }).observe($('#lienzo'));
 
 // Miniaturas con la proporción de cada pieza y la misma superficie
-Promise.all(PROYECTOS.map(p => new Promise(r => { const i = new Image(); i.onload = () => { const a = i.width / i.height, s = 5200; tam[p.id] = [Math.sqrt(s * a), Math.sqrt(s / a)]; r(); }; i.onerror = r; i.src = `img/${p.id}.webp`; }))).then(() => {
+Promise.all(PROYECTOS.map(p => new Promise(r => { const i = new Image(); i.onload = () => { if (motor) { const c = document.createElement('canvas'), x = (c.width = i.width, c.height = i.height, c.getContext('2d')); x.drawImage(i, 0, 0); imagenes[p.id] = x.getImageData(0, 0, i.width, i.height); } const a = i.width / i.height, s = motor ? 9800 : 5200; tam[p.id] = [Math.sqrt(s * a), Math.sqrt(s / a)]; r(); }; i.onerror = r; i.src = motor && PUNTOS[p.id] || `img/${p.id}.webp`; }))).then(() => {
   const h = window.claude?.hot;
-  h?.snapshot?.(() => ({ capas: [...capas], vista, sel }));
-  const iniciar = d => { if (d?.capas) { capas = new Set(d.capas.filter(c => cat[c])); if (!capas.size) capas.add('tema'); vista = d.vista; sel = d.sel; } indexar(); if (sel?.tipo === 't' && !idx[sel.id]) sel = null; controles(); $('#giro').setAttribute('aria-pressed', girando); armar(); panel(); };
+  h?.snapshot?.(() => ({ capas: [...capas], vista, sel, ruido }));
+  const iniciar = d => { if (d?.capas) { capas = new Set(d.capas.filter(c => cat[c])); if (!capas.size) capas.add('tema'); vista = d.vista; sel = d.sel; ruido = d.ruido ?? ruido; $('#ruido').value = ruido * 100; } indexar(); if (sel?.tipo === 't' && !idx[sel.id]) sel = null; controles(); $('#giro').setAttribute('aria-pressed', girando); armar(); panel(); };
   h?.ready ? h.ready(iniciar) : iniciar(h?.data);
 });
 }
