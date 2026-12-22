@@ -360,7 +360,7 @@ addEventListener('pointermove', e => {
     const o = [...dedos.entries()].find(([i]) => i !== e.pointerId)[1], antes = Math.hypot(d.x - o.x, d.y - o.y), ahora = Math.hypot(e.clientX - o.x, e.clientY - o.y);
     if (antes > 10) cam.k = limitarK(cam.k * ahora / antes); desplazar(dx / 2, dy / 2);
   } else if (e.shiftKey || e.buttons & 6) desplazar(dx, dy);
-  else { cam.yaw -= dx * .006; cam.pitch = Math.max(-INCLINA, Math.min(INCLINA, cam.pitch - dy * .006)); }
+  else { cam.yaw -= dx * .006; cam.pitch = Math.max(-INCLINA, Math.min(INCLINA, cam.pitch + dy * .006)); }
   d.x = e.clientX; d.y = e.clientY; pedir();
 });
 const soltar = e => { if (dedos.delete(e.pointerId) && !dedos.size) { lienzo.classList.remove('girando'); setTimeout(() => { movio = false; }, 0); pedir(); } };
