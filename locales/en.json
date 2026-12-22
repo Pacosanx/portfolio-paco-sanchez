@@ -164,6 +164,7 @@
   },
   "scripts": {
     "Cerrar menú": "Close menu",
+    "Email copiado: {email}": "Email copied: {email}",
     "Abrir menú": "Open menu",
     "Activar sonido": "Turn sound on",
     "Silenciar": "Mute",

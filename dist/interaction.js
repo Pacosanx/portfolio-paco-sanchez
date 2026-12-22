@@ -7,6 +7,22 @@
     const link=event.currentTarget,hash=location.hash.replace(/^#(?:proyecto|project)\//,link.lang==='es'?'#proyecto/':'#project/');
     link.href=link.pathname+location.search+hash;
   });
+  /* Sin una app de correo asociada, mailto no hace nada visible: además se copia la dirección y se avisa. */
+  const mailLinks=document.querySelectorAll('a[href^="mailto:"]');
+  if(mailLinks.length&&navigator.clipboard){
+    const notice=document.createElement('p');
+    notice.className='mail-notice';notice.setAttribute('role','status');
+    document.body.append(notice);
+    let noticeTimer;
+    mailLinks.forEach(link=>link.addEventListener('click',async()=>{
+      const address=link.getAttribute('href').slice(7).split('?')[0];
+      try{await navigator.clipboard.writeText(address)}catch{return}
+      notice.textContent=t('Email copiado: {email}',{email:address});
+      notice.classList.add('is-visible');
+      clearTimeout(noticeTimer);
+      noticeTimer=setTimeout(()=>notice.classList.remove('is-visible'),4000);
+    }));
+  }
   const header=document.querySelector('.site-header');
   const menuToggle=header?.querySelector('.menu-toggle');
   const primaryNav=header?.querySelector('#primary-navigation');

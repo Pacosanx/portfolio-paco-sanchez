@@ -132,6 +132,8 @@ h1,h2,h3,h4,p,figure,blockquote { margin: 0; }
 .case-year { margin-bottom:var(--s4); }
 .case-discipline,.case-reference .project-status { margin-top:var(--s4); }
 .discipline-term { display:inline-block; }
+.mail-notice { position:fixed; left:50%; bottom:var(--s5); z-index:50; max-width:calc(100vw - 32px); margin:0; padding:12px 20px; transform:translateX(-50%); background:var(--text); color:var(--bg); font-size:.875rem; line-height:1.4; opacity:0; visibility:hidden; pointer-events:none; transition:opacity 150ms ease,visibility 150ms; }
+.mail-notice.is-visible { opacity:1; visibility:visible; }
 .case-title-block { grid-column:4/10; }
 .case-description { margin-top:var(--s5); }
 .case-tools { grid-column:11/13; display:block; padding:0; margin:0; }
