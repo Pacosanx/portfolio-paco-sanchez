@@ -86,4 +86,4 @@ Los hovers de Vaivén (18:75) y Cuando Acecha la Maldad (18:114) usan las imáge
 
 ## Mapa de proyectos
 
-`mapa/` es una herramienta de trabajo que conecta los proyectos por temática, tipo de diseño, formato, técnica, herramienta, lenguaje visual y participación. Se abre con `mapa/index.html` y no forma parte del sitio publicado ni de `compose.mjs`. La clasificación está en `mapa/datos.js`: dos proyectos quedan conectados cuando comparten una etiqueta escrita igual. Al sumar un proyecto a `content.json` hay que agregarlo también ahí, con su miniatura en `mapa/img/<id>.webp`.
+`mapa/` es una herramienta de trabajo: una nube de nodos en 3D que conecta los proyectos por temática, tipo de diseño, formato, técnica, herramienta, lenguaje visual y participación. Se abre con `mapa/index.html` y no forma parte del sitio publicado ni de `compose.mjs`. La clasificación está en `mapa/datos.js`: cada categoría activa ocupa una zona del espacio y dos proyectos quedan conectados cuando comparten una etiqueta escrita igual. Al sumar un proyecto a `content.json` hay que agregarlo también ahí, con su miniatura en `mapa/img/<id>.webp`.

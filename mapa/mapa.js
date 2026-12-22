@@ -37,145 +37,316 @@ function parecidos(id, cs) {
     .filter(x => x.ts.length).sort((a, b) => b.v - a.v);
 }
 
-/* ---------- mapa ---------- */
-const svg = d3.select('#svg'), mundo = svg.append('g'), gL = mundo.append('g'), gN = mundo.append('g');
-const zoom = d3.zoom().scaleExtent([.2, 4]).on('zoom', e => {
-  mundo.attr('transform', e.transform); mundo.style('--k', e.transform.k); mundo.classed('lejos', e.transform.k < .62);
-});
-svg.call(zoom).on('dblclick.zoom', null).on('click', e => { if (e.target === svg.node()) elegir(null); });
-const tam = {};
-const medida = id => tam[id] || [78, 58];
-const sim = d3.forceSimulation().stop();
-const ancho = () => $('#lienzo').clientWidth || 800, alto = () => $('#lienzo').clientHeight || 600;
+/* ---------- mapa 3D ---------- */
+// Cada categoría activa ocupa una esfera propia; los proyectos quedan en el centro,
+// tironeados por sus etiquetas. Los hilos y las esferas van en canvas, los nodos en HTML.
+const lienzo = $('#lienzo'), tela = $('#hilos'), ctx = tela.getContext('2d'), capaN = $('#nodos');
+const tam = {}, medida = id => tam[id] || [84, 62];
+const ancho = () => lienzo.clientWidth || 800, alto = () => lienzo.clientHeight || 600;
+let focal = 1500, topeK = 1; const INCLINA = 1.25;
+const letra = document.createElement('canvas').getContext('2d');
+const mide = (t, f) => { letra.font = f; return letra.measureText(t).width; };
+let zonas = [], radio = 500, foco = null, encima = null;
+const cam = { yaw: .5, pitch: -.22, k: .6, x: 0, y: 0, z: 0 };
+let vuelo = null, mudanza = null, girando = !quieto, pendiente = false, ultimo = 0;
+
+// Las categorías rodean a los proyectos en ronda; desde cuatro, alternan arriba y abajo para no taparse.
+function direcciones(n) {
+  return [...Array(n)].map((_, i) => { const t = i * 2 * Math.PI / n + Math.PI / 2; return [Math.sin(t), n > 3 ? (i % 2 ? .42 : -.42) : 0, Math.cos(t)]; });
+}
 
 function armar() {
   const P = PROYECTOS.map(p => ({ id: p.id, tipo: 'p', nombre: p.nombre }));
   let T = []; lazos = [];
   if (vista === 'etiquetas') {
     T = Object.entries(idx).filter(([, t]) => capas.has(t.cat) && t.proyectos.length > 1)
-      .map(([k, t]) => ({ id: k, tipo: 't', nombre: t.nombre, cat: t.cat, n: t.proyectos.length, r: 5 + 2.6 * Math.sqrt(t.proyectos.length) }));
-    for (const t of T) for (const p of idx[t.id].proyectos) lazos.push({ source: p, target: t.id, color: cat[t.cat].color, g: 1.4 });
+      .map(([k, t]) => ({ id: k, tipo: 't', nombre: t.nombre, cat: t.cat, n: t.proyectos.length, r: 7 + 4 * Math.sqrt(t.proyectos.length) }));
+    for (const t of T) for (const p of idx[t.id].proyectos) lazos.push({ a: p, b: t.id, color: cat[t.cat].color, g: 1.3 });
   } else {
     const vistos = new Map();
     for (const p of PROYECTOS) for (const x of parecidos(p.id).slice(0, 3)) {
       const k = [p.id, x.id].sort().join('|');
-      if (!vistos.has(k)) vistos.set(k, { source: p.id, target: x.id, color: '#b8b8b8', v: x.v });
+      if (!vistos.has(k)) vistos.set(k, { a: p.id, b: x.id, color: '#b8b8b8', v: x.v });
     }
     lazos = [...vistos.values()];
     const max = Math.max(1, ...lazos.map(l => l.v));
-    for (const l of lazos) l.g = 1 + 6 * l.v / max;
+    for (const l of lazos) l.g = .8 + 5 * l.v / max;
   }
   nodos = [...T, ...P];
-  for (const n of nodos) { const a = lugar.get(n.id); if (a) Object.assign(n, { x: a.x, y: a.y }); }
-  const asp = Math.min(1.9, Math.max(.6, ancho() / alto()));
-  const muchos = nodos.length > 60;
-  sim.nodes(nodos)
-    .force('l', d3.forceLink(lazos).id(d => d.id).distance(vista === 'etiquetas' ? 92 : 150).strength(vista === 'etiquetas' ? .35 : .18))
-    .force('q', d3.forceManyBody().strength(muchos ? -620 : -480).distanceMax(900))
-    .force('c', d3.forceCollide(d => d.tipo === 'p' ? 62 : Math.max(34, d.nombre.length * 3.9)).iterations(3))
-    .force('x', d3.forceX().strength(.075 / asp)).force('y', d3.forceY().strength(.075 * asp))
-    .alpha(1).stop().tick(400);
-  separarCajas();
-  const conectados = new Set(lazos.flatMap(l => [l.source.id, l.target.id]));
+  const por = Object.fromEntries(nodos.map(n => [n.id, n]));
+  for (const l of lazos) { l.a = por[l.a]; l.b = por[l.b]; }
+  const activas = vista === 'etiquetas' ? CATEGORIAS.filter(c => capas.has(c.id)) : [];
+  const conZonas = activas.length > 1, dirs = conZonas ? direcciones(activas.length) : [];
+  zonas = conZonas ? activas.map((c, i) => ({ c, d: dirs[i], nodos: T.filter(t => t.cat === c.id) })).filter(z => z.nodos.length) : [];
+  simular(conZonas);
+  const conectados = new Set(lazos.flatMap(l => [l.a.id, l.b.id]));
   const sueltos = PROYECTOS.filter(p => !conectados.has(p.id));
-  const eti = T.length;
-  $('#estado').textContent = (vista === 'etiquetas' ? `${eti} etiquetas compartidas.` : 'Cada proyecto con los tres más afines.') +
+  $('#estado').textContent = (vista === 'etiquetas' ? `${T.length} etiquetas compartidas.` : 'Cada proyecto con los tres más afines.') +
     (sueltos.length ? ` Sin conexión en esta vista: ${sueltos.map(p => p.nombre).join(', ')}.` : '');
-  dibujar();
+  crear(); medirTope(); enfocar(sel); if (!sel) encuadrar(undefined, true);
 }
 
-// Separa nodos cuyos dibujos o nombres se pisan, con el tamaño que tendrán al encuadrar.
-const lienzoTexto = document.createElement('canvas').getContext('2d');
-function separarCajas() {
-  const mide = (t, f) => { lienzoTexto.font = f; return lienzoTexto.measureText(t).width; };
-  for (const n of nodos) n.tw = n.tipo === 'p' ? mide(n.nombre, '12px Inter,Arial') : mide(n.nombre, '500 14px Inter,Arial');
-  for (let vuelta = 0; vuelta < 5; vuelta++) {
-    const k = Math.max(.3, escala().k);
-    for (const n of nodos) {
-      const conNombre = n.tipo === 't' || k >= .62, [w, h] = n.tipo === 'p' ? medida(n.id) : [2 * n.r, 2 * n.r];
-      n.bw = Math.max(w, conNombre ? n.tw / k : 0) / 2 + 5; n.arr = h / 2 + 4; n.aba = h / 2 + (conNombre ? 19 / k : 0) + 4;
-    }
-    for (let i = 0; i < 160; i++) {
-      let choque = false;
-      for (let a = 0; a < nodos.length; a++) for (let b = a + 1; b < nodos.length; b++) {
-        const A = nodos[a], B = nodos[b], dx = B.x - A.x, ox = A.bw + B.bw - Math.abs(dx); if (ox <= 0) continue;
-        const cy = (B.y + (B.aba - B.arr) / 2) - (A.y + (A.aba - A.arr) / 2), oy = (A.arr + A.aba + B.arr + B.aba) / 2 - Math.abs(cy); if (oy <= 0) continue;
-        choque = true;
-        if (oy * Math.min(2, ancho() / alto()) < ox) { const m = (cy < 0 ? -1 : 1) * (oy / 2 + .3) * .6; A.y -= m; B.y += m; }
-        else { const m = (dx < 0 ? -1 : 1) * (ox / 2 + .3) * .6; A.x -= m; B.x += m; }
+function simular(conZonas) {
+  const N = nodos.length, R = zonas.length > 4 ? 600 : 520;
+  const zona = {}; for (const z of zonas) zona[z.c.id] = z.d;
+  nodos.forEach((n, i) => { // arranque determinista: espiral sobre una esfera
+    const y = 1 - 2 * (i + .5) / N, r = Math.sqrt(1 - y * y), t = i * 2.39996, d = n.tipo === 't' && zona[n.cat];
+    n.x = Math.cos(t) * r * 220 + (d ? d[0] * R : 0); n.y = y * 220 + (d ? d[1] * R : 0); n.z = Math.sin(t) * r * 220 + (d ? d[2] * R : 0);
+    n.vx = n.vy = n.vz = 0;
+  });
+  const grado = new Map(); for (const l of lazos) for (const n of [l.a, l.b]) grado.set(n, (grado.get(n) || 0) + 1);
+  const largo = vista === 'proyectos' ? 190 : 130;
+  for (let paso = 0; paso < 320; paso++) {
+    const alfa = Math.pow(.985, paso);
+    for (let i = 0; i < N; i++) {
+      const A = nodos[i];
+      for (let j = i + 1; j < N; j++) {
+        const B = nodos[j]; let dx = B.x - A.x, dy = B.y - A.y, dz = B.z - A.z; const d2 = dx * dx + dy * dy + dz * dz + 1, d = Math.sqrt(d2);
+        const mismos = A.tipo === B.tipo, min = A.tipo === 'p' && mismos ? 150 : mismos ? 105 : 115;
+        let f = alfa * (!conZonas ? 60000 : A.tipo === 'p' && mismos ? 52000 : 8000) / d2; if (d < min) f += (min - d) * .16;
+        f /= d; dx *= f; dy *= f; dz *= f;
+        A.vx -= dx; A.vy -= dy; A.vz -= dz; B.vx += dx; B.vy += dy; B.vz += dz;
       }
-      if (!choque) break;
     }
+    for (const l of lazos) {
+      const { a, b } = l, dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1;
+      const f = alfa * (d - largo) / d * (conZonas ? .1 : .42), fa = f / grado.get(a), fb = conZonas ? 0 : f / grado.get(b);
+      a.vx += dx * fa; a.vy += dy * fa; a.vz += dz * fa; b.vx -= dx * fb; b.vy -= dy * fb; b.vz -= dz * fb;
+    }
+    for (const n of nodos) {
+      const d = n.tipo === 't' && zona[n.cat], g = alfa * (d ? .13 : conZonas ? .036 : .035);
+      n.vx += ((d ? d[0] * R : 0) - n.x) * g; n.vy += ((d ? d[1] * R : 0) - n.y) * g; n.vz += ((d ? d[2] * R : 0) - n.z) * g;
+      n.x += n.vx *= .6; n.y += n.vy *= .6; n.z += n.vz *= .6;
+    }
+  }
+  // Más ancha que alta, como la pantalla.
+  if (!conZonas) for (const n of nodos) { n.x *= 1.25; n.z *= 1.25; n.y *= .82; }
+  for (const z of zonas) {
+    for (const e of ['x', 'y', 'z']) z[e] = z.nodos.reduce((s, n) => s + n[e], 0) / z.nodos.length;
+    z.r = Math.max(...z.nodos.map(n => Math.hypot(n.x - z.x, n.y - z.y, n.z - z.z))) + 45;
+  }
+  radio = Math.max(...nodos.map(n => Math.hypot(n.x, n.y, n.z) + (n.tipo === 'p' ? 50 : 20)), ...zonas.map(z => Math.hypot(z.x, z.y, z.z) + z.r));
+  focal = Math.max(1500, radio * 2.8);
+}
+
+function crear() {
+  const previos = new Map([...capaN.children].map(e => [e.dataset.id, e]));
+  for (const n of nodos) {
+    let e = previos.get(n.id);
+    if (!e) {
+      e = document.createElement('button'); e.type = 'button'; e.dataset.id = n.id; e.dataset.tipo = n.tipo; e.className = 'nodo ' + (n.tipo === 'p' ? 'pro' : 'tag');
+      const f = document.createElement(n.tipo === 'p' ? 'img' : 'i'), t = document.createElement('span'); t.textContent = n.nombre;
+      if (n.tipo === 'p') { f.src = `img/${n.id}.webp`; f.alt = ''; f.draggable = false; } else f.style.background = cat[n.cat].color;
+      const caja = document.createElement('div'); caja.className = 'fig'; caja.append(f); e.append(caja, t); capaN.append(e);
+    }
+    previos.delete(n.id);
+    n.el = e; n.fig = e.firstChild; n.txt = e.lastChild; [n.w, n.h] = n.tipo === 'p' ? medida(n.id) : [2 * n.r, 2 * n.r];
+    n.fig.style.cssText = `width:${n.w}px;height:${n.h}px;margin:${-n.h / 2}px 0 0 ${-n.w / 2}px`;
+    n.tw = mide(n.nombre, n.tipo === 'p' ? '13px Inter,Arial' : '500 14px Inter,Arial');
+    e.setAttribute('aria-label', n.tipo === 'p' ? `Proyecto: ${n.nombre}` : `${cat[n.cat].nombre}: ${n.nombre}, ${n.n} proyectos`);
+    const a = lugar.get(n.id) || { x: 0, y: 0, z: 0 }; n.de = a; n.a = { x: n.x, y: n.y, z: n.z };
+  }
+  previos.forEach(e => e.remove());
+  for (const z of zonas) {
+    z.el = document.createElement('button'); z.el.type = 'button'; z.el.className = 'zona'; z.el.dataset.id = 'zona-' + z.c.id; z.el.dataset.tipo = 'c'; z.el.dataset.cat = z.c.id;
+    z.el.style.setProperty('--c', z.c.color); z.el.innerHTML = `<i class="punto"></i>${z.c.nombre}`; capaN.append(z.el); z.tw = mide(z.c.nombre, '500 16px Inter,Arial') + 40;
+  }
+  mudanza = quieto || !lugar.size ? null : { t0: performance.now(), dur: 900 };
+  for (const n of nodos) lugar.set(n.id, n.a);
+  pedir();
+}
+
+// Punto del espacio → pantalla. «p» es la escala por perspectiva; «f», la cercanía de 0 a 1.
+let cy, sy, cp, sp;
+function proyectar(o, r) {
+  const x = o.x - cam.x, y = o.y - cam.y, z = o.z - cam.z;
+  const x1 = x * cy + z * sy, z1 = z * cy - x * sy, y2 = y * cp - z1 * sp, z2 = y * sp + z1 * cp;
+  const p = focal / Math.max(200, focal + z2);
+  r.sx = ancho2 + x1 * p * cam.k; r.sy = alto2 + y2 * p * cam.k; r.p = p * cam.k; r.f = Math.max(0, Math.min(1, .5 - z2 / (2 * radio))); r.zz = z2;
+}
+let ancho2 = 0, alto2 = 0;
+const suave = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+function pedir() { if (!pendiente) { pendiente = true; requestAnimationFrame(cuadro); } }
+function cuadro(ahora) {
+  pendiente = false; let sigue = false;
+  const dt = Math.min(50, ahora - ultimo); ultimo = ahora;
+  if (mudanza) {
+    const t = Math.max(0, Math.min(1, (ahora - mudanza.t0) / mudanza.dur)), s = suave(t);
+    for (const n of nodos) for (const e of ['x', 'y', 'z']) n[e] = n.de[e] + (n.a[e] - n.de[e]) * s;
+    if (t < 1) sigue = true; else mudanza = null;
+  }
+  if (vuelo) {
+    const t = Math.max(0, Math.min(1, (ahora - vuelo.t0) / vuelo.dur)), s = suave(t);
+    for (const e in vuelo.a) cam[e] = vuelo.de[e] + (vuelo.a[e] - vuelo.de[e]) * s;
+    if (t < 1) sigue = true; else vuelo = null;
+  } else if (girando && !sel && !encima && !dedos.size) { cam.yaw += dt * .00012; sigue = true; }
+  else if (girando) sigue = false;
+  pintar();
+  if (sigue && !document.hidden) pedir();
+}
+
+function pintar() {
+  const W = ancho(), H = alto(), dpr = Math.min(2, devicePixelRatio || 1);
+  if (tela.width !== Math.round(W * dpr) || tela.height !== Math.round(H * dpr)) { tela.width = Math.round(W * dpr); tela.height = Math.round(H * dpr); }
+  ancho2 = W / 2; alto2 = H / 2 - 14; cy = Math.cos(cam.yaw); sy = Math.sin(cam.yaw); cp = Math.cos(cam.pitch); sp = Math.sin(cam.pitch);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+  for (const n of nodos) proyectar(n, n);
+  const quietas = mudanza ? .25 : 1;
+  for (const z of zonas) {
+    proyectar(z, z); const r = z.r * z.p, apagada = foco && !(foco.cat === z.c.id) ? .3 : 1;
+    ctx.beginPath(); ctx.arc(z.sx, z.sy, r, 0, 7); ctx.fillStyle = z.c.color; ctx.globalAlpha = (.05 + .07 * z.f) * apagada * quietas; ctx.fill();
+    ctx.strokeStyle = z.c.color; ctx.lineWidth = 1; ctx.globalAlpha = (.15 + .4 * z.f) * apagada * quietas; ctx.stroke();
+  }
+  const densos = lazos.length > 160 ? .55 : 1;
+  for (const l of lazos) {
+    const vivo = foco?.lazos.has(l), f = (l.a.f + l.b.f) / 2;
+    ctx.globalAlpha = foco ? (vivo ? .45 + .5 * f : .035) : (.14 + .6 * f) * densos;
+    ctx.strokeStyle = l.color; ctx.lineWidth = l.g * (.6 + .9 * f) * (vivo ? 1.3 : 1);
+    ctx.beginPath(); ctx.moveTo(l.a.sx, l.a.sy); ctx.lineTo(l.b.sx, l.b.sy); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  // Nombres: primero lo destacado y lo cercano; el que se pisaría con otro se oculta.
+  const cajas = [];
+  const ocupa = (x0, y0, x1, y1, f) => cajas.push([x0, y0, x1, y1, f]);
+  for (const z of zonas) {
+    const x = z.sx, y = z.sy - z.r * z.p - 14, v = !foco || foco.cat === z.c.id;
+    z.el.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`; z.el.style.opacity = v ? .45 + .55 * z.f : .2; z.el.style.zIndex = Math.round(z.f * 900) + (foco && v ? 1100 : 0);
+    z.caja = [x - z.tw / 2, y - 14, x + z.tw / 2, y + 14];
+  }
+  const vivos = foco?.nodos;
+  for (const n of nodos) {
+    const v = !vivos || vivos.has(n.id), s = n.p, st = n.el.style;
+    st.transform = `translate(${n.sx}px,${n.sy}px)`; st.zIndex = Math.round(n.f * 900) + (vivos && v ? 1000 : 0);
+    n.fig.style.transform = `scale(${s})`; n.fig.style.opacity = v ? 1 : .13; n.fig.firstChild.style.opacity = .35 + .65 * Math.min(1, n.f * 1.4);
+    if (n.tipo === 'p' && v) ocupa(n.sx - n.w * s / 2, n.sy - n.h * s / 2, n.sx + n.w * s / 2, n.sy + n.h * s / 2, n.f + (vivos ? 1 : 0));
+  }
+  for (const z of zonas) { // un título de atrás no se escribe encima de una pieza de adelante
+    const [a, b, c, d] = z.caja, tapado = z.f < .6 && cajas.some(q => q[4] > z.f && q[0] < c && q[2] > a && q[1] < d && q[3] > b);
+    if (tapado) z.el.style.opacity = 0; else ocupa(a, b, c, d, 9);
+    z.el.style.pointerEvents = tapado ? 'none' : '';
+  }
+  const orden = nodos.map(n => ({ n, o: (n.id === encima || n.id === sel?.id ? 9 : 0) + (n.tipo === 't' ? .25 : 0) + n.f })).sort((a, b) => b.o - a.o);
+  for (const { n, o } of orden) {
+    const elegido = o >= 9, v = !vivos || vivos.has(n.id), g = .8 + .28 * n.f, w = n.tw * g / 2 + 3, y = n.sy + n.h * n.p / 2 + 3, h = 18 * g, x0 = n.sx - w, x1 = n.sx + w;
+    const mio = n.f + (vivos ? 1 : 0);
+    const libre = v && (elegido || !cajas.some(c => c[4] >= mio - .02 && c[0] < x1 && c[2] > x0 && c[1] < y + h && c[3] > y));
+    n.txt.style.opacity = libre ? (elegido ? 1 : .4 + .6 * n.f) : 0;
+    n.txt.style.transform = `translate(-50%,${n.h * n.p / 2 + 3}px) scale(${g})`;
+    if (libre) ocupa(x0, y, x1, y + h, 9);
   }
 }
 
-function dibujar() {
-  const dur = quieto || !lugar.size ? 0 : 650;
-  const antes = d => lugar.get(d.id) || d;
-  gL.selectAll('line').data(lazos, l => l.source.id + '>' + l.target.id).join(
-    e => e.append('line').attr('class', 'lazo').attr('x1', l => antes(l.source).x).attr('y1', l => antes(l.source).y).attr('x2', l => antes(l.target).x).attr('y2', l => antes(l.target).y))
-    .attr('stroke', l => l.color).attr('stroke-width', l => l.g)
-    .transition().duration(dur).attr('x1', l => l.source.x).attr('y1', l => l.source.y).attr('x2', l => l.target.x).attr('y2', l => l.target.y);
-  const g = gN.selectAll('g.nodo').data(nodos, d => d.id).join(e => {
-    const n = e.append('g').attr('class', d => 'nodo ' + (d.tipo === 'p' ? 'pro' : 'tag')).attr('tabindex', 0).attr('role', 'button')
-      .attr('transform', d => { const a = antes(d); return `translate(${a.x},${a.y})`; });
-    n.filter(d => d.tipo === 'p').each(function (d) {
-      const [w, h] = medida(d.id), s = d3.select(this);
-      s.append('image').attr('href', `img/${d.id}.webp`).attr('x', -w / 2).attr('y', -h / 2).attr('width', w).attr('height', h);
-      s.append('rect').attr('x', -w / 2).attr('y', -h / 2).attr('width', w).attr('height', h);
-      s.append('text').attr('y', h / 2 + 4).attr('dy', '1em').text(d.nombre);
-    });
-    n.filter(d => d.tipo === 't').each(function () { const s = d3.select(this); s.append('circle'); s.append('text').attr('dy', '1em'); });
-    n.on('click', (ev, d) => elegir({ tipo: d.tipo, id: d.id }))
-      .on('keydown', (ev, d) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); elegir({ tipo: d.tipo, id: d.id }); } })
-      .on('pointerenter', (ev, d) => { if (ev.pointerType === 'mouse' && !arrastrando) resaltar({ tipo: d.tipo, id: d.id }); })
-      .on('pointerleave', () => { if (!arrastrando) resaltar(sel); });
-    return n;
-  });
-  g.attr('aria-label', d => d.tipo === 'p' ? `Proyecto: ${d.nombre}` : `${cat[d.cat].nombre}: ${d.nombre}, ${d.n} proyectos`);
-  g.filter(d => d.tipo === 't').each(function (d) {
-    d3.select(this).select('circle').attr('r', d.r).attr('fill', cat[d.cat].color);
-    d3.select(this).select('text').attr('y', d.r + 2).text(d.nombre);
-  });
-  g.call(d3.drag().clickDistance(5).on('start', () => { arrastrando = true; }).on('drag', (e, d) => { d.x = e.x; d.y = e.y; lugar.set(d.id, { x: d.x, y: d.y }); mover(); }).on('end', () => { arrastrando = false; }));
-  g.transition().duration(dur).attr('transform', d => `translate(${d.x},${d.y})`);
-  for (const n of nodos) lugar.set(n.id, { x: n.x, y: n.y });
-  encuadrar(dur); resaltar(sel);
+/* cámara */
+function volar(a, dur = 900) {
+  if (a.yaw != null) a.yaw = cam.yaw + Math.atan2(Math.sin(a.yaw - cam.yaw), Math.cos(a.yaw - cam.yaw)); // por el camino corto
+  if (quieto || !dur) { Object.assign(cam, a); vuelo = null; } else vuelo = { t0: performance.now(), dur, de: { ...cam }, a };
+  pedir();
 }
-let arrastrando = false;
-function mover() {
-  gN.selectAll('g.nodo').interrupt().attr('transform', d => `translate(${d.x},${d.y})`);
-  gL.selectAll('line').interrupt().attr('x1', l => l.source.x).attr('y1', l => l.source.y).attr('x2', l => l.target.x).attr('y2', l => l.target.y);
+// La escala que deja todo adentro en una vuelta completa, con la perspectiva incluida.
+function medirTope(pitch = -.42) {
+  const cq = Math.cos(pitch), sq = Math.sin(pitch), W = ancho() / 2 - 12, H = alto() / 2; let k = 9;
+  const cosas = [...nodos.map(n => ({ ...n.a, r: n.tipo === 'p' ? 40 : 14, extra: 30 })), ...zonas.map(z => ({ x: z.x, y: z.y, z: z.z, r: z.r, extra: 30 }))];
+  for (let i = 0; i < 16; i++) { const c = Math.cos(i * Math.PI / 8), s = Math.sin(i * Math.PI / 8);
+    for (const n of cosas) {
+      const z1 = n.z * c - n.x * s, z2 = n.y * sq + z1 * cq, p = focal / Math.max(200, focal + z2);
+      k = Math.min(k, W / ((Math.abs(n.x * c + n.z * s) + n.r) * p), (H - n.extra - 14) / ((Math.abs(n.y * cq - z1 * sq) + n.r) * p));
+    } }
+  topeK = Math.max(.12, k);
 }
-function escala() {
-  const [x0, x1] = d3.extent(nodos, d => d.x), [y0, y1] = d3.extent(nodos, d => d.y), W = ancho(), H = alto();
-  return { k: Math.min(1.25, W / (x1 - x0 + 150), (H - 60) / (y1 - y0 + 120)), cx: (x0 + x1) / 2, cy: (y0 + y1) / 2 + 8, W, H };
+const kTodo = () => topeK;
+function encuadrar(dur, buscarAngulo) { const g = buscarAngulo ? angulo(nodos) : {}; medirTope(Math.max(-.42, Math.min(.42, g.pitch ?? cam.pitch))); volar({ x: 0, y: 0, z: 0, k: topeK, ...g }, dur ?? (ultimo ? 900 : 0)); }
+// Prueba ángulos y se queda con el que separa mejor un grupo en pantalla, con lo elegido adelante.
+function angulo(g, propio) {
+  let mejor = null;
+  for (let i = 0; i < 30; i++) for (const pitch of [-.42, -.2, .2]) {
+    const yaw = cam.yaw + i * Math.PI / 15, c = Math.cos(yaw), s = Math.sin(yaw), cq = Math.cos(pitch), sq = Math.sin(pitch);
+    const q = g.map(({ a: n }) => { const z1 = n.z * c - n.x * s; return [n.x * c + n.z * s, n.y * cq - z1 * sq, n.y * sq + z1 * cq]; });
+    let v = -Math.min(i, 30 - i) * .002 * g.length;
+    for (let a = 0; a < q.length; a++) for (let b = a + 1; b < q.length; b++) v += Math.min(1, Math.hypot((q[a][0] - q[b][0]) / 150, (q[a][1] - q[b][1]) / 95)) * 2 / q.length;
+    if (propio) { const j = g.indexOf(propio); v -= q[j][2] / radio * 1.5; }
+    if (!mejor || v > mejor.v) mejor = { v, yaw, pitch, q };
+  }
+  return { yaw: mejor.yaw, pitch: mejor.pitch };
 }
-function encuadrar(dur = 400) {
-  if (!nodos.length) return;
-  const { k, cx, cy, W, H } = escala(), t = d3.zoomIdentity.translate(W / 2 - k * cx, (H - 50) / 2 - k * cy).scale(k);
-  (dur && !quieto ? svg.transition().duration(dur) : svg).call(zoom.transform, t);
+function mirar(ids, propio) {
+  const g = nodos.filter(n => ids.has(n.id)); if (!g.length) return encuadrar();
+  const { yaw, pitch } = angulo(g, propio), c = Math.cos(yaw), s = Math.sin(yaw), cq = Math.cos(pitch), sq = Math.sin(pitch);
+  const q = g.map(({ a: n }) => { const z1 = n.z * c - n.x * s; return [n.x * c + n.z * s, n.y * cq - z1 * sq, n.y * sq + z1 * cq]; });
+  const ext = i => [Math.min(...q.map(p => p[i])), Math.max(...q.map(p => p[i]))], [x0, x1] = ext(0), [y0, y1] = ext(1), [z0, z1] = ext(2);
+  const u = (x0 + x1) / 2, w = (y0 + y1) / 2, d = (z0 + z1) / 2, m = w * -sq + d * cq; // del plano de la pantalla al espacio
+  const k = Math.min(kTodo() * 1.8, (ancho() - 60) / ((x1 - x0) * 1.15 + 190), (alto() - 100) / ((y1 - y0) * 1.15 + 170));
+  volar({ yaw, pitch, x: u * c - m * s, y: w * cq + d * sq, z: u * s + m * c, k });
+}
+
+function calcularFoco(s) {
+  if (!s) return null;
+  const n = new Set(), ls = new Set();
+  if (s.tipo === 'h') {
+    const set = new Set(HILOS.find(x => x.id === s.id).proyectos); set.forEach(p => n.add(p));
+    if (vista === 'etiquetas') for (const [k, t] of Object.entries(idx)) if (t.proyectos.filter(p => set.has(p)).length > 1) n.add(k);
+    for (const l of lazos) if (n.has(l.a.id) && n.has(l.b.id)) ls.add(l);
+  } else if (s.tipo === 'c') {
+    for (const l of lazos) if (l.b.cat === s.id) { ls.add(l); n.add(l.a.id); n.add(l.b.id); }
+  } else {
+    n.add(s.id); if (s.tipo === 't') idx[s.id]?.proyectos.forEach(p => n.add(p));
+    for (const l of lazos) if (l.a.id === s.id || l.b.id === s.id) { ls.add(l); n.add(l.a.id); n.add(l.b.id); }
+    if (s.tipo === 't' && vista === 'proyectos') for (const l of lazos) if (n.has(l.a.id) && n.has(l.b.id)) ls.add(l);
+  }
+  return { nodos: n, lazos: ls, cat: s.tipo === 'c' ? s.id : s.tipo === 't' ? idx[s.id]?.cat : null };
 }
 function resaltar(s) {
-  const n = new Set(), par = l => [l.source.id, l.target.id];
-  let vivo = () => false;
-  if (s?.tipo === 'h') {
-    const h = HILOS.find(x => x.id === s.id), set = new Set(h.proyectos);
-    set.forEach(p => n.add(p));
-    if (vista === 'etiquetas') {
-      for (const [k, t] of Object.entries(idx)) if (t.proyectos.filter(p => set.has(p)).length > 1) n.add(k);
-    }
-    vivo = l => par(l).every(i => n.has(i));
-  } else if (s) {
-    n.add(s.id);
-    if (s.tipo === 't') idx[s.id]?.proyectos.forEach(p => n.add(p));
-    for (const l of lazos) if (par(l).includes(s.id)) par(l).forEach(i => n.add(i));
-    vivo = l => s.tipo === 't' && vista === 'proyectos' ? par(l).every(i => n.has(i)) : par(l).includes(s.id);
-  }
-  mundo.classed('foco', !!s);
-  gN.selectAll('g.nodo').classed('vivo', d => n.has(d.id)).classed('sel', d => s && d.id === s.id);
-  gL.selectAll('line').classed('vivo', vivo);
+  foco = calcularFoco(s);
+  for (const n of nodos) { n.el.classList.toggle('sel', !!sel && n.id === sel.id); n.el.setAttribute('aria-pressed', !!sel && n.id === sel.id); }
+  pedir();
 }
+function enfocar(s) {
+  resaltar(s); if (!s) return;
+  mirar(foco.nodos, nodos.find(n => n.id === s.id));
+}
+
+/* gestos: arrastrar gira, dos dedos o Mayús desplazan, rueda o pellizco acercan */
+const dedos = new Map(); let movio = false, paso = null;
+const limitarK = k => Math.max(kTodo() * .5, Math.min(kTodo() * 6, k));
+function desplazar(dx, dy) { // en el plano de la pantalla
+  const a = -dx / cam.k, b = -dy / cam.k; cam.x += a * cy + b * sp * sy; cam.y += b * cp; cam.z += a * sy - b * sp * cy;
+}
+lienzo.addEventListener('pointerdown', e => {
+  if (e.target.closest('#zoom')) return;
+  dedos.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (dedos.size === 1) { movio = false; paso = { x: e.clientX, y: e.clientY }; } vuelo = null;
+});
+addEventListener('pointermove', e => {
+  const d = dedos.get(e.pointerId); if (!d) return;
+  if (!movio && dedos.size === 1 && Math.hypot(e.clientX - paso.x, e.clientY - paso.y) < 6) return;
+  if (!movio) { movio = true; lienzo.classList.add('girando'); pararGiro(); }
+  const dx = e.clientX - d.x, dy = e.clientY - d.y;
+  if (dedos.size >= 2) {
+    const o = [...dedos.entries()].find(([i]) => i !== e.pointerId)[1], antes = Math.hypot(d.x - o.x, d.y - o.y), ahora = Math.hypot(e.clientX - o.x, e.clientY - o.y);
+    if (antes > 10) cam.k = limitarK(cam.k * ahora / antes); desplazar(dx / 2, dy / 2);
+  } else if (e.shiftKey || e.buttons & 6) desplazar(dx, dy);
+  else { cam.yaw -= dx * .006; cam.pitch = Math.max(-INCLINA, Math.min(INCLINA, cam.pitch - dy * .006)); }
+  d.x = e.clientX; d.y = e.clientY; pedir();
+});
+const soltar = e => { if (dedos.delete(e.pointerId) && !dedos.size) { lienzo.classList.remove('girando'); setTimeout(() => { movio = false; }, 0); pedir(); } };
+addEventListener('pointerup', soltar); addEventListener('pointercancel', soltar);
+lienzo.addEventListener('contextmenu', e => { if (!e.target.closest('#zoom')) e.preventDefault(); });
+lienzo.addEventListener('wheel', e => { e.preventDefault(); vuelo = null; cam.k = limitarK(cam.k * Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0014))); pedir(); }, { passive: false });
+lienzo.addEventListener('click', e => {
+  if (movio || e.target.closest('#zoom')) return;
+  const b = e.target.closest('[data-id]'); if (!b) return sel && elegir(null);
+  elegir(b.dataset.tipo === 'c' ? { tipo: 'c', id: b.dataset.cat } : { tipo: b.dataset.tipo, id: b.dataset.id });
+});
+capaN.addEventListener('pointerover', e => {
+  const b = e.target.closest('[data-id]'); if (!b || e.pointerType !== 'mouse' || dedos.size) return;
+  encima = b.dataset.id; if (!sel) resaltar(b.dataset.tipo === 'c' ? { tipo: 'c', id: b.dataset.cat } : { tipo: b.dataset.tipo, id: b.dataset.id }); else pedir();
+});
+capaN.addEventListener('pointerout', e => { if (e.relatedTarget?.closest?.('[data-id]') === e.target.closest('[data-id]')) return; encima = null; if (!dedos.size) resaltar(sel); });
+lienzo.addEventListener('keydown', e => {
+  const g = { ArrowLeft: [-.15, 0], ArrowRight: [.15, 0], ArrowUp: [0, .12], ArrowDown: [0, -.12] }[e.key]; if (!g) return;
+  e.preventDefault(); pararGiro(); vuelo = null; cam.yaw += g[0]; cam.pitch = Math.max(-INCLINA, Math.min(INCLINA, cam.pitch + g[1])); pedir();
+});
+function pararGiro() { girando = false; $('#giro').setAttribute('aria-pressed', 'false'); }
+document.addEventListener('visibilitychange', () => { if (!document.hidden) pedir(); });
 
 /* ---------- selección y panel ---------- */
 function elegir(s, conservarEdicion) {
@@ -183,7 +354,8 @@ function elegir(s, conservarEdicion) {
   sel = s; if (!conservarEdicion) editando = false;
   if (s?.tipo === 't' && !capas.has(idx[s.id].cat)) { capas.add(idx[s.id].cat); controles(); armar(); }
   if (s?.tipo === 'h') { capas = new Set(HILOS.find(h => h.id === s.id).capas); controles(); armar(); }
-  resaltar(sel); panel(); if (!conservarEdicion) $('#panel').scrollTop = 0;
+  if (!s) { resaltar(null); encuadrar(); } else if (!conservarEdicion) enfocar(sel); else resaltar(sel);
+  panel(); if (!conservarEdicion) $('#panel').scrollTop = 0;
 }
 const filaP = (id, extra) => `<li><button type="button" class="fila" data-p="${id}"><img src="img/${id}.webp" alt=""><span><b>${esc(pro[id].nombre)}</b>${esc(extra)}</span></button></li>`;
 const chip = (c, t, si) => `<button type="button" class="${si ? 'si' : ''}" data-t="${esc(claveTag(c, t))}">${esc(t)}</button>`;
@@ -197,7 +369,7 @@ function panel() {
     const pares = [];
     PROYECTOS.forEach((a, i) => PROYECTOS.slice(i + 1).forEach(b => { const ts = comunes(a.id, b.id); if (ts.length) pares.push({ a, b, ts, v: puntaje(ts) }); }));
     pares.sort((x, y) => y.v - x.v);
-    P.innerHTML = `<h2>Hilos entre proyectos</h2><p>Seis lecturas posibles que cruzan más de una categoría. También podés tocar cualquier nodo.</p>
+    P.innerHTML = `<h2>Hilos entre proyectos</h2><p>Seis lecturas posibles que cruzan más de una categoría. También podés tocar cualquier nodo del mapa.</p>
       <ul>${HILOS.map(h => `<li><button type="button" class="fila" data-h="${h.id}"><span><b>${esc(h.nombre)}</b>${h.proyectos.length} proyectos</span></button></li>`).join('')}</ul>
       <h3>Pares con más en común en estas capas</h3>
       <ul>${pares.slice(0, 6).map(x => `<li><button type="button" class="fila" data-p="${x.a.id}"><span><b>${esc(x.a.nombre)} y ${esc(x.b.nombre)}</b>${esc(lista(x.ts))}</span></button></li>`).join('')}</ul>
@@ -208,6 +380,10 @@ function panel() {
     const h = HILOS.find(x => x.id === sel.id);
     P.innerHTML = `${volver}<h2>${esc(h.nombre)}</h2><p>${esc(h.texto)}</p>
       <ul>${h.proyectos.map(id => filaP(id, pro[id].anio)).join('')}</ul>`;
+  } else if (sel.tipo === 'c') {
+    const c = cat[sel.id], ts = Object.entries(idx).filter(([, t]) => t.cat === c.id).sort((a, b) => b[1].proyectos.length - a[1].proyectos.length);
+    P.innerHTML = `${volver}<h2>${c.nombre}</h2><p>${c.pregunta}</p>
+      <ul>${ts.map(([k, t]) => `<li><button type="button" class="fila" data-t="${esc(k)}"><span><b>${esc(t.nombre)}</b>${t.proyectos.map(id => esc(pro[id].nombre)).join(', ')}</span></button></li>`).join('')}</ul>`;
   } else if (sel.tipo === 't') {
     const t = idx[sel.id], c = cat[t.cat];
     P.innerHTML = `${volver}<h3 style="margin-top:0"><i class="punto" style="--c:${c.color}"></i>${c.nombre}</h3><h2>${esc(t.nombre)}</h2>
@@ -278,11 +454,15 @@ $('#capas').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const c = b.dataset.capa, x = $('#capas').scrollLeft;
   if (c) { if (capas.has(c)) { if (capas.size > 1) capas.delete(c); } else capas.add(c); }
   else capas = new Set(capas.size === CATEGORIAS.length ? ['tema'] : CATEGORIAS.map(k => k.id));
-  if (sel?.tipo === 'h' || (sel?.tipo === 't' && !capas.has(idx[sel.id].cat))) sel = null;
+  if (sel?.tipo === 'h' || (sel?.tipo === 'c' && (capas.size < 2 || !capas.has(sel.id))) || (sel?.tipo === 't' && !capas.has(idx[sel.id].cat))) sel = null;
   controles(); $('#capas').scrollLeft = x; (c ? $(`[data-capa="${c}"]`) : $('[data-todas]')).focus({ preventScroll: true }); armar(); panel();
 });
-$('.vista').addEventListener('click', e => { const v = e.target.dataset.vista; if (v && v !== vista) { vista = v; controles(); armar(); } });
-$('#zoom').addEventListener('click', e => { const z = +e.target.dataset.z; z ? svg.transition().duration(quieto ? 0 : 200).call(zoom.scaleBy, z) : encuadrar(); });
+$('.vista').addEventListener('click', e => { const v = e.target.dataset.vista; if (v && v !== vista) { vista = v; if (sel?.tipo === 'c') sel = null; controles(); armar(); panel(); } });
+$('#zoom').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'giro') { girando = !girando; b.setAttribute('aria-pressed', girando); if (girando && sel) elegir(null); return pedir(); }
+  const z = +b.dataset.z; z ? volar({ k: limitarK(cam.k * z) }, 220) : encuadrar(500);
+});
 const buscar = () => {
   const v = $('#q').value.trim().toLowerCase(); if (!v) return false;
   const p = PROYECTOS.find(x => x.nombre.toLowerCase() === v), t = Object.entries(idx).find(([, x]) => x.nombre.toLowerCase() === v);
@@ -297,13 +477,13 @@ $('#buscar').addEventListener('submit', e => {
 });
 addEventListener('keydown', e => { if (e.key === 'Escape' && sel) elegir(null); });
 let anchoPrevio = 0;
-new ResizeObserver(() => { const w = ancho(); if (anchoPrevio && Math.abs(w - anchoPrevio) > 2) encuadrar(0); anchoPrevio = w; }).observe($('#lienzo'));
+new ResizeObserver(() => { const w = ancho(); if (anchoPrevio && Math.abs(w - anchoPrevio) > 2 && nodos.length) encuadrar(0); else if (nodos.length) pedir(); anchoPrevio = w; }).observe($('#lienzo'));
 
 // Miniaturas con la proporción de cada pieza y la misma superficie
-Promise.all(PROYECTOS.map(p => new Promise(r => { const i = new Image(); i.onload = () => { const a = i.width / i.height, s = 4700; tam[p.id] = [Math.sqrt(s * a), Math.sqrt(s / a)]; r(); }; i.onerror = r; i.src = `img/${p.id}.webp`; }))).then(() => {
+Promise.all(PROYECTOS.map(p => new Promise(r => { const i = new Image(); i.onload = () => { const a = i.width / i.height, s = 5200; tam[p.id] = [Math.sqrt(s * a), Math.sqrt(s / a)]; r(); }; i.onerror = r; i.src = `img/${p.id}.webp`; }))).then(() => {
   const h = window.claude?.hot;
   h?.snapshot?.(() => ({ capas: [...capas], vista, sel }));
-  const iniciar = d => { if (d?.capas) { capas = new Set(d.capas.filter(c => cat[c])); if (!capas.size) capas.add('tema'); vista = d.vista; sel = d.sel; } indexar(); if (sel?.tipo === 't' && !idx[sel.id]) sel = null; controles(); armar(); panel(); };
+  const iniciar = d => { if (d?.capas) { capas = new Set(d.capas.filter(c => cat[c])); if (!capas.size) capas.add('tema'); vista = d.vista; sel = d.sel; } indexar(); if (sel?.tipo === 't' && !idx[sel.id]) sel = null; controles(); $('#giro').setAttribute('aria-pressed', girando); armar(); panel(); };
   h?.ready ? h.ready(iniciar) : iniciar(h?.data);
 });
 }
