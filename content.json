@@ -1023,14 +1023,6 @@
       "previewHeight": 359,
       "blocks": [
         {
-          "type": "book",
-          "source": "/assets/libros/maradona",
-          "spreads": 13,
-          "spine": "#2a2a2a",
-          "width": 952,
-          "height": 1350
-        },
-        {
           "type": "text",
           "text": "Proyecto editorial expandido desarrollado como trabajo final de Tipografía 2.",
           "links": [],
@@ -1204,6 +1196,99 @@
           "links": [],
           "sourceModule": "Project Module 11",
           "heading": "Publicación impresa / A4"
+        },
+        {
+          "type": "book",
+          "source": "/assets/libros/maradona",
+          "spreads": 13,
+          "flaps": {
+            "3": [
+              {
+                "area": [0.7527, 0.0773, 1.0, 0.3641],
+                "opens": "columns"
+              }
+            ],
+            "6": [
+              {
+                "area": [0.3028, 0.0871, 0.4963, 0.2185],
+                "opens": "down",
+                "to": 0.3611
+              },
+              {
+                "area": [0.3001, 0.5098, 0.4931, 0.6389],
+                "opens": "up",
+                "to": 0.3611
+              },
+              {
+                "area": [0.5085, 0.2245, 0.7004, 0.3626],
+                "opens": "up",
+                "to": 0.0593
+              },
+              {
+                "area": [0.6978, 0.5113, 0.8923, 0.6689],
+                "opens": "down",
+                "to": 0.8078
+              },
+              {
+                "area": [0.0975, 0.4309, 0.291, 0.6464],
+                "opens": "rows"
+              },
+              {
+                "area": [0.0325, 0.6547, 0.2271, 0.8453],
+                "opens": "rows"
+              },
+              {
+                "area": [0.701, 0.0623, 0.8993, 0.22],
+                "opens": "rows"
+              },
+              {
+                "area": [0.7767, 0.235, 0.9728, 0.4077],
+                "opens": "rows"
+              },
+              {
+                "area": [0.5069, 0.7035, 0.7004, 0.8491],
+                "opens": "rows"
+              }
+            ],
+            "7": [
+              {
+                "area": [0.5517, 0.5556, 0.7015, 0.9287],
+                "opens": "rows"
+              }
+            ],
+            "8": [
+              {
+                "area": [0.3657, 0.1051, 0.4936, 0.2628],
+                "opens": "rows"
+              },
+              {
+                "area": [0.2351, 0.2995, 0.3529, 0.4595],
+                "opens": "rows"
+              },
+              {
+                "area": [0.0949, 0.3791, 0.2239, 0.539],
+                "opens": "rows"
+              },
+              {
+                "area": [0.2351, 0.5938, 0.3561, 0.7523],
+                "opens": "rows"
+              },
+              {
+                "area": [0.0949, 0.6727, 0.2239, 0.8318],
+                "opens": "rows"
+              }
+            ],
+            "11": [
+              {
+                "area": [0.1146, 0.0751, 0.4947, 0.9017],
+                "opens": "columns"
+              }
+            ]
+          },
+          "spine": "cover",
+          "boards": "#2a2a2a",
+          "width": 952,
+          "height": 1350
         },
         {
           "type": "gallery",

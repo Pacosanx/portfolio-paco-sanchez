@@ -185,6 +185,7 @@
 .book-status{min-width:92px;text-align:center;font-variant-numeric:tabular-nums}
 .book-step svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.25}
 .book-step:disabled{color:var(--line);cursor:default}
+.book-flaps{grid-column:1;grid-row:1;justify-self:start;padding:0;border-width:0 0 1px;background:none;font-family:inherit;font-size:.75rem;line-height:1.7;color:inherit;cursor:pointer}
 .book-zoom{grid-column:3;justify-self:end;font-size:.75rem;line-height:1.7}
-@media(max-width:600px){.book-stage{aspect-ratio:1.5}.case-book.is-wide .book-stage{aspect-ratio:1.9}.book-controls{grid-template-columns:auto 1fr;column-gap:0}.book-rows{grid-column:1}.book-row{gap:0;justify-content:flex-start}.book-row>.book-step:first-child{margin-left:-12px}.book-zoom{grid-column:2}}
+@media(max-width:600px){.book-stage{aspect-ratio:1.5}.case-book.is-wide .book-stage{aspect-ratio:1.9}.book-controls{grid-template-columns:auto 1fr;column-gap:0}.book-rows{grid-column:1}.book-row{gap:0;justify-content:flex-start}.book-row>.book-step:first-child{margin-left:-12px}.book-zoom{grid-column:2}.book-flaps{grid-row:2;margin-top:var(--s2)}}
 @media(prefers-reduced-motion:reduce){.book-canvas,.book-cover{transition:none}}

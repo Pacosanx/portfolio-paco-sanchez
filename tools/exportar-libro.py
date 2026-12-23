@@ -3,7 +3,7 @@
 python tools/exportar-libro.py <id> [<id>…] [--originales="D:/BACK UP/FACULTAD"]
 
 Los originales solo se leen; no están en el repo. El tipográfico se baja de Behance, en su versión más grande. Genera tapa.webp, dorso.webp, una
-doble página por archivo (p0, p1…), las solapas de cada desplegable (s6…) y el desplegable abierto, para ampliar (a6…). Requiere Pillow y numpy.
+doble página por archivo (p0, p1…), las solapas de cada desplegable (s6…) y el desplegable abierto, para ampliar (a6…), y las dobles con las ventanas abiertas (v6…). Requiere Pillow y numpy.
 """
 import io
 import json
@@ -75,7 +75,7 @@ def tipografico():
 
 def maradona():
     """Los escaneos completos (3491 × 4944) con el encuadre y los niveles de las páginas recortadas por Paco, que son más chicas (1160 × 826 la
-    doble). Donde él mostró las solapas levantadas y el escaneo las tiene bajas, esa zona sale de su versión."""
+    doble). Las dobles con ventanas de papel (flaps en content.json) se exportan dos veces: cerradas, del escaneo, y abiertas, de su versión."""
     carpeta = ORIGINALES / 'TYPO LONGI 2/TP04/PROYECTO TERMINADO - FOTOS/BEHANCE'
     W, H = 952, 1350
 
@@ -87,8 +87,14 @@ def maradona():
         w = im.width // 2
         return im if k in (0, 27) else im.crop((0, 0, w, im.height) if k % 2 else (im.width - w, 0, im.width, im.height))
 
-    def hoja(k):
+    def recorte(im, k):  # sin los bordes del papel que tomó el escáner
+        x0, x1 = {0: (31, W - 7), 2: (7, 925)}.get(k, (7, W - 7))
+        return im.crop((x0, 9, x1, H - 9)).resize((W, H), Image.LANCZOS)
+
+    def hoja(k, abierta=False):
         final = elegida(k).resize((W, H), Image.LANCZOS)
+        if abierta and k != 8:
+            return recorte(final, k)
         a = np.asarray(final, float)
         mejor = None
         for f in carpeta.glob(f'{k:02}*scan*.jpg'):
@@ -97,7 +103,7 @@ def maradona():
             im = im.convert('RGB').resize((W, H), Image.LANCZOS)
             b = np.asarray(im, float)
             error = np.abs(b - a).mean()
-            if not mejor or error < mejor[0]:
+            if not mejor or (error < mejor[0]) != (k == 8 and not abierta):  # de la 8 hay un escaneo de cada estado
                 mejor = error, b
         b = mejor[1]
         borroso = lambda x, r: np.asarray(Image.fromarray(np.clip(x, 0, 255).astype('uint8')).filter(ImageFilter.GaussianBlur(r)), float)
@@ -109,13 +115,19 @@ def maradona():
             else:
                 g, o = 1, np.median(ba[..., c][igual] - bb[..., c][igual])
             b[..., c] = b[..., c] * g + o
-        if k in (8, 13, 14, 16, 23):
-            distinto = (np.abs(ba - borroso(b, 5)).mean(2) > 20).astype('uint8') * 255
-            m = Image.fromarray(distinto).filter(ImageFilter.MaxFilter(31)).filter(ImageFilter.MaxFilter(15)).filter(ImageFilter.MinFilter(21)).filter(ImageFilter.GaussianBlur(4))
-            m = np.asarray(m, float)[..., None] / 255
-            b = b * (1 - m) + a * m
-        return Image.fromarray(np.clip(b, 0, 255).astype('uint8'))
-    return hoja(0), hoja(27), [pegar(hoja(k), hoja(k + 1)) for k in range(1, 27, 2)]
+        return recorte(Image.fromarray(np.clip(b, 0, 255).astype('uint8')), k)
+    paginas = [pegar(hoja(k), hoja(k + 1)) for k in range(1, 27, 2)]
+    proyecto = next(p for p in json.loads((RAIZ / 'content.json').read_text('utf8'))['projects'] if p['ruta'].endswith('maradona-alien'))
+    abiertas = {}
+    for i, ventanas in next(b for b in proyecto['blocks'] if b['type'] == 'book')['flaps'].items():
+        i = int(i)
+        abierta, abiertas[i] = pegar(hoja(2 * i + 1, True), hoja(2 * i + 2, True)), paginas[i].copy()
+        for v in ventanas:
+            x0, y0, x1, y1 = v['area']
+            y0, y1 = min(y0, v.get('to', y0)), max(y1, v.get('to', y1))
+            caja = tuple(round(n * m) for n, m in zip((x0, y0, x1, y1), (W * 2, H, W * 2, H)))
+            abiertas[i].paste(abierta.crop(caja), caja[:2])
+    return hoja(0), hoja(27), paginas, abiertas
 
 
 def vaiven():
@@ -156,7 +168,9 @@ def exportar(nombre):
         im = im.copy()
         im.thumbnail(medida, Image.LANCZOS)
         im.save(salida / f'{archivo}.webp', 'WEBP', quality=72, method=6)
-    tapa, dorso, paginas = LIBROS[nombre]()
+    tapa, dorso, paginas, *abiertas = LIBROS[nombre]()
+    for i, im in (abiertas[0] if abiertas else {}).items():
+        guardar(im, f'v{i}')
     guardar(tapa, 'tapa', (1080, 1400))
     guardar(dorso, 'dorso', (1080, 1400))
     for i, im in enumerate(paginas):

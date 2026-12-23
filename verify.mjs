@@ -76,7 +76,7 @@ for(const [i,p] of projects.entries()){
     if(block.type==='book'){
       const pages=[...Array(block.spreads).keys()].map(i=>'p'+i),folds=Object.keys(block.foldouts||{});
       assert(html.includes('<book-viewer')&&html.includes('/assets/libros/libro.js'),p.title);
-      for(const name of ['tapa','dorso',...pages,...folds.flatMap(i=>['s'+i,'a'+i])])assert(fs.existsSync(path.join('dist',block.source,name+'.webp')),`${p.title}: falta la página ${name}`);
+      for(const name of ['tapa','dorso',...pages,...folds.flatMap(i=>['s'+i,'a'+i]),...Object.keys(block.flaps||{}).map(i=>'v'+i)])assert(fs.existsSync(path.join('dist',block.source,name+'.webp')),`${p.title}: falta la página ${name}`);
     }
     if(block.type==='interactive')assert(html.includes('<inmson-drawing>')&&html.includes('inmson-drawing.js'),p.title);
     if(block.type==='statement'){assert(html.includes(block.text.replaceAll('&','&amp;')),p.title);if(block.label)assert(html.includes(block.label.replaceAll('&','&amp;')),p.title);}
