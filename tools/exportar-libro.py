@@ -214,9 +214,22 @@ def limbo():
     return r.crop((0, 0, w, h)).rotate(180), r.crop((0, h, w, h * 2)), [r.crop((w, 0, w * 2, h * 2)), d('AFICHE')]
 
 
+def mutar_v1():
+    papel = lambda im: sobre_papel(im, papel_mutar(), (249, 248, 244), (17, 16, 16), (1.6, .012), 0, .05)
+    psd = lambda n: papel(Image.open(ORIGINALES / f'DG2/TP04 SISTEMA FESTIVAL/{n}.psd').convert('RGB'))
+    r = psd('CLASE 16 14-10/desplegable/TAPA Y CONTRA')  # contratapa y tapa
+    w, h = r.width // 2, r.height
+    afiche = psd('CLASE 15 10-10/cambio total de sistema/desplegable/afiche/AFICHE desplegable')
+    return r.crop((w, 0, w * 2, h)), r.crop((0, 0, w, h)), [psd('CLASE 16 14-10/desplegable/INTERIOR'), afiche]
+
+
+def papel_mutar():
+    return fibra(bajar(fotos('editorial-tipografico-2023')[14]), (.12, .6, .42, .95), 1400, 5, .5)
+
+
 def mutar():
     import pypdfium2
-    grano = fibra(bajar(fotos('editorial-tipografico-2023')[14]), (.12, .6, .42, .95), 1400, 5, .5)
+    grano = papel_mutar()
     def ai(n):
         pag = pypdfium2.PdfDocument(ORIGINALES / f'DG2/TP04 SISTEMA FESTIVAL/CLASE 18 24-10 ENTREGA/DESPLEGABLE/{n}.ai')[0]
         return sobre_papel(pag.render(scale=2800 / pag.get_height()).to_pil().convert('RGB'), grano, (249, 248, 244), (17, 16, 16), (1.6, .012), 0, .05)
@@ -239,7 +252,7 @@ def registros():
     return negra(r(1, 2776, 60, 3565, 616)), negra(r(9, 274, 60, 1063, 616), (118, 128, 144)), [r(n, x, 57, x + 1591, 619) for n in range(2, 9) for x in (271, 1977)]
 
 
-LIBROS = {f.__name__: f for f in (espacial, tipografico, maradona, vaiven, dillom, brochure, registros, limbo, mutar)}
+LIBROS = {f.__name__: f for f in (espacial, tipografico, maradona, vaiven, dillom, brochure, registros, limbo, mutar, mutar_v1)}
 
 
 def exportar(nombre):
