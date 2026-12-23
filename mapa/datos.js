@@ -10,6 +10,14 @@ const CATEGORIAS = [
   { id: 'herramienta', nombre: 'Herramienta' }
 ];
 
+// De más a menos importante: define el tamaño en el mapa. Sigue el orden del portfolio.
+// Espora, Micromundos, Ilustración y Piraña no están en esa lista y se ubicaron a criterio.
+const IMPORTANCIA = [
+  'pericarion', 'metaphex', 'maradona', 'fachada', 'sonidos', 'pesadilla', 'esquematica', 'espora', 'micromundos',
+  'espacial', 'tipografico', 'registros', 'vaiven', 'maldad', 'mutar1', 'mutar2', 'motion', 'cinetica', 'historias',
+  'darkside', 'filtros', 'lenguajes', 'nexo', 'dillom', 'afiche', 'ilustracion', 'pirana'
+];
+
 const PROYECTOS = [
   { id: 'pericarion', nombre: 'Pericarion', anio: '2026', ruta: 'proyectos/pericarion/',
     texto: 'Un mundo sin humanos en el que biología y tecnología se organizan de manera autónoma.',

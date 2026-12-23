@@ -51,9 +51,11 @@ const largo = (x, y, z) => Math.hypot(x, y, z) || 1e-6;
 function fib(i, n, giro = 0) { const y = n === 1 ? 0 : 1 - 2 * (i + .5) / n, r = Math.sqrt(1 - y * y), a = i * 2.39996 + giro; return [Math.cos(a) * r, y, Math.sin(a) * r]; }
 let nodos = [], lazos = [], grupos = [], puntos = [], R = 600;
 
+// El tamaño sale del lugar en IMPORTANCIA: baja rápido al principio y se empareja al final.
+function medidas(id) { const i = IMPORTANCIA.indexOf(id), u = i < 0 ? 0 : 1 - i / (IMPORTANCIA.length - 1), t = Math.pow(u, 1.5); return { t, r: 46 + 92 * t, foto: 34 + 84 * t }; }
 function armar() {
   const antes = new Map(nodos.map(n => [n.id, n]));
-  const P = PROYECTOS.map((p, i) => { const n = PIEZAS[p.id] || 1; return { id: p.id, tipo: 'p', nombre: p.nombre, n, r: 38 + 11 * Math.sqrt(n), grupo: etiquetas[p.id][orden][0] || '' }; });
+  const P = PROYECTOS.map((p, i) => { const n = PIEZAS[p.id] || 1; return { id: p.id, tipo: 'p', nombre: p.nombre, n, ...medidas(p.id), grupo: etiquetas[p.id][orden][0] || '' }; });
   const T = Object.entries(idx).map(([id, t]) => ({ id, tipo: 't', nombre: t.nombre, cat: t.cat, n: t.proyectos.length, r: 8 }));
   const de = new Map([...P, ...T].map(n => [n.id, n])), cuenta = {};
   for (const p of P) (cuenta[p.grupo] ??= []).push(p);
@@ -69,7 +71,7 @@ function armar() {
   nodos = [...P, ...T]; simular();
   R = Math.max(...nodos.map(n => largo(n.x, n.y, n.z) + (n.tipo === 'p' ? n.r : 0)));
   puntos = [];
-  for (const p of P) for (let i = 0; i < p.n; i++) { const e = fib(i, p.n, p.n), h = Math.sin(i * 12.9898 + p.n) * 43758.5453, u = h - Math.floor(h), r = p.r * (.86 + .28 * u); puntos.push({ p, dx: e[0] * r, dy: e[1] * r, dz: e[2] * r, s: 1.3 + 1.5 * u * u, luz: .72 + .28 * u }); }
+  for (const p of P) for (let i = 0; i < p.n; i++) { const e = fib(i, p.n, p.n), h = Math.sin(i * 12.9898 + p.n) * 43758.5453, u = h - Math.floor(h), r = p.r * (.86 + .28 * u); puntos.push({ p, dx: e[0] * r, dy: e[1] * r, dz: e[2] * r, s: (1.2 + 1.5 * u * u) * (.9 + .4 * p.t), luz: .72 + .28 * u }); }
   for (const n of nodos) { const v = antes.get(n.id); n.a = [n.x, n.y, n.z, ...n.color]; n.de = v ? [v.x, v.y, v.z, ...v.c] : quieto || !antes.size ? n.a : [0, 0, 0, ...n.color]; n.c = [...n.color]; n.v = v ? v.v : 1; }
   mudanza = antes.size && !quieto ? performance.now() : 0; if (mudanza) mudar(0);
   resaltar(); guia(); pedir();
@@ -111,8 +113,10 @@ function volar(a, dur = 1100) {
   if (a.yaw != null) a.yaw = cam.yaw + Math.atan2(Math.sin(a.yaw - cam.yaw), Math.cos(a.yaw - cam.yaw));
   inercia = [0, 0]; if (quieto) Object.assign(cam, a); else vuelo = { t0: performance.now(), dur, de: { ...cam }, a }; pedir();
 }
+// La vista general arranca del lado donde están los proyectos más importantes.
+function frente() { const c = [0, 1, 2].map(i => nodos.reduce((s, n) => s + n.a[i] * (n.t || 0) ** 2, 0)); return { yaw: Math.atan2(c[0], -c[2]) + .25, pitch: .22 }; }
 function encuadrar() {
-  if (!foco) return volar({ x: 0, y: 0, z: 0, d: entra(R) });
+  if (!foco) return volar({ x: 0, y: 0, z: 0, d: entra(R), ...frente() });
   const ns = nodos.filter(n => foco.has(n.id)), m = [0, 1, 2].map(i => ns.reduce((s, n) => s + n.a[i], 0) / ns.length), yo = ns.find(n => n.id === sel.id), c = yo && yo.tipo === 'p' ? m.map((v, i) => (v + yo.a[i] * 2) / 3) : m;
   const r = Math.max(180, ...ns.map(n => largo(n.a[0] - c[0], n.a[1] - c[1], n.a[2] - c[2]) + (n.tipo === 'p' ? n.r : 0))), l = largo(...c);
   volar({ x: c[0], y: c[1], z: c[2], d: Math.min(entra(R), entra(r)), ...(l > 80 ? { yaw: Math.atan2(c[0], -c[2]), pitch: Math.max(-.7, Math.min(.7, Math.asin(-c[1] / l) * .6)) } : {}) });
@@ -165,8 +169,8 @@ function dibujar(luz) {
     } else if (o.tipo === 't') {
       const r = Math.max(1, (o.jefe ? 4.5 + o.n * .3 : 1.7 + o.n * .16) * q.k); cx.fillStyle = color(o.jefe ? o.c : o.c.map(x => x * .8), f * o.v); cx.beginPath(); cx.arc(q.x, q.y, r, 0, 7); cx.fill(); o.rp = r;
     } else {
-      const i = fotos[o.id]; if (!i.naturalWidth) continue; const s = (22 + o.r * .5) * q.k, a = Math.sqrt(i.naturalWidth / i.naturalHeight), w = s * a, h = s / a; o.caja = [q.x - w / 2, q.y - h / 2, w, h];
-      cx.fillStyle = '#0a0a0a'; cx.globalAlpha = Math.min(1, o.v * 1.5); cx.fillRect(...o.caja); cx.globalAlpha = o.v * Math.min(1, .16 + f); cx.drawImage(i, ...o.caja); cx.globalAlpha = 1;
+      const i = fotos[o.id]; if (!i.naturalWidth) continue; const s = o.foto * q.k, a = Math.sqrt(i.naturalWidth / i.naturalHeight), w = s * a, h = s / a; o.caja = [q.x - w / 2, q.y - h / 2, w, h];
+      cx.fillStyle = '#0a0a0a'; cx.globalAlpha = Math.min(1, o.v * 1.5); cx.fillRect(...o.caja); cx.globalAlpha = o.v * Math.min(1, .16 + .4 * o.t + f); cx.drawImage(i, ...o.caja); cx.globalAlpha = 1;
       if (sel?.id === o.id || sobre === o.id) { cx.strokeStyle = color(o.c, 1); cx.lineWidth = 1.5; cx.strokeRect(o.caja[0] - 3, o.caja[1] - 3, w + 6, h + 6); }
     }
   }
@@ -348,6 +352,6 @@ document.fonts?.ready.then(() => { for (const e of letreros.values()) e.w = e.of
 
 const h = window.claude?.hot;
 h?.snapshot?.(() => ({ orden, sel }));
-const iniciar = d => { if (d && cat[d.orden]) orden = d.orden; indexar(); armar(); cam.d = entra(R); if (d?.sel) elegir(d.sel); };
+const iniciar = d => { if (d && cat[d.orden]) orden = d.orden; indexar(); armar(); Object.assign(cam, frente(), { d: entra(R) }); if (d?.sel) elegir(d.sel); };
 h?.ready ? h.ready(iniciar) : iniciar(h?.data);
 }
