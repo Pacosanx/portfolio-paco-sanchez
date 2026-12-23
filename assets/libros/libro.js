@@ -148,7 +148,7 @@
     aPlano() { this.r = null; this.medida?.disconnect(); this.escenario.querySelector('canvas')?.remove(); this.classList.remove('is-ready'); this.classList.add('is-flat'); this.pos = this.meta; this.contar(); }
     medir() {
       const { clientWidth: w, clientHeight: h } = this.escenario; if (!w || !h || !this.r) return;
-      this.r.setPixelRatio(Math.min(2, devicePixelRatio)); const alto = Math.round(h * 1.3); this.r.setSize(w, alto, false); this.razon = w / h; // el lienzo sobra 15 % arriba y abajo: ahí sube la hoja al pasar
+      this.r.setPixelRatio(Math.min(2, devicePixelRatio)); const alto = Math.round(h * 1.5); this.r.setSize(w, alto, false); this.razon = w / h; // el lienzo sobra 25 % arriba y abajo: ahí sube la hoja al pasar
       this.dibujar();
     }
     dibujar() {
@@ -156,7 +156,7 @@
       const { a, final, ancho } = m.mover(suave), F = 7; // F: distancia focal; larga, para que la página se lea casi plana
       m.g.rotation.set(-.2 * a, (final ? -.3 : .3) * (1 - a), 0);
       const z = F * Math.max((ancho + .08) / (2 * .95) / this.razon, 1.08 / (2 * .95)) + .12, cerca = z * .4, lejos = z * 1.8, P = this.camara.projectionMatrix;
-      m.g.position.set(0, 0, -z); P.set(F / this.razon, 0, 0, 0, 0, F / 1.3, 0, 0, 0, 0, -(lejos + cerca) / (lejos - cerca), -2 * lejos * cerca / (lejos - cerca), 0, 0, -1, 0); this.camara.projectionMatrixInverse.copy(P).invert();
+      m.g.position.set(0, 0, -z); P.set(F / this.razon, 0, 0, 0, 0, F / 1.5, 0, 0, 0, 0, -(lejos + cerca) / (lejos - cerca), -2 * lejos * cerca / (lejos - cerca), 0, 0, -1, 0); this.camara.projectionMatrixInverse.copy(P).invert();
       this.r.render(this.escena, this.camara);
     }
 
