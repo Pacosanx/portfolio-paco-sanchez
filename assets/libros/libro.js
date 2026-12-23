@@ -216,8 +216,8 @@
     }
     dibujar() {
       if (!this.r) return; const m = this.modelo, suave = this.pos.map(p => { const i = Math.floor(p), u = p - i; return i + (m.doble(i) ? (u < .5 ? vuelta(2 * u) / 2 : .5 + vuelta(2 * u - 1) / 2) : vuelta(u)); });
-      const { a, final, ancho } = m.mover(suave), F = 7; // F: distancia focal; larga, para que la página se lea casi plana
-      m.g.rotation.set(-.2 * a, (final ? -.3 : .3) * (1 - a), 0);
+      const { a, ancho } = m.mover(suave), F = 7; // F: distancia focal; larga, para que la página se lea casi plana
+      m.g.rotation.set(-.2 * a, 0, 0); // cerrado, de frente; abierto, apenas inclinado
       const z = F * Math.max((ancho + .08) / (2 * .95) / this.razon, 1.08 / (2 * .95)) + .12, cerca = z * .4, lejos = z * 1.8, P = this.camara.projectionMatrix;
       m.g.position.set(0, 0, -z); P.set(F / this.razon, 0, 0, 0, 0, F / 1.5, 0, 0, 0, 0, -(lejos + cerca) / (lejos - cerca), -2 * lejos * cerca / (lejos - cerca), 0, 0, -1, 0); this.camara.projectionMatrixInverse.copy(P).invert();
       this.r.render(this.escena, this.camara);
