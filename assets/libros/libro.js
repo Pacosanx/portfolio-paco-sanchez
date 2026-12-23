@@ -124,7 +124,8 @@
       if (abre) { const e = vuelta(abre.u), ambas = SOLAPAS[abre.k] === 'ambas'; ancho += w * (ambas ? 2 : 1) * e; if (!ambas) abierto.position.x = -w / 2 * e; }
       return { a, final, ancho };
     }
-    return { g, mover, doble, insertos };
+    const voltear = u => { dorso.map = foto('dorso'); cerrado.rotation.y = Math.PI * u; }; // el libro cerrado, dado vuelta: 0 es la tapa y 1, la contratapa
+    return { g, mover, doble, insertos, voltear };
   }
 
   class BookViewer extends HTMLElement {
@@ -153,9 +154,9 @@
       this.escenario.addEventListener('pointerdown', e => { if (e.button) return; x0 = e.clientX; y0 = e.clientY; deslizo = false; });
       this.escenario.addEventListener('pointerup', e => { if (x0 === null) return; const dx = e.clientX - x0; if (Math.abs(dx) > 30 && Math.abs(dx) > Math.abs(e.clientY - y0)) { deslizo = true; this.pasar(dx < 0 ? 1 : -1, mitad(y0)); } x0 = null; });
       this.escenario.addEventListener('pointercancel', () => { x0 = null; });
-      this.escenario.addEventListener('click', e => { // la derecha avanza y la izquierda vuelve; cerrado, cualquier lado lo abre
+      this.escenario.addEventListener('click', e => { // la derecha avanza y la izquierda vuelve; la tapa se abre desde cualquier lado
         if (deslizo) { deslizo = false; return; } const v = this.insertoEn(e.clientX, e.clientY); if (v >= 0) { const A = this.abiertos[this.meta[0]]; A[v] = +!A[v]; this.usado = true; this.contar(); this.pedir(); return; }
-        const r = this.escenario.getBoundingClientRect(), d = e.clientX < r.left + r.width / 2 ? -1 : 1; if (!this.pasar(d, mitad(e.clientY)) && this.cerrado) this.pasar(-d);
+        const r = this.escenario.getBoundingClientRect(), d = e.clientX < r.left + r.width / 2 ? -1 : 1; this.pasar(this.meta[0] < 0 ? 1 : d, mitad(e.clientY));
       });
       /* Con el mouse, el inserto que está debajo se levanta apenas: avisa que se puede pasar. */
       const asomar = v => { if (v !== this.asoma) { this.asoma = v; this.pedir(); } }; this.asoma = -1;
@@ -173,7 +174,6 @@
     /* Posición de una mitad → doble página. En un libro entero son lo mismo. */
     indice(v, k) { const V = this.libro.cuts?.halves[k]; return !V || v < 1 ? v : v <= V.length ? V[v - 1] : this.libro.spreads - 2 + v - V.length; }
     get fin() { return this.fines ? this.fines[0] + 2 : this.libro.spreads; }
-    get cerrado() { return this.meta[0] < 0 || this.meta[0] >= this.fin; }
     /* Las imágenes que usa cada doble página se cargan antes de llegar, y las de al lado, apenas se puede; las que quedan lejos se sueltan de la
        placa de video. */
     necesita(i) { const ns = [this.nombre(i)]; if (i in this.libro.foldouts) ns.push(`s${i}`, this.nombre(i - 1)); if (i in this.libro.flaps) ns.push(`v${i}`); return ns; }
@@ -210,7 +210,7 @@
         this.escenario.append(c); this.medida = new ResizeObserver(() => this.medir()); this.medida.observe(this.escenario); this.medir(); this.classList.add('is-ready'); this.pedir();
       } catch { if (!this.fuera) this.aPlano(); }
     }
-    aPlano() { this.r = null; this.medida?.disconnect(); this.escenario.querySelector('canvas')?.remove(); this.classList.remove('is-ready'); this.classList.add('is-flat'); this.pos = [...this.meta]; this.contar(); }
+    aPlano() { this.r = null; this.voltea = null; this.medida?.disconnect(); this.escenario.querySelector('canvas')?.remove(); this.classList.remove('is-ready'); this.classList.add('is-flat'); this.pos = [...this.meta]; this.contar(); }
     medir() {
       const { clientWidth: w, clientHeight: h } = this.escenario; if (!w || !h || !this.r) return;
       this.r.setPixelRatio(Math.min(2, devicePixelRatio)); const alto = Math.round(h * 1.5); this.r.setSize(w, alto, false); this.razon = w / h; // el lienzo sobra 25 % arriba y abajo: ahí sube la hoja al pasar
@@ -218,7 +218,7 @@
     }
     dibujar() {
       if (!this.r) return; const m = this.modelo, suave = this.pos.map(p => { const i = Math.floor(p), u = p - i; return i + (m.doble(i) ? (u < .5 ? vuelta(2 * u) / 2 : .5 + vuelta(2 * u - 1) / 2) : vuelta(u)); });
-      const { a, ancho } = m.mover(suave), F = 7; // F: distancia focal; larga, para que la página se lea casi plana
+      const { a, ancho } = m.mover(suave), F = 7, v = this.voltea; if (v?.u) m.voltear(v.desde[0] < 0 ? vuelta(v.u) : 1 - vuelta(v.u)); // F: distancia focal; larga, para que la página se lea casi plana
       m.g.rotation.set(-.2 * a, 0, 0); // cerrado, de frente; abierto, apenas inclinado
       const z = F * Math.max((ancho + .08) / (2 * .95) / this.razon, 1.08 / (2 * .95)) + .12, cerca = z * .4, lejos = z * 1.8, P = this.camara.projectionMatrix;
       m.g.position.set(0, 0, -z); P.set(F / this.razon, 0, 0, 0, 0, F / 1.5, 0, 0, 0, 0, -(lejos + cerca) / (lejos - cerca), -2 * lejos * cerca / (lejos - cerca), 0, 0, -1, 0); this.camara.projectionMatrixInverse.copy(P).invert();
@@ -238,7 +238,7 @@
     }
     /* Acerca cada inserto a su lugar; para pasar la hoja, primero se cierran. Devuelve si alguno todavía se mueve. */
     mecer(dt) {
-      const i = this.pos[0], G = this.giros[i]; if (!G) return false; const quieta = this.pos[0] === this.meta[0]; let sigue = false;
+      const i = this.pos[0], G = this.giros[i]; if (!G) return false; const quieta = this.pos[0] === this.rumbo[0]; let sigue = false;
       if (!this.fotos[`v${i}`]?.ok) { if (!quieta) return false; const pide = G.some((u, k) => this.abiertos[i][k] || this.asoma === k); if (pide) this.cargar(`v${i}`).then(() => this.pedir(), () => {}); return false; }
       G.forEach((u, k) => {
         const va = quieta ? this.abiertos[i][k] || (this.asoma === k && !this.quieto.matches ? .2 : 0) : 0; if (u === va) return;
@@ -255,15 +255,23 @@
       if (sueltas && !m.every((x, i) => x === (d < 0 ? 1 : F[i]))) return null;
       return m[0] + d < -1 || m[0] + d > F[0] + 2 ? null : m.map(x => x + d);
     }
+    /* Cerrado, se puede seguir de largo: de la contratapa a la tapa y al revés, dando vuelta el libro. */
+    punta(d) { return this.meta[0] === (d < 0 ? -1 : this.fin); }
+    dorsoTapa(d) {
+      const desde = this.meta, hasta = d > 0 ? [-1, -1] : this.fines ? this.fines.map(x => x + 2) : [this.fin, this.fin], v = this.voltea;
+      if (!v) this.voltea = { desde, hasta, u: 0 }; else if (v.u) { this.voltea = { desde: v.hasta, hasta: v.desde, u: 1 - v.u }; this.pos = [...v.hasta]; } else this.voltea = null; // se arrepintió a mitad de camino
+      if (this.quieto.matches || !this.r) this.voltea = null; return hasta;
+    }
+    get rumbo() { return this.voltea ? this.voltea.desde : this.meta; }
     pasar(d, k = 0) {
-      const m = this.destino(d, k); if (!m) return false;
+      const m = this.destino(d, k) || (this.punta(d) ? this.dorsoTapa(d) : null); if (!m) return false;
       this.abiertos[this.meta[0]]?.fill(0); this.meta = m; this.usado = true; this.contar(); this.pedir(); return true;
     }
     contar() {
       const { spreads, foldouts, title } = this.libro, n = this.fin;
       this.filas.forEach((f, k) => {
         const m = this.meta[k], texto = this.meta[0] < 0 ? t('Tapa') : this.meta[0] >= n ? t('Contratapa') : t('{n} de {total}', { n: m + 1, total: this.fines ? this.fines[k] + 2 : spreads });
-        if (f.texto.textContent !== texto) f.texto.textContent = texto; f.antes.disabled = !this.destino(-1, k); f.sigue.disabled = !this.destino(1, k);
+        if (f.texto.textContent !== texto) f.texto.textContent = texto; f.antes.disabled = !this.destino(-1, k) && !this.punta(-1); f.sigue.disabled = !this.destino(1, k) && !this.punta(1);
       });
       const insertos = this.abiertos[this.meta[0]]; this.todas.style.visibility = insertos ? '' : 'hidden'; if (insertos) this.todas.textContent = insertos.some(x => !x) ? t('Abrir insertos') : t('Cerrar insertos');
       const [a, b] = this.vistas(); this.amplia.href = this.ruta(a in foldouts ? `a${a}` : this.nombre(a));
@@ -293,7 +301,7 @@
       return d > 0 ? (x >= llega - 1e-6 ? llega : x) : x <= llega + 1e-6 ? llega : x;
     }
     avanzar(dt) {
-      const p = this.pos, m = this.meta, F = this.fines; if (!F) { const v = this.andar(p[0], m[0], dt); return [v, v]; }
+      const p = this.pos, m = this.rumbo, F = this.fines; if (!F) { const v = this.andar(p[0], m[0], dt); return [v, v]; }
       const juntas = v => [v, v > F[0] ? v - F[0] + F[1] : v];
       if (p[0] < 1) return juntas(this.andar(p[0], Math.min(1, m[0]), dt));
       if (p[0] > F[0]) return juntas(this.andar(p[0], Math.max(F[0], m[0]), dt));
@@ -301,8 +309,12 @@
       return p.some((x, k) => x !== van[k]) ? p.map((x, k) => this.andar(x, van[k], dt)) : juntas(this.andar(p[0], m[0], dt));
     }
     paso(ahora) {
-      this.cuadro = 0; if (!this.r) return; const listo = () => this.pos.every((p, k) => p === this.meta[k]), dt = this.previo ? Math.min(50, ahora - this.previo) : 16, otro = () => { this.previo = ahora; this.cuadro = requestAnimationFrame(a => this.paso(a)); };
+      this.cuadro = 0; if (!this.r) return; const listo = () => !this.voltea && this.pos.every((p, k) => p === this.meta[k]), dt = this.previo ? Math.min(50, ahora - this.previo) : 16, otro = () => { this.previo = ahora; this.cuadro = requestAnimationFrame(a => this.paso(a)); };
       const sigue = this.mecer(dt); if (listo()) { this.alrededor(); this.dibujar(); if (sigue) otro(); return; } if (sigue) { this.dibujar(); otro(); return; }
+      const v = this.voltea; if (v && this.pos.every((p, k) => p === v.desde[k])) {
+        const n = v.hasta[0] < 0 ? 'tapa' : 'dorso'; if (!this.fotos[n]?.ok) { this.cuadro = -1; this.cargar(n).then(() => { this.cuadro = 0; this.previo = 0; if (!this.fuera) otro(); }, () => { if (!this.fuera) this.aPlano(); }); return; }
+        v.u = Math.min(1, v.u + dt / 900); if (v.u === 1) { this.pos = [...v.hasta]; this.voltea = null; this.alrededor(); } this.dibujar(); if (!listo()) otro(); return;
+      }
       const va = this.quieto.matches ? [...this.meta] : this.avanzar(dt); this.previo = ahora;
       const seguir = () => { this.cuadro = requestAnimationFrame(a => this.paso(a)); };
       const faltan = [...this.entre(this.quieto.matches ? va : this.pos, va)].filter(n => !this.fotos[n]?.ok); // no se levanta una hoja sin la página que sigue
