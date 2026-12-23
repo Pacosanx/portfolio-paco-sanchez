@@ -1,11 +1,15 @@
 # Genera imagenes.js (y texturas.js, las imágenes de los objetos 3D): una miniatura por cada imagen, video o interactivo de cada proyecto. Se ven en la ficha del mapa.
-# Baja lo que está en Behance y Adobe Portfolio a una carpeta temporal. Uso: python3 mapa/imagenes.py [carpeta]
+# Baja lo que está en Behance y Adobe Portfolio a una carpeta temporal. Uso: python3 mapa/imagenes.py [carpeta] [originales] [--libros]
+# originales es la carpeta de la facultad, de donde salen las páginas de Maradona, el espacial y Dillom (solo se lee); sin ella, esos libros quedan
+# como están. --libros rehace solo los editoriales. En Windows, con PYTHONUTF8=1.
 import base64, hashlib, io, json, math, re, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from PIL import Image, ImageOps, ImageChops, ImageFilter, ImageStat
 raiz = Path(__file__).resolve().parent.parent
-cache = Path(sys.argv[1] if len(sys.argv) > 1 else tempfile.mkdtemp()); cache.mkdir(exist_ok=True)
+args = [a for a in sys.argv[1:] if not a.startswith('--')]
+cache = Path(args[0] if args else tempfile.mkdtemp()); cache.mkdir(exist_ok=True)
+ORIGINALES = Path(args[1] if len(args) > 1 else 'D:/BACK UP/FACULTAD')
 rutas = dict(re.findall(r"id: '(\w+)', nombre: '[^']+', anio.*?ruta: '([^']+)'", (raiz / 'mapa/datos.js').read_text()))
 def de_bloques(p):
     r = []
@@ -18,7 +22,7 @@ por_ruta = {p['ruta'].strip('/'): de_bloques(p) for p in json.loads((raiz / 'con
 def archivos(d): # un video y su imagen con el mismo nombre cuentan una vez
     fs = {}
     for f in sorted((raiz / d).rglob('*'), key=lambda f: f.suffix != '.webp'):
-        if f.suffix in ('.webp', '.png', '.jpg', '.gif', '.mp4'): fs.setdefault(f.stem, '/' + str(f.relative_to(raiz)))
+        if f.suffix in ('.webp', '.png', '.jpg', '.gif', '.mp4'): fs.setdefault(f.stem, '/' + f.relative_to(raiz).as_posix())
     return list(fs.values())
 sueltos = {'ilustracion': 'assets/presentation/ilustracion-2021', 'espora': 'assets/development/espora', 'micromundos': 'assets/development/micromundos'}
 def abrir(u):
@@ -81,36 +85,38 @@ def textura(t, medida=(640, 640), calidad=78):
     elif corte and len(corte) == 4: im = im.crop([int(v * (w, h)[k % 2]) for k, v in enumerate(corte)])
     elif corte:
         q = [(corte[k] * w, corte[k + 1] * h) for k in range(0, 8, 2)]; lados = [math.dist(q[0], q[1]), math.dist(q[0], q[3])]; im = im.transform([int(v * 900 / max(lados)) for v in lados], Image.QUAD, [*q[0], *q[3], *q[2], *q[1]], Image.BICUBIC)
-    if mas == ['margen']: im = im.crop((int(im.width * .006), int(im.height * .012), int(im.width * .984), int(im.height * .955)))
-    elif mas: # quita el fondo verde lima
+    if mas: # quita el fondo verde lima
         c = im.convert('RGB').split(); mx = ImageChops.lighter(c[0], c[1]); fondo = ImageChops.multiply(mx.point(lambda v: 255 if v > 62 else 0), ImageChops.subtract(mx, c[2]).point(lambda v: 255 if v > 45 else 0)); im = im.convert('RGBA'); im.putalpha(ImageChops.invert(fondo).filter(ImageFilter.MedianFilter(7)))
     im.thumbnail(medida if im.height < im.width * 3 else (300, 1160), Image.LANCZOS); b = io.BytesIO(); im.save(b, 'WEBP', quality=calidad); return base64.b64encode(b.getvalue()).decode()
 
 # Editoriales completos, en el orden de lectura: tapa, contratapa y dobles páginas. Cada imagen es (pieza, versión en Behance, recorte): el recorte va en
-# px de esa versión, 'borde' quita el fondo liso y 8 números son las esquinas en fracciones, para enderezar una foto.
+# px de esa versión y 'borde' quita el fondo liso. Un texto es un archivo de ORIGINALES y una lista, páginas sueltas que van una al lado de la otra.
 # Los desplegables llevan un cuarto valor: 'ambas' (cuatro páginas, se abre a los dos lados) o 'derecha' (tres).
-E = (489, 122, 1424, 590)
-def fila(n, x, ancho=358): return (n, 'source', (x, 119, x + ancho, 297))
-def foto_dillom(n, *q): return (n, None, [v / (322, 207)[k % 2] for k, v in enumerate(q)])
+def maradona(n): return (f'TYPO LONGI 2/TP04/PROYECTO TERMINADO - FOTOS/BEHANCE/paginas editorial/editorial_{n}.png', None, 9) # 9 px de borde del escaneo
+def escaneo(*ps): return ([f'MORFO LONGI 2/TP03/BEHANCE TP03 MORFO/escaneos jpg/{p}.jpg' for p in ps], None, None)
+def dillom(n): return (f'DG1/TP5/ENTREGA DIGITAL/jpgs/JPEG/{n}.jpg', None, None)
 LIBROS = {
-    'maradona': ((16, 'source', (522, 104, 958, 720)), (32, 'source', (673, 133, 1246, 944)), [(17, 'source', (416, 80, 944, 463)), (17, 'source', (968, 80, 1497, 463)), (18, 'source', (309, 105, 1170, 723)), (19, 'source', (416, 82, 946, 459)), (19, 'source', (966, 82, 1503, 459)), (20, 'source', (692, 82, 1227, 460)), (15, 'source', (388, 134, 1533, 949)),
-        (23, 'source', (695, 85, 1224, 459)), (25, 'source', (698, 85, 1223, 458)), (27, 'source', (393, 139, 1520, 940)), (28, 'source', (305, 105, 1171, 722)), (30, 'source', (321, 63, 734, 355)), (30, 'source', (746, 63, 1158, 355))]),
-    'espacial': ((1, 'source', (726, 122, 1194, 589)), (12, 'source', (726, 120, 1194, 588)), [fila(2, 176), fila(2, 580), fila(2, 981), fila(2, 1385), (3, 'source', E), (4, 'source', E), (6, 'source', None, 'ambas'), (0, 'source', E), (9, 'source', E), (10, 'source', (259, 121, 1662, 589), 'derecha'), fila(11, 378), fila(11, 782), fila(11, 1184)]),
+    'maradona': (maradona('0014_tapa'), maradona('0000_contratapa'), [maradona(f'{13 - k:04}_{2 * k + 1:02}-{2 * k + 2:02}') for k in range(13)]),
+    'espacial': (escaneo('0tapa'), escaneo('xcontratapa'), [*(escaneo(f'{n:02}', f'{n + 1:02}') for n in (1, 3, 5, 7, 9, 11)), (*escaneo('10a', '10b*', '10c*', '10d'), 'ambas'), # * va girada
+        escaneo('13', '14'), escaneo('15', '16'), (*escaneo('15', '16a', '16b'), 'derecha'), *(escaneo(f'{n}', f'{n + 1}') for n in (17, 19, 21))]),
     'tipografico': ((0, 'source', (6395, 232, 8152, 2719)), (7, 'source', (660, 232, 2417, 2719)), [*((n, 'source', (x, 232, x + 3513, 2719)) for n, x in ((1, 660), (1, 4639), (2, 660), (2, 4639), (3, 660))), (4, 'source', (893, 232, 7919, 2719), 'ambas'), *((n, 'source', (x, 232, x + 3513, 2719)) for n, x in ((5, 660), (5, 4639), (6, 660), (6, 4639)))]),
     'registros': ((1, 'max_3840', (2776, 60, 3565, 616)), (9, 'max_3840', (274, 60, 1063, 616)), [(n, 'max_3840', (x, 57, x + 1591, 619)) for n in range(2, 9) for x in (271, 1977)]),
-    'vaiven': ((1, None, 'borde'), (8, None, 'borde'), [(n, None, 'borde') for n in range(2, 8)]),
-    'dillom': (foto_dillom(0, 103, 81, 173, 56, 222, 126, 147, 157), foto_dillom(6, 105, 81, 175, 56, 220, 128, 146, 158), [foto_dillom(1, 68, 94, 220, 34, 254, 109, 110, 172), foto_dillom(2, 66, 95, 209, 42, 255, 111, 113, 173), foto_dillom(3, 68, 97, 221, 39, 258, 110, 110, 173), foto_dillom(4, 66, 97, 221, 41, 255, 113, 109, 173), foto_dillom(5, 67, 96, 206, 43, 255, 113, 109, 174)]),
+    'vaiven': ((1, None, 'borde'), (8, None, 'borde'), [(n, None, 'borde') for n in (2, 3, 4, 6, 5, 7)]), # en Behance, el inserto está mostrado al revés que en el PDF de la entrega
+    'dillom': (dillom('TAPA'), dillom('CONTRA'), [dillom(f'DOBLE {n}') for n in range(1, 6)]),
     'afiche': ((1, None, None), (2, None, None), [(3, None, None)]),
 }
-MEDIDA = (820, 820)
+MEDIDA = (1080, 1080)
 def imagen(i, n, version, corte):
-    if not version: return Image.open(io.BytesIO(base64.b64decode(textura((i, n, corte, *(['margen'] if i == 'dillom' else [])), (1200, 1200), 92)))).convert('RGB')
-    u = re.sub(r'/project_modules/[^/]+/', f'/project_modules/{version}/', piezas(i)[n]); im = abrir(u)
-    if (i, n) == ('espacial', 6): # GIF que recorre las cuatro páginas: dos salen del primer cuadro y dos del que está a mitad de camino
-        im = Image.open(cache / hashlib.md5(u.encode()).hexdigest()); w = Image.new('RGB', (2240, 560))
-        for k in (0, 1): im.seek(k * im.n_frames // 2); w.paste(im.convert('RGB').crop((0, 0, 1120, 560)), (k * 1120, 0))
-        return w
-    return im.convert('RGB').crop(corte)
+    if isinstance(n, str): im = Image.open(ORIGINALES / n).convert('RGB'); return im.crop((corte, corte, im.width - corte, im.height - corte)) if corte else im
+    if isinstance(n, list):
+        ps = [Image.open(ORIGINALES / p.replace('*', '')).convert('RGB').rotate(180 if '*' in p else 0) for p in n]; w, h = ps[0].size; im = Image.new('RGB', (w * len(ps), h))
+        for k, p in enumerate(ps): im.paste(p, (w * k, 0))
+        # el escaneo es más lavado que lo impreso: mismos negros y blancos que en la presentación
+        return im.point([max(0, min(255, round((v - 40) * g))) for g in (1.43, 1.455, 1.49) for v in range(256)])
+    if not version: return Image.open(io.BytesIO(base64.b64decode(textura((i, n, corte), (1200, 1200), 92)))).convert('RGB')
+    return abrir(re.sub(r'/project_modules/[^/]+/', f'/project_modules/{version}/', piezas(i)[n])).convert('RGB').crop(corte)
+def completo(i): # ¿están los originales que usa este libro?
+    t, c, vistas = LIBROS[i]; return all((ORIGINALES / p.replace('*', '')).exists() for v in (t, c, *vistas) for p in (v[0] if isinstance(v[0], list) else [v[0]]) if isinstance(p, str))
 def webp(im, medida=MEDIDA):
     im = im.copy(); im.thumbnail(medida, Image.LANCZOS); b = io.BytesIO(); im.save(b, 'WEBP', quality=68); return base64.b64encode(b.getvalue()).decode()
 def tapa(i, t):
@@ -131,6 +137,12 @@ def libro(i):
     return r
 
 if __name__ == '__main__':
+    actual = raiz / 'mapa/paginas.js'; antes = json.loads(actual.read_text().split('const LIBROS = ')[1].rstrip(';\n')) if actual.exists() else {}
+    for i in LIBROS:
+        if completo(i): antes[i] = libro(i); print('libro', i)
+        else: print('sin originales, queda como estaba:', i)
+    actual.write_text('// Generado por imagenes.py\nconst LIBROS = ' + json.dumps({i: antes[i] for i in LIBROS if i in antes}, indent=0) + ';\n')
+    if '--libros' in sys.argv: sys.exit()
     salida = {}
     for i in rutas:
         with ThreadPoolExecutor(8) as ex: ims = [im for im in ex.map(abrir, piezas(i)) if im and not vacia(im)]
@@ -138,4 +150,3 @@ if __name__ == '__main__':
         salida[i] = [mini(im) for im in ims]; print(i, len(piezas(i)), len(ims))
     (raiz / 'mapa/imagenes.js').write_text('// Generado por piezas.py\nconst IMAGENES = ' + json.dumps(salida, indent=0) + ';\n')
     (raiz / 'mapa/texturas.js').write_text('// Generado por piezas.py\nconst TEXTURAS = ' + json.dumps({k: textura(t) for k, t in TEXTURAS.items()}, indent=0) + ';\n')
-    (raiz / 'mapa/paginas.js').write_text('// Generado por imagenes.py\nconst LIBROS = ' + json.dumps({i: libro(i) for i in LIBROS}, indent=0) + ';\n')

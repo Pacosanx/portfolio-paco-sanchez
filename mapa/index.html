@@ -10,7 +10,10 @@
   <canvas id="grafo" aria-hidden="true"></canvas>
   <div id="nombres" aria-hidden="true"></div>
   <p id="globo" aria-hidden="true"></p>
-  <div id="hojas" role="group" aria-label="Pasar páginas" hidden><button type="button" data-paso="-1" aria-label="Página anterior">←</button><span aria-live="polite"></span><button type="button" data-paso="1" aria-label="Página siguiente">→</button></div>
+  <div id="hojas" role="group" aria-label="Pasar páginas" hidden>
+    <div role="group" aria-label="Arriba"><b>Arriba</b><button type="button" data-paso="-1" aria-label="Página anterior, arriba">←</button><span aria-live="polite"></span><button type="button" data-paso="1" aria-label="Página siguiente, arriba">→</button></div>
+    <div role="group" aria-label="Abajo"><b>Abajo</b><button type="button" data-paso="-1" aria-label="Página anterior, abajo">←</button><span aria-live="polite"></span><button type="button" data-paso="1" aria-label="Página siguiente, abajo">→</button></div>
+  </div>
 </section>
 <nav id="guia" aria-label="Grupos">
   <h1>Mapa de proyectos</h1>
@@ -21,7 +24,7 @@
   <ul id="grupos"></ul>
   <h2>Hilos</h2>
   <ul id="hilos"></ul>
-  <p class="clave">Cada objeto es una pieza y las líneas blancas unen las de un mismo proyecto. Cada punto es una etiqueta: el color marca la categoría y el tamaño, cuántas piezas la comparten. Los editoriales se hojean al acercarse.</p>
+  <p class="clave">Cada objeto es una pieza y las líneas blancas unen las de un mismo proyecto. Cada punto es una etiqueta: el color marca la categoría y el tamaño, cuántas piezas la comparten. Los editoriales se hojean enteros al acercarse.</p>
 </nav>
 <aside id="panel" aria-live="polite" hidden></aside>
 <div id="zoom"><button type="button" id="giro"></button><button type="button" data-z=".75" aria-label="Acercar">+</button><button type="button" data-z="1.33" aria-label="Alejar">−</button><button type="button" data-z="0">Ver todo</button></div>

@@ -128,7 +128,7 @@ function encuadrar() {
   if (!foco) return volar({ x: 0, y: 0, z: 0, d: entra(R), ...frente() });
   const ns = nodos.filter(n => foco.has(n.id)), m = [0, 1, 2].map(i => ns.reduce((s, n) => s + n.a[i], 0) / ns.length), yo = sel.tipo === 'p' && ns.find(n => n.id === sel.id), c = yo ? yo.a.slice(0, 3) : m;
   // un proyecto se mira de cerca, con los nombres de sus puntos; un grupo o un hilo, entero
-  const r = yo ? yo.r * 1.45 : Math.max(110, ...ns.map(n => largo(n.a[0] - c[0], n.a[1] - c[1], n.a[2] - c[2]) + (n.tipo === 'p' ? n.r : 0))), l = largo(...c);
+  const r = yo ? yo.r * (chico() && libro(yo.id) ? 1 : 1.45) : Math.max(110, ...ns.map(n => largo(n.a[0] - c[0], n.a[1] - c[1], n.a[2] - c[2]) + (n.tipo === 'p' ? n.r : 0))), l = largo(...c);
   volar({ x: c[0], y: c[1], z: c[2], d: Math.min(entra(R), entra(r)), ...(l > 80 ? { yaw: Math.atan2(c[0], -c[2]), pitch: Math.max(-.7, Math.min(.7, Math.asin(-c[1] / l) * .6)) } : {}) });
 }
 function mudar(t) { const s = suave(t); for (const n of nodos) { const v = n.de.map((d, i) => d + (n.a[i] - d) * s); [n.x, n.y, n.z] = v; n.c = v.slice(3); } }
@@ -149,34 +149,69 @@ function cuadro(t) {
   dibujar(luz); ubicarHojas(); if (sigue && !document.hidden) pedir();
 }
 
-/* editoriales: al elegir uno, o al acercarse, se puede pasar de página */
-const hojas = {}; let lector = null; // por libro: pos es la página a la vista (con la hoja en el aire como fracción), meta la que busca y frente cuánto mira al lector
-const libro = id => objetos?.libro(id), total = id => libro(id).total, estado = id => hojas[id] ??= { pos: libro(id).conTapa ? -1 : libro(id).inicio, meta: libro(id).conTapa ? -1 : libro(id).inicio, frente: 0 };
+/* editoriales: al elegir uno, o al acercarse, se hojea entero, de la tapa a la contratapa */
+// Por libro: pos son las páginas a la vista (con la hoja en el aire como fracción), meta las que busca y frente cuánto mira al lector. Van de a
+// dos, arriba y abajo: en un libro común son iguales y en uno cortado en mitades cada una va por su lado, salvo en las hojas enteras.
+const hojas = {}; let lector = null;
+const libro = id => objetos?.libro(id), estado = id => hojas[id] ??= { pos: [...libro(id).reposo], meta: [...libro(id).reposo], frente: 0 };
 function elegirLector() {
   if (sel) return sel.tipo === 'p' && libro(sel.id) ? sel.id : null;
   let id = null, mejor = Math.min(ancho(), alto()) * .45; // sin elegir nada, el libro cercano al centro
   for (const n of nodos) if (n.tipo === 'p' && n.q?.k && n.foto * n.q.k > 150 && libro(n.id)) { const d = Math.hypot(n.q.x - ox, n.q.y - oy); if (d < mejor) { mejor = d; id = n.id; } }
   return id;
 }
+// A qué páginas lleva pasar una hoja (d: 1 o -1) de la mitad k; null si no se puede
+function destino(id, d, k = 0) {
+  const L = libro(id), m = estado(id).meta, F = L.fines;
+  if (!F) { const v = m[0] + d; return v < -1 || v > L.total ? null : [v, v]; }
+  const v = m[k] + d, sueltas = m[0] >= 1 && m[0] <= F[0];
+  if (sueltas && v >= 1 && v <= F[k]) return k ? [m[0], v] : [v, m[1]];
+  if (sueltas && !m.every((x, i) => x === (d < 0 ? 1 : F[i]))) return null; // una hoja entera espera a la otra mitad
+  return m[0] + d < -1 || m[0] + d > F[0] + 2 ? null : m.map(x => x + d);
+}
+// Una hoja lleva casi un segundo, y el doble si antes hay que plegar un desplegable; con muchas por delante, se apura
+function andar(L, v, hasta, dt) {
+  const falta = hasta - v; if (!falta) return v;
+  const paso = quieto ? 1e3 : dt / 850 * Math.max(1, Math.abs(falta) * .9) * (L.doble(falta > 0 ? Math.floor(v) : Math.ceil(v) - 1) ? .5 : 1);
+  return Math.abs(falta) <= paso + 1e-6 ? hasta : v + Math.sign(falta) * paso;
+}
+function avanzar(L, { pos, meta }, dt) {
+  const F = L.fines; if (!F) return pos.fill(andar(L, pos[0], meta[0], dt));
+  const juntas = v => { pos[0] = v; pos[1] = v > F[0] ? v - F[0] + F[1] : v; };
+  if (pos[0] < 1) juntas(andar(L, pos[0], Math.min(1, meta[0]), dt));
+  else if (pos[0] > F[0]) juntas(andar(L, pos[0], Math.max(F[0], meta[0]), dt));
+  else {
+    const van = meta.map((m, k) => Math.max(1, Math.min(F[k], m)));
+    if (pos.some((p, k) => p !== van[k])) pos.forEach((p, k) => { pos[k] = andar(L, p, van[k], dt); }); else juntas(andar(L, pos[0], meta[0], dt));
+  }
+}
+const vuelta = u => u < .5 ? 2 * u * u : 1 - 2 * (1 - u) ** 2;
+function colocar(L, pos) { L.mover(...pos.map(p => { const i = Math.floor(p), u = p - i; return i + (L.doble(i) ? (u < .5 ? vuelta(2 * u) / 2 : .5 + vuelta(2 * u - 1) / 2) : vuelta(u)); })); }
 function hojear(dt) {
   const id = elegirLector(); let sigue = false;
   if (id !== lector) {
-    if (lector && libro(lector).conTapa) estado(lector).meta = -1;
-    lector = id; if (id) { const e = estado(id); objetos.leer(id).then(() => { e.listo = true; if (lector === id && e.meta < 0) e.meta = 0; pedir(); }); }
+    if (lector) estado(lector).meta = [...libro(lector).reposo];
+    lector = id; if (id) { const e = estado(id); objetos.leer(id).then(() => { e.listo = true; if (lector === id && e.meta[0] < 0) e.meta = [0, 0]; pedir(); }); } // el que descansa cerrado se abre
   }
   for (const k in hojas) {
-    const e = hojas[k], f = k === lector ? 1 : 0, falta = e.meta - e.pos;
+    const e = hojas[k], f = k === lector ? 1 : 0;
     if (Math.abs(f - e.frente) > .003) { e.frente += (f - e.frente) * (quieto ? 1 : 1 - Math.exp(-dt / 260)); sigue = true; } else e.frente = f;
-    if (falta) { const paso = quieto ? 1e3 : dt / 850 * Math.max(1, Math.abs(falta) * .9); e.pos = Math.abs(falta) <= paso ? e.meta : e.pos + Math.sign(falta) * paso; if (Math.abs(e.meta - e.pos) < 1e-6) e.pos = e.meta; sigue = true; const i = Math.floor(e.pos), u = e.pos - i; libro(k).mover(i + (u < .5 ? 2 * u * u : 1 - 2 * (1 - u) ** 2)); }
+    while (e.pos.some((p, i) => p !== e.meta[i])) { avanzar(libro(k), e, dt); colocar(libro(k), e.pos); sigue = true; if (!quieto) break; }
   }
   return sigue;
 }
-function pasar(d) { if (!lector) return; const e = estado(lector); if (!e.listo) return; e.meta = Math.max(libro(lector).conTapa ? -1 : 0, Math.min(total(lector) - 1, e.meta + d)); pedir(); }
+function pasar(d, k) { const m = lector && estado(lector).listo && destino(lector, d, k); if (m) { estado(lector).meta = m; pedir(); } return !!m; }
+// Al tocar el libro: la derecha avanza y la izquierda vuelve, en la mitad tocada. Cerrado, cualquier lado lo abre.
+function tocarLibro(q, x, y) { const L = libro(lector), k = L.partido && y > q.y ? 1 : 0, d = x < q.x ? -1 : 1; if (destino(lector, d, k)) pasar(d, k); else if (!L.abierto) pasar(-d, k); }
 function ubicarHojas() {
   const c = $('#hojas'), n = lector && nodos.find(n => n.id === lector); c.hidden = !(n && n.q.k); if (c.hidden) return;
-  const e = estado(lector), t = total(lector), txt = e.meta < 0 ? 'Tapa' : `${e.meta + 1} de ${t}`, b = c.children; if (b[1].textContent !== txt) b[1].textContent = txt;
-  b[0].disabled = e.meta <= (libro(lector).conTapa ? -1 : 0); b[2].disabled = e.meta >= t - 1;
-  const [izq, util] = libre(), w = c.offsetWidth; c.style.transform = `translate(${Math.max(izq + 8, Math.min(izq + util - w - 8, n.q.x - w / 2)).toFixed(1)}px,${Math.max(60, Math.min(alto() - 96, n.q.y + n.foto * n.q.k * .78)).toFixed(1)}px)`;
+  const L = libro(lector), { meta } = estado(lector); c.classList.toggle('partido', L.partido);
+  [...c.children].forEach((fila, k) => {
+    fila.hidden = k && !L.partido; if (fila.hidden) return;
+    const [, atras, txt, sigue] = fila.children, fin = L.partido ? L.fines[k] + 2 : L.total, v = meta[k] < 0 ? 'Tapa' : meta[k] >= fin ? 'Contratapa' : `${meta[k] + 1} de ${fin}`;
+    if (txt.textContent !== v) txt.textContent = v; atras.disabled = !destino(lector, -1, k); sigue.disabled = !destino(lector, 1, k);
+  });
+  const [izq, util] = libre(), w = c.offsetWidth, s = n.foto * n.q.k; c.style.transform = `translate(${Math.max(izq + 8, Math.min(izq + util - w - 8, n.q.x - w / 2)).toFixed(1)}px,${Math.max(60, Math.min(alto() - 64 - c.offsetHeight, n.q.y + s * .78)).toFixed(1)}px)`;
 }
 const tope = p => Math.max(-1.45, Math.min(1.45, p));
 
@@ -210,16 +245,17 @@ function dibujar(luz) {
   cosas.sort((a, b) => b.q.h - a.q.h); visibles = cosas;
   const laminas = objetos ? objetos.pintar(nodos.filter(n => n.tipo === 'p' && n.q.k && n.v > .02).map(n => ({ id: n.id, x: n.q.x, y: n.q.y, h: n.q.h, r: n.foto * .92, rs: n.foto * .92 * n.q.k * (n.id === lector ? 1.5 : 1.12), frente: hojas[n.id]?.frente, luz: Math.min(1.05, .2 + .45 * n.t + niebla(n.q.h)),
     giro: .5 * Math.sin(cam.yaw + n.foto * 7) - .5, inclina: cam.pitch * .45 })), { W, H, F, ox, oy, dpr: lentos > 40 ? 1 : dpr }) : {};
+  const hilo = o => { const v = o.p.v, al = (tag && tag !== o.t.id ? .3 : 1) * niebla(o.q.h) * v; if (al < .01) return; cx.strokeStyle = color(COLOR[o.t.cat], al * .34); cx.lineWidth = Math.max(.4, Math.min(1, o.q.k * .8)); cx.beginPath(); cx.moveTo(o.p.q.x, o.p.q.y); cx.lineTo(o.q.x, o.q.y); cx.stroke(); };
+  for (const o of cosas) if (o.p?.id === lector) hilo(o); // por detrás del libro que se está leyendo
   for (const o of cosas) {
     const q = o.q, f = niebla(q.h);
     if (o.p) { // una etiqueta, unida a su pieza
-      const v = o.p.v, si = tag === o.t.id, al = (tag && !si ? .3 : 1) * f * v; if (al < .01) continue; const c = COLOR[o.t.cat];
-      cx.strokeStyle = color(c, al * .34); cx.lineWidth = Math.max(.4, Math.min(1, q.k * .8)); cx.beginPath(); cx.moveTo(o.p.q.x, o.p.q.y); cx.lineTo(q.x, q.y); cx.stroke();
+      const v = o.p.v, si = tag === o.t.id, al = (tag && !si ? .3 : 1) * f * v; if (al < .01) continue; const c = COLOR[o.t.cat]; if (o.p.id !== lector) hilo(o);
       o.rp = Math.max(1, Math.min(9, o.s * q.k * 1.25)) * (si ? 1.6 : 1); cx.fillStyle = color(si ? c.map(x => x + (255 - x) * .35) : c, Math.min(1, al * 1.15)); cx.beginPath(); cx.arc(q.x, q.y, o.rp, 0, 7); cx.fill();
     } else if (o.tipo === 't') {
       const r = Math.max(1, (4.5 + o.n * .2) * q.k); cx.fillStyle = color(o.c, f * o.v); cx.beginPath(); cx.arc(q.x, q.y, r, 0, 7); cx.fill(); o.rp = r;
     } else {
-      const t = laminas[o.id], s = o.foto * q.k; const z = o.id === lector && estado(o.id).meta >= 0 ? libro(o.id).razon : 0, cw = z ? 1.84 * s * z / Math.hypot(z, 1) : s * 1.24, ch = z ? cw / z : cw; o.caja = [q.x - cw / 2, q.y - ch / 2, cw, ch];
+      const t = laminas[o.id], s = o.foto * q.k; const L = o.id === lector && libro(o.id), z = L ? L.razon / (L.abierto ? 1 : 2) : 0, cw = z ? (L.abierto ? 1.84 : 1.8) * s * z / Math.hypot(z, 1) : s * 1.24, ch = z ? cw / z : cw; o.caja = [q.x - cw / 2, q.y - ch / 2, cw, ch];
       if (t) { cx.globalAlpha = o.v; cx.drawImage(objetos.lienzo, t.px, t.py, t.pw, t.ph, t.x, t.y, t.pw / t.e, t.ph / t.e); cx.globalAlpha = 1; continue; }
       if (objetos?.tiene(o.id)) continue;
       const i = foto(o.id); if (!i.naturalWidth) continue; const a = Math.sqrt(i.naturalWidth / i.naturalHeight), w = s * a, h = s / a; o.caja = [q.x - w / 2, q.y - h / 2, w, h];
@@ -234,7 +270,7 @@ const letreros = new Map();
 function nombrar(luz, W, H) {
   const quiero = [...nodos.filter(n => n.tipo === 't' && n.q.k && sel?.tipo !== 'p' && (!luz || n.v > .5 && luz.has(n.id))), ...(eje?.q.k ? [eje] : []), ...(sel?.tipo === 'p' ? puntos.filter(o => o.p.id === sel.id && o.q.k) : [])].sort((a, b) => !!b.jefe - !!a.jefe || a.q.h - b.q.h), ocupado = [], van = new Set();
   const fotosQ = nodos.filter(n => n.caja && n.q.k && n.v > .5), izq = libre()[0], der = izq + libre()[1];
-  const hoja = $('#hojas'), h0 = lector && !hoja.hidden && hoja.style.transform.match(/[\d.]+/g)?.map(Number), caja = (a, b, w) => h0 && a < h0[0] + hoja.offsetWidth + 6 && a + w + 6 > h0[0] && b < h0[1] + 38 && b + 22 > h0[1]; // los nombres no pisan el control de páginas
+  const hoja = $('#hojas'), h0 = lector && !hoja.hidden && hoja.style.transform.match(/[\d.]+/g)?.map(Number), caja = (a, b, w) => h0 && a < h0[0] + hoja.offsetWidth + 6 && a + w + 6 > h0[0] && b < h0[1] + hoja.offsetHeight + 6 && b + 22 > h0[1]; // los nombres no pisan el control de páginas
   for (const n of quiero) {
     let e = letreros.get(n.id);
     if (!e) { e = document.createElement('span'); e.textContent = n.nombre; $('#nombres').append(e); letreros.set(n.id, e); e.w = e.offsetWidth; }
@@ -278,7 +314,7 @@ lienzo.addEventListener('pointermove', e => {
 for (const t of ['pointerup', 'pointercancel']) lienzo.addEventListener(t, e => { if (e.timeStamp - previo > 80) inercia = [0, 0]; dedos.delete(e.pointerId); lienzo.classList.remove('girando'); pedir(); });
 lienzo.addEventListener('pointerleave', () => senalar(null));
 lienzo.addEventListener('wheel', e => { e.preventDefault(); vuelo = null; cam.d = limitar(cam.d * Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * .003)); pedir(); }, { passive: false });
-lienzo.addEventListener('click', e => { if (movio) return; const o = tocar(e); if (o && !o.p && o.id === lector && sel?.id === o.id) pasar(e.clientX - lienzo.getBoundingClientRect().left < o.q.x && estado(lector).meta >= 0 ? -1 : 1); else if (o) elegir(o.p ? { tipo: 't', id: o.t.id } : { tipo: o.tipo, id: o.id }); else if (sel) elegir(null); });
+lienzo.addEventListener('click', e => { if (movio) return; const o = tocar(e); if (o && !o.p && o.id === lector && sel?.id === o.id) { const b = lienzo.getBoundingClientRect(); tocarLibro(o.q, e.clientX - b.left, e.clientY - b.top); } else if (o) elegir(o.p ? { tipo: 't', id: o.t.id } : { tipo: o.tipo, id: o.id }); else if (sel) elegir(null); });
 function tocar(e) { // de adelante hacia atrás; un punto lleva a su etiqueta
   const b = lienzo.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top, m = e.pointerType === 'touch' ? 14 : 6;
   for (let i = visibles.length; i--;) {
@@ -387,7 +423,7 @@ $('#guia').addEventListener('click', e => {
 $('#guia').addEventListener('pointerover', e => { const b = e.target.closest('[data-t]'); if (e.pointerType === 'mouse' && !sel && (b?.dataset.t || null) !== sobre) { sobre = b?.dataset.t || null; pedir(); } });
 $('#guia').addEventListener('pointerleave', () => { if (sobre) { sobre = null; pedir(); } });
 for (const t of ['pointerdown', 'click', 'keydown']) $('#hojas').addEventListener(t, e => e.stopPropagation());
-$('#hojas').addEventListener('click', e => { const b = e.target.closest('button'); if (b) pasar(+b.dataset.paso); });
+$('#hojas').addEventListener('click', e => { const b = e.target.closest('button'); if (b) pasar(+b.dataset.paso, [...e.currentTarget.children].indexOf(b.parentNode)); });
 $('#zoom').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.id === 'giro') { girando = !girando; if (girando && sel) elegir(null); guia(); return pedir(); }

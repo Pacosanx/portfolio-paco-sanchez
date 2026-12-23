@@ -6,7 +6,7 @@ const FORMAS = {
   'maradona.editorial': ['libro', 'maradona', '#2a2a2a', 6], 'maradona.web': ['notebook', 'maradona_web'], 'maradona.vr': ['visor', 'maradona_vr'],
   'sonidos.vr': ['visor', 'sonidos'], 'sonidos.web': ['notebook', 'sonidos_web'], pesadilla: ['visor', 'pesadilla'], micromundos: ['totem', 'micromundos'],
   espacial: ['libro', 'espacial', '#111', 4], tipografico: ['libro', 'tipografico', '#2b2a29', 1], registros: ['libro', 'registros', '#283674', 7], vaiven: ['libro', 'vaiven', '#111', -1, '#e9e4da'],
-  esquematica: ['papel', 'esquematica'], maldad: ['papel', 'maldad'], 'dillom.publicacion': ['libro', 'dillom', '#8c1713', 1], 'dillom.afiche': ['papel', 'dillom_afiche'], 'afiche.afiche': ['papel', 'afiche'], 'afiche.brochure': ['libro', 'afiche', '#e6cf1c', -1],
+  esquematica: ['papel', 'esquematica'], maldad: ['papel', 'maldad'], 'dillom.publicacion': ['libro', 'dillom', '#c9561c', 1], 'dillom.afiche': ['papel', 'dillom_afiche'], 'afiche.afiche': ['papel', 'afiche'], 'afiche.brochure': ['libro', 'afiche', '#e6cf1c', -1],
   'mutar1.afiches': ['papel', 'mutar1_a', 'mutar1_c', 'mutar1_b'], 'mutar1.redes': ['celulares', 'mutar1_t1', 'mutar1_t2'], 'mutar1.objetos': ['objetos', 'mutar1_remeras', 'mutar1_bolsa', 'mutar1_pin2', 'mutar1_pin'],
   'mutar2.afiches': ['papel', 'mutar2_a', 'mutar2_b'], 'mutar2.redes': ['celulares', 'mutar2_t1', 'mutar2_t2', 'mutar2_t3'], 'mutar2.objetos': ['objetos', 'mutar2_remeras', 'mutar2_bolsa', 'mutar2_pin', 'mutar2_pin2'],
   lenguajes: ['laminas', 'lenguajes_d', 'lenguajes_c', 'lenguajes_b', 'lenguajes_a'], ilustracion: ['laminas', 'ilustracion_c', 'ilustracion_b', 'ilustracion_a'],
@@ -127,7 +127,7 @@ function crearObjetos(listo) {
           entero.poner(izq, der, total < 2 ? .5 : limitar(pos / (total - 1)), giro, pasa, abre);
           if (abre) { const ambas = L.solapas[abre.k][0] === 'ambas', e = (1 - Math.cos(Math.PI * abre.u)) / 2, ancho = ambas ? 2 : 1.5; g.scale.setScalar(1 - e * (1 - 1.08 * Math.hypot(w, .5) / Math.hypot(w * ancho, .5))); libro.position.x = ambas ? 0 : -w / 2 * e; }
         } };
-      r.reposo = partido ? partido.mitades.map(m => m.findLastIndex(v => v <= inicio) + 1) : [inicio, inicio]; r.mover(...r.reposo); return r;
+      r.reposo = partido ? partido.mitades.map(m => m.findLastIndex(v => v <= inicio) + 1) : [inicio, inicio]; r.mover(base); return r;
     },
     cerrado(id, dorso, lomo, w = prop(id)) {
       const h = 1, d = .085;
@@ -208,8 +208,8 @@ function crearObjetos(listo) {
 
   const objetos = {}, V = new T.Matrix4(), P = new T.Matrix4();
   for (const [forma, ...a] of Object.values(FORMAS)) { if (forma === 'libro') for (const q of ['_tapa', '_dorso', `_p${Math.max(0, a[2])}`]) foto(a[0] + q); else a.filter(t => TEXTURAS[t]).forEach(foto); }
-  Promise.all(cargas).then(() => { // se arma cuando se conocen las proporciones; el centro y el tamaño quedan normalizados
-    for (const id in FORMAS) { const [forma, ...args] = FORMAS[id], o = hacer[forma](...args), s = new T.Box3().setFromObject(o.g).getBoundingSphere(new T.Sphere()); o.g.position.sub(s.center); const raiz = grupo(grupo(o.g)); raiz.scale.setScalar(1 / s.radius); raiz.children[0].rotation.order = 'XYZ'; const fin = grupo(raiz); fin.visible = false; escena.add(fin); objetos[id] = Object.assign(o, { fin, giro: raiz.children[0] }); }
+  Promise.all(cargas).then(() => { // se arma cuando se conocen las proporciones; el centro y el tamaño quedan normalizados (los de un libro, abierto)
+    for (const id in FORMAS) { const [forma, ...args] = FORMAS[id], o = hacer[forma](...args), s = new T.Box3().setFromObject(o.g).getBoundingSphere(new T.Sphere()); o.g.position.sub(s.center); o.mover?.(...o.reposo); const raiz = grupo(grupo(o.g)); raiz.scale.setScalar(1 / s.radius); raiz.children[0].rotation.order = 'XYZ'; const fin = grupo(raiz); fin.visible = false; escena.add(fin); objetos[id] = Object.assign(o, { fin, giro: raiz.children[0] }); }
     listo();
   });
 
