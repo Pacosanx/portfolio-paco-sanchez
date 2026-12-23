@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8">
 <title>Mapa de proyectos</title>
-<meta name="claude:search" content="Grafo en 3D de un portfolio de diseño, en la línea de Cosmograph. Cada punto es una imagen o un video, cada esfera de puntos es un proyecto y los colores lo agrupan por tipo de diseño, formato, técnica o herramienta. Se gira, se entra con la rueda y se toca un proyecto o un grupo para ver sus conexiones. Líneas finas y puntos de color sobre negro.">
+<meta name="claude:search" content="Grafo en 3D de un portfolio de diseño, en la línea de Cosmograph. Cada proyecto es un objeto 3D (libro, celular, notebook, visor), los puntos que lo rodean son sus imágenes y videos, y los colores lo agrupan por tipo de diseño, formato, técnica o herramienta. Se gira, se entra con la rueda y se toca un proyecto o un grupo para ver sus conexiones. Líneas finas y puntos de color sobre negro.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="mapa.css">
@@ -20,10 +20,14 @@
   <ul id="grupos"></ul>
   <h2>Hilos</h2>
   <ul id="hilos"></ul>
+  <p class="clave">Cada punto es una imagen o un video del proyecto. Acercate o elegí un proyecto para abrirlos.</p>
 </nav>
 <aside id="panel" aria-live="polite" hidden></aside>
 <div id="zoom"><button type="button" id="giro"></button><button type="button" data-z=".75" aria-label="Acercar">+</button><button type="button" data-z="1.33" aria-label="Alejar">−</button><button type="button" data-z="0">Ver todo</button></div>
 <script src="datos.js"></script>
 <script src="piezas.js"></script>
+<script src="texturas.js"></script>
+<script src="three.js"></script>
+<script src="objetos.js"></script>
 <script src="mapa.js"></script>
 </body></html>
