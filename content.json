@@ -4316,7 +4316,21 @@
         {
           "type": "book",
           "source": "/assets/libros/vaiven",
-          "spreads": 6,
+          "spreads": 5,
+          "flaps": {
+            "3": [
+              {
+                "area": [
+                  0.0962,
+                  0.0834,
+                  0.9035,
+                  0.9166
+                ],
+                "fold": 0.5,
+                "opens": "left"
+              }
+            ]
+          },
           "spine": "#e9e4da",
           "boards": "#111111",
           "width": 990,

@@ -187,7 +187,7 @@ def vaiven():
     # papel ilustración mate: apenas fibra, negros que no llegan a cero y sombra en el pliegue
     grano = fibra(bajar(fotos('editorial-tipografico-2023')[14]), (.12, .6, .42, .95), 1400, 3, .5)
     papel = lambda im, pliegue=0: sobre_papel(im, grano, (250, 246, 238), (15, 13, 12), (1.7, .012), pliegue, .09)
-    return papel(v('tapa')), papel(v('contratapa')), [papel(v(f'doble{n}'), .3) for n in ('1', '2', '3', '4a', '4b', '5')]
+    return papel(v('tapa')), papel(v('contratapa')), [papel(v(f'doble{n}'), .3) for n in ('1', '2', '3', '4a', '5')], {3: papel(v('doble4b'), .3)}  # la 4 tiene un inserto cosido
 
 
 def dillom():
