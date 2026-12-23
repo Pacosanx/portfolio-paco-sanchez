@@ -1,33 +1,42 @@
 {
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-const CLAVE = 'mapa-proyectos-etiquetas-v1';
+const CLAVE = 'mapa-proyectos-etiquetas-v2';
 const quieto = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const separar = s => s.split('·').map(x => x.trim()).filter(Boolean);
 const cat = Object.fromEntries(CATEGORIAS.map(c => [c.id, c])), TODAS = CATEGORIAS.map(c => c.id);
 
-// Etiquetas originales + correcciones guardadas en este navegador
-const originales = () => Object.fromEntries(PROYECTOS.map(p => [p.id, Object.fromEntries(CATEGORIAS.map(c => [c.id, separar(p[c.id] || '')]))]));
+// Cada objeto del mapa es una pieza; un proyecto sin «piezas» es una sola.
+const PIEZAS = PROYECTOS.flatMap(p => (p.piezas || [{}]).map((q, i) => {
+  const imagenes = IMAGENES[p.id] || [], cuales = q.imagenes ? q.imagenes.split(' ').flatMap(r => { const [a, b = a] = r.split('-').map(Number); return Array.from({ length: b - a + 1 }, (_, k) => a + k); }) : imagenes.map((_, k) => k);
+  return { ...p, ...q, id: q.id ? `${p.id}.${q.id}` : p.id, proyecto: p.id, titulo: p.nombre, parte: q.nombre || '', i, nombre: q.nombre ? `${p.nombre}, ${q.nombre[0].toLowerCase() + q.nombre.slice(1)}` : p.nombre,
+    imagenes: cuales.filter(k => imagenes[k]).map(k => 'data:image/webp;base64,' + imagenes[k]) };
+}));
+const pro = Object.fromEntries(PIEZAS.map(p => [p.id, p])), hermanas = id => PIEZAS.filter(p => p.proyecto === pro[id].proyecto && p.id !== id).map(p => p.id);
+const retrato = id => pro[id].parte ? pro[id].imagenes[0] : `img/${id}.webp`;
+const piezasDe = h => PIEZAS.filter(p => h.piezas.includes(p.proyecto) || h.piezas.includes(p.id)).map(p => p.id);
+
+// Etiquetas originales + correcciones guardadas en este navegador (las de la versión anterior valen para los proyectos de una sola pieza)
+const originales = () => Object.fromEntries(PIEZAS.map(p => [p.id, Object.fromEntries(CATEGORIAS.map(c => [c.id, separar(p[c.id] || '')]))]));
 let etiquetas = originales(), cambios = {};
-try { cambios = JSON.parse(localStorage.getItem(CLAVE)) || {}; } catch {}
-for (const id in cambios) { // las categorías que ya no existen se descartan
+try { cambios = JSON.parse(localStorage.getItem(CLAVE) || localStorage.getItem('mapa-proyectos-etiquetas-v1')) || {}; } catch {}
+for (const id in cambios) { // las piezas y categorías que ya no existen se descartan
   if (!etiquetas[id]) { delete cambios[id]; continue; }
   for (const c in cambios[id]) if (cat[c]) etiquetas[id][c] = [...cambios[id][c]]; else delete cambios[id][c];
   if (!Object.keys(cambios[id]).length) delete cambios[id];
 }
 
 let orden = 'diseno', sel = null, editando = false, idx = {};
-const pro = Object.fromEntries(PROYECTOS.map(p => [p.id, p]));
 const claveTag = (c, t) => c + '|' + t;
 
 function indexar() {
   idx = {};
-  for (const p of PROYECTOS) for (const c of CATEGORIAS) for (const t of etiquetas[p.id][c.id])
-    (idx[claveTag(c.id, t)] ??= { cat: c.id, nombre: t, proyectos: [] }).proyectos.push(p.id);
-  $('#opciones').innerHTML = [...PROYECTOS.map(p => p.nombre), ...new Set(Object.values(idx).map(t => t.nombre))].map(n => `<option value="${esc(n)}">`).join('');
+  for (const p of PIEZAS) for (const c of CATEGORIAS) for (const t of etiquetas[p.id][c.id])
+    (idx[claveTag(c.id, t)] ??= { id: claveTag(c.id, t), cat: c.id, nombre: t, piezas: [] }).piezas.push(p.id);
+  $('#opciones').innerHTML = [...PIEZAS.map(p => p.nombre), ...new Set(Object.values(idx).map(t => t.nombre))].map(n => `<option value="${esc(n)}">`).join('');
 }
 // Una coincidencia poco común vale más que una que comparten casi todos.
-const peso = t => Math.log(PROYECTOS.length / t.proyectos.length) + .15;
+const peso = t => Math.log(PIEZAS.length / t.piezas.length) + .15;
 function comunes(a, b, cs = TODAS) {
   const r = [];
   for (const c of cs) for (const t of etiquetas[a][c]) if (etiquetas[b][c].includes(t)) r.push(idx[claveTag(c, t)]);
@@ -35,46 +44,44 @@ function comunes(a, b, cs = TODAS) {
 }
 const puntaje = ts => ts.reduce((s, t) => s + peso(t), 0);
 function parecidos(id, cs) {
-  return PROYECTOS.filter(p => p.id !== id).map(p => { const ts = comunes(id, p.id, cs); return { id: p.id, ts, v: puntaje(ts) }; })
+  return PIEZAS.filter(p => p.proyecto !== pro[id].proyecto).map(p => { const ts = comunes(id, p.id, cs); return { id: p.id, ts, v: puntaje(ts) }; })
     .filter(x => x.ts.length).sort((a, b) => b.v - a.v);
 }
 
 /* ---------- grafo ---------- */
-// Nodos: proyectos y etiquetas, ubicados en el espacio por sus conexiones. Alrededor de cada proyecto,
-// hay un punto por cada imagen o video (piezas.js): de cerca, o al elegir el proyecto, se abre y muestra esa pieza. El color es el grupo en la categoría elegida.
-const COLORES = ['#ff6f4e', '#5a8dff', '#f7c948', '#3fcf9b', '#e27be6', '#7fd4ff', '#b9ea4f', '#ff5c8a', '#a48cff', '#f0a978', '#35c1c9', '#d8cfae', '#8fae5a', '#c98ba0'];
-const GRIS = [128, 128, 128], rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+// Nodos: las piezas y los grupos de la categoría elegida, ubicados en el espacio por sus conexiones. Una línea clara une las piezas
+// de un mismo proyecto. Alrededor de cada pieza hay un punto por etiqueta: el color dice la categoría y el tamaño, cuántas piezas la comparten.
+const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), GRIS = [128, 128, 128], CLARO = [225, 225, 225];
+const COLOR = Object.fromEntries(CATEGORIAS.map(c => [c.id, rgb(c.color)]));
 const lienzo = $('#lienzo'), tela = $('#grafo'), cx = tela.getContext('2d'), globo = $('#globo');
-const fotos = {}; for (const p of PROYECTOS) { const i = new Image(); i.onload = () => pedir(); i.src = `img/${p.id}.webp`; fotos[p.id] = i; }
-const objetos = crearObjetos(() => pedir()), piezas = {}; // las miniaturas se decodifican recién cuando se abren
-function pieza(id, i) { const k = id + i; if (!piezas[k]) { const m = piezas[k] = new Image(); m.onload = () => pedir(); m.src = 'data:image/webp;base64,' + PIEZAS[id][i]; } return piezas[k]; }
+const fotos = {}, objetos = crearObjetos(() => pedir());
+function foto(id) { if (!fotos[id]) { const i = fotos[id] = new Image(); i.onload = () => pedir(); i.src = retrato(id); } return fotos[id]; } // solo sin WebGL
 const chico = () => innerWidth <= 860, ancho = () => lienzo.clientWidth, alto = () => lienzo.clientHeight;
 const largo = (x, y, z) => Math.hypot(x, y, z) || 1e-6;
 function fib(i, n, giro = 0) { const y = n === 1 ? 0 : 1 - 2 * (i + .5) / n, r = Math.sqrt(1 - y * y), a = i * 2.39996 + giro; return [Math.cos(a) * r, y, Math.sin(a) * r]; }
 let nodos = [], lazos = [], grupos = [], puntos = [], R = 600;
 
-// El tamaño sale del lugar en IMPORTANCIA: baja rápido al principio y se empareja al final.
-function medidas(id) { const i = IMPORTANCIA.indexOf(id), u = i < 0 ? 0 : 1 - i / (IMPORTANCIA.length - 1), t = Math.pow(u, 1.5); return { t, r: 46 + 92 * t, foto: 34 + 84 * t }; }
+// El tamaño sale del lugar en IMPORTANCIA: baja rápido al principio y se empareja al final. La primera pieza de un proyecto es la más grande.
+function medidas(p) { const i = IMPORTANCIA.indexOf(p.proyecto), u = i < 0 ? 0 : 1 - i / (IMPORTANCIA.length - 1), t = Math.pow(u, 1.5) * (p.i ? .55 : 1); return { t, r: 46 + 80 * t, foto: 34 + 74 * t }; }
 function armar() {
   const antes = new Map(nodos.map(n => [n.id, n]));
-  const P = PROYECTOS.map((p, i) => { const n = (PIEZAS[p.id] || []).length; return { id: p.id, tipo: 'p', nombre: p.nombre, n, ...medidas(p.id), grupo: etiquetas[p.id][orden][0] || '' }; });
-  const T = Object.entries(idx).map(([id, t]) => ({ id, tipo: 't', nombre: t.nombre, cat: t.cat, n: t.proyectos.length, r: 8 }));
-  const de = new Map([...P, ...T].map(n => [n.id, n])), cuenta = {};
-  for (const p of P) (cuenta[p.grupo] ??= []).push(p);
+  const P = PIEZAS.map(p => ({ id: p.id, tipo: 'p', nombre: p.nombre, ...medidas(p), grupo: etiquetas[p.id][orden][0] || '' }));
+  const cuenta = {}; for (const p of P) (cuenta[p.grupo] ??= []).push(p);
+  const T = Object.keys(cuenta).filter(Boolean).map(g => { const t = idx[claveTag(orden, g)]; return { id: t.id, tipo: 't', nombre: g, n: t.piezas.length, r: 8, jefe: true, color: COLOR[orden] }; }), de = new Map([...P, ...T].map(n => [n.id, n]));
   grupos = Object.keys(cuenta).sort((a, b) => !a - !b || cuenta[b].length - cuenta[a].length || a.localeCompare(b, 'es'))
-    .map((g, i) => ({ nombre: g || 'Sin completar', ps: cuenta[g], tag: g ? claveTag(orden, g) : null, color: g ? rgb(COLORES[i % COLORES.length]) : GRIS }));
+    .map(g => ({ nombre: g || 'Sin completar', ps: cuenta[g], tag: g ? claveTag(orden, g) : null }));
   lazos = [];
-  for (const p of P) for (const c of TODAS) etiquetas[p.id][c].forEach((t, i) => lazos.push({ a: p, b: de.get(claveTag(c, t)), propio: c === orden && !i, activo: c === orden }));
+  for (const p of P) { p.color = p.grupo ? COLOR[orden] : GRIS; etiquetas[p.id][orden].forEach((t, i) => { const b = de.get(claveTag(orden, t)); if (b) lazos.push({ a: p, b, propio: !i }); }); }
+  PIEZAS.forEach((p, i) => { if (p.i) lazos.push({ a: P[i - 1], b: P[i], hermanas: true }); });
   grupos.forEach((g, i) => { // cada grupo arranca en su propia dirección del espacio
-    const d = fib(i, grupos.length, .6), hub = g.tag && de.get(g.tag); g.hub = hub; if (hub) hub.jefe = true;
-    [hub, ...g.ps].forEach((n, j) => { if (!n) return; const e = fib(j, g.ps.length + 1, i); n.color = g.color; n.x = d[0] * 700 + e[0] * 130; n.y = d[1] * 600 + e[1] * 130; n.z = d[2] * 700 + e[2] * 130; });
+    const d = fib(i, grupos.length, .6);
+    [de.get(g.tag), ...g.ps].forEach((n, j) => { if (!n) return; const e = fib(j, g.ps.length + 1, i); n.x = d[0] * 700 + e[0] * 130; n.y = d[1] * 600 + e[1] * 130; n.z = d[2] * 700 + e[2] * 130; });
   });
-  for (const t of T) if (t.x == null) { const ps = idx[t.id].proyectos.map(id => de.get(id)); t.color = t.cat === orden ? [190, 190, 190] : GRIS; const e = fib(T.indexOf(t), T.length); ['x', 'y', 'z'].forEach((k, i) => t[k] = ps.reduce((s, p) => s + p[k], 0) / ps.length + e[i] * 60); }
   nodos = [...P, ...T]; simular();
   R = Math.max(...nodos.map(n => largo(n.x, n.y, n.z) + (n.tipo === 'p' ? n.r : 0)));
   puntos = [];
-  for (const p of P) for (let i = 0; i < p.n; i++) { const e = fib(i, p.n, p.n), h = Math.sin(i * 12.9898 + p.n) * 43758.5453, u = h - Math.floor(h), r = p.r * (.86 + .28 * u); puntos.push({ p, i, dx: e[0] * r, dy: e[1] * r, dz: e[2] * r, s: (1.2 + 1.5 * u * u) * (.9 + .4 * p.t), luz: .72 + .28 * u }); }
-  for (const n of nodos) { const v = antes.get(n.id); n.a = [n.x, n.y, n.z, ...n.color]; n.de = v ? [v.x, v.y, v.z, ...v.c] : quieto || !antes.size ? n.a : [0, 0, 0, ...n.color]; n.c = [...n.color]; n.v = v ? v.v : 1; n.ab = v?.ab || 0; if (n.tipo === 'p') n.ra = Math.max(n.r * 1.25, n.foto * 1.25, 24 * Math.sqrt(n.n)); }
+  for (const p of P) { const ts = TODAS.flatMap(c => etiquetas[p.id][c].map(t => idx[claveTag(c, t)])); ts.forEach((t, i) => { const e = fib(i, ts.length, p.r), r = p.r * 1.04; puntos.push({ p, t, id: p.id + t.id, nombre: t.nombre, dx: e[0] * r, dy: e[1] * r * .92, dz: e[2] * r, s: (1.1 + .5 * Math.sqrt(t.piezas.length)) * (.85 + .3 * p.t) }); }); }
+  for (const n of nodos) { const v = antes.get(n.id); n.a = [n.x, n.y, n.z, ...n.color]; n.de = v ? [v.x, v.y, v.z, ...v.c] : quieto || !antes.size ? n.a : [0, 0, 0, ...n.color]; n.c = [...n.color]; n.v = v ? v.v : 1;  }
   mudanza = antes.size && !quieto ? performance.now() : 0; if (mudanza) mudar(0);
   resaltar(); guia(); pedir();
 }
@@ -83,7 +90,7 @@ function simular() {
   for (let paso = 0; paso < 420; paso++) {
     const f = 1 - paso / 420;
     for (const l of lazos) {
-      const { a, b } = l, d = largo(b.x - a.x, b.y - a.y, b.z - a.z), k = (l.propio ? .16 : l.activo ? .006 : .004) * (d - (a.r + (l.propio ? 55 : 110))) / d, ma = b.jefe ? .5 : .25;
+      const { a, b } = l, d = largo(b.x - a.x, b.y - a.y, b.z - a.z), k = (l.propio ? .16 : l.hermanas ? .012 : .006) * (d - (a.r + (l.propio ? 55 : l.hermanas ? b.r + 60 : 110))) / d, ma = .5;
       for (const e of ['x', 'y', 'z']) { const v = (b[e] - a[e]) * k * f; a['v' + e] += v * ma; b['v' + e] -= v * (1 - ma) * (l.propio ? .5 : 1); }
     }
     for (let i = 0; i < nodos.length; i++) for (let j = i + 1; j < nodos.length; j++) {
@@ -120,8 +127,8 @@ function frente() { const c = [0, 1, 2].map(i => nodos.reduce((s, n) => s + n.a[
 function encuadrar() {
   if (!foco) return volar({ x: 0, y: 0, z: 0, d: entra(R), ...frente() });
   const ns = nodos.filter(n => foco.has(n.id)), m = [0, 1, 2].map(i => ns.reduce((s, n) => s + n.a[i], 0) / ns.length), yo = sel.tipo === 'p' && ns.find(n => n.id === sel.id), c = yo ? yo.a.slice(0, 3) : m;
-  // un proyecto se mira de cerca, con sus piezas abiertas; un grupo o un hilo, entero
-  const r = yo ? yo.ra * 1.3 : Math.max(110, ...ns.map(n => largo(n.a[0] - c[0], n.a[1] - c[1], n.a[2] - c[2]) + (n.tipo === 'p' ? n.r : 0))), l = largo(...c);
+  // un proyecto se mira de cerca, con los nombres de sus puntos; un grupo o un hilo, entero
+  const r = yo ? yo.r * 1.45 : Math.max(110, ...ns.map(n => largo(n.a[0] - c[0], n.a[1] - c[1], n.a[2] - c[2]) + (n.tipo === 'p' ? n.r : 0))), l = largo(...c);
   volar({ x: c[0], y: c[1], z: c[2], d: Math.min(entra(R), entra(r)), ...(l > 80 ? { yaw: Math.atan2(c[0], -c[2]), pitch: Math.max(-.7, Math.min(.7, Math.asin(-c[1] / l) * .6)) } : {}) });
 }
 function mudar(t) { const s = suave(t); for (const n of nodos) { const v = n.de.map((d, i) => d + (n.a[i] - d) * s); [n.x, n.y, n.z] = v; n.c = v.slice(3); } }
@@ -137,7 +144,7 @@ function cuadro(t) {
   }
   const s = quieto ? 1 : 1 - Math.exp(-dt / 130);
   const luz = sobre && !sel ? vecinos(sobre) : foco;
-  for (const n of nodos) { if (n.tipo === 'p') { const b = sel?.id === n.id ? 1 : 0; if (Math.abs(b - n.ab) > .004) { n.ab += (b - n.ab) * (quieto ? 1 : 1 - Math.exp(-dt / 260)); sigue = true; } else n.ab = b; } const a = !luz || luz.has(n.id) ? 1 : .07; if (Math.abs(a - n.v) > .01) { n.v += (a - n.v) * s; sigue = true; } else n.v = a; }
+  for (const n of nodos) { const a = !luz || luz.has(n.id) ? 1 : .07; if (Math.abs(a - n.v) > .01) { n.v += (a - n.v) * s; sigue = true; } else n.v = a; }
   dibujar(luz); if (sigue && !document.hidden) pedir();
 }
 const tope = p => Math.max(-1.45, Math.min(1.45, p));
@@ -148,54 +155,59 @@ function dibujar(luz) {
   cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, W, H);
   const [izq, util] = libre(), meta = izq + util / 2; ox = ox == null || quieto ? meta : ox + (meta - ox) * .12; if (Math.abs(ox - meta) > .5) pedir();
   oy = H / 2; F = foc(); cy = Math.cos(cam.yaw); sy = Math.sin(cam.yaw); cp = Math.cos(cam.pitch); sp = Math.sin(cam.pitch);
-  for (const n of nodos) { n.q = proyectar(n.x, n.y, n.z); }
+  for (const n of nodos) n.q = proyectar(n.x, n.y, n.z);
+  const tag = sel ? (sel.tipo === 't' ? sel.id : idx[sobre] ? sobre : null) : idx[sobre] ? sobre : null;
   const hs = nodos.map(n => n.q.h); cerca = Math.max(60, Math.min(...hs)); lejos = Math.max(cerca + 1, Math.max(...hs));
   const cosas = [];
   // conexiones: curvas que se abren hacia afuera del conjunto
   for (const l of lazos) {
     const { a, b } = l; if (!a.q.k || !b.q.k) continue;
     const e = l.propio ? 1.02 : 1.14, m = proyectar((a.x + b.x) / 2 * e, (a.y + b.y) / 2 * e, (a.z + b.z) / 2 * e); if (!m.k) continue;
-    const viva = luz ? Math.min(a.v, b.v) : 1, f = niebla(m.h), si = luz && viva > .5, al = (l.propio ? .75 : l.activo ? .3 : si ? .4 : .13) * f * viva;
+    const viva = luz ? Math.min(a.v, b.v) : 1, f = niebla(m.h), junto = l.hermanas && luz && viva > .5, al = (l.propio ? .6 : junto ? .85 : l.hermanas ? .3 : .13) * f * viva;
     if (al < .008) continue;
-    cx.strokeStyle = color(l.propio || si || l.activo ? a.c : [170, 170, 170], al); cx.lineWidth = Math.max(.5, Math.min(1.6, m.k * (l.propio ? 1.5 : .9)));
+    cx.strokeStyle = color(l.hermanas ? CLARO : b.c, al); cx.lineWidth = Math.max(.5, Math.min(1.6, m.k * (l.propio ? 1.5 : junto ? 1.6 : .9)));
     cx.beginPath(); cx.moveTo(a.q.x, a.q.y); cx.quadraticCurveTo(2 * m.x - (a.q.x + b.q.x) / 2, 2 * m.y - (a.q.y + b.q.y) / 2, b.q.x, b.q.y); cx.stroke();
   }
-  for (const o of puntos) { const { p } = o; const e = 1 + (p.ra / p.r - 1) * p.ab; o.q = proyectar(p.x + o.dx * e, p.y + o.dy * e, p.z + o.dz * e); o.caja = null; if (o.q.k) cosas.push(o); }
+  for (const o of puntos) { const { p } = o; o.q = proyectar(p.x + o.dx, p.y + o.dy, p.z + o.dz); if (o.q.k) cosas.push(o); }
+  // una etiqueta encendida une todos sus puntos en su grupo o, si no tiene, en el centro de sus piezas
+  eje = null; if (tag) {
+    const os = puntos.filter(o => o.t.id === tag && o.q.k); let c = nodos.find(n => n.id === tag);
+    if (!c && os.length > 1) { const m = ['x', 'y', 'z'].map(e => os.reduce((s, o) => s + o.p[e], 0) / os.length); c = eje = { id: tag, tipo: 't', nombre: idx[tag].nombre, jefe: true, v: 1, q: proyectar(...m), rp: 3 }; }
+    if (c?.q.k) for (const o of os) { cx.strokeStyle = color(COLOR[o.t.cat], .75 * Math.max(.35, niebla(o.q.h))); cx.lineWidth = 1.1; cx.beginPath(); cx.moveTo(o.q.x, o.q.y); cx.lineTo(c.q.x, c.q.y); cx.stroke(); }
+  }
   for (const n of nodos) if (n.q.k) cosas.push(n);
   cosas.sort((a, b) => b.q.h - a.q.h); visibles = cosas;
   const laminas = objetos ? objetos.pintar(nodos.filter(n => n.tipo === 'p' && n.q.k && n.v > .02).map(n => ({ id: n.id, x: n.q.x, y: n.q.y, h: n.q.h, r: n.foto * .92, rs: n.foto * .92 * n.q.k * 1.12, luz: Math.min(1.05, .2 + .45 * n.t + niebla(n.q.h)),
     giro: .5 * Math.sin(cam.yaw + n.foto * 7) - .5, inclina: cam.pitch * .45 })), { W, H, F, ox, oy, dpr: lentos > 40 ? 1 : dpr }) : {};
   for (const o of cosas) {
     const q = o.q, f = niebla(q.h);
-    if (o.p) { // una imagen o un video, unido a su proyecto
-      const v = o.p.v, al = f * v; if (al < .01) continue; const c = o.p.c.map(x => x * o.luz + 255 * (1 - o.luz) * .35);
-      cx.strokeStyle = color(o.p.c, al * .34); cx.lineWidth = Math.max(.4, Math.min(1, q.k * .8)); cx.beginPath(); cx.moveTo(o.p.q.x, o.p.q.y); cx.lineTo(q.x, q.y); cx.stroke();
-      const ab = Math.max(o.p.ab, Math.min(1, Math.max(0, (q.k - 1.5) / .8))) * v;
-      if (ab > .02) { const m = pieza(o.p.id, o.i); if (m.naturalWidth) { const s = 27 * q.k * (.25 + .75 * ab), a = Math.sqrt(m.naturalWidth / m.naturalHeight), w = s * a, h = s / a, yo = sel?.id === o.p.id && sel.pieza === o.i; o.caja = [q.x - w / 2, q.y - h / 2, w, h]; cx.fillStyle = '#0a0a0a'; cx.globalAlpha = ab; cx.fillRect(...o.caja); cx.globalAlpha = ab * Math.min(1, f + .35); cx.drawImage(m, ...o.caja); cx.globalAlpha = 1; if (yo || o === senalado) { cx.strokeStyle = '#fff'; cx.lineWidth = 1.5; cx.strokeRect(...o.caja); } if (ab > .6) continue; } }
-      cx.fillStyle = color(c, Math.min(1, al * 1.1)); cx.beginPath(); cx.arc(q.x, q.y, Math.max(.8, o.s * q.k * 1.25), 0, 7); cx.fill();
+    if (o.p) { // una etiqueta, unida a su pieza
+      const v = o.p.v, si = tag === o.t.id, al = (tag && !si ? .3 : 1) * f * v; if (al < .01) continue; const c = COLOR[o.t.cat];
+      cx.strokeStyle = color(c, al * .34); cx.lineWidth = Math.max(.4, Math.min(1, q.k * .8)); cx.beginPath(); cx.moveTo(o.p.q.x, o.p.q.y); cx.lineTo(q.x, q.y); cx.stroke();
+      o.rp = Math.max(1, Math.min(9, o.s * q.k * 1.25)) * (si ? 1.6 : 1); cx.fillStyle = color(si ? c.map(x => x + (255 - x) * .35) : c, Math.min(1, al * 1.15)); cx.beginPath(); cx.arc(q.x, q.y, o.rp, 0, 7); cx.fill();
     } else if (o.tipo === 't') {
-      const r = Math.max(1, (o.jefe ? 4.5 + o.n * .3 : 1.7 + o.n * .16) * q.k); cx.fillStyle = color(o.jefe ? o.c : o.c.map(x => x * .8), f * o.v); cx.beginPath(); cx.arc(q.x, q.y, r, 0, 7); cx.fill(); o.rp = r;
+      const r = Math.max(1, (4.5 + o.n * .2) * q.k); cx.fillStyle = color(o.c, f * o.v); cx.beginPath(); cx.arc(q.x, q.y, r, 0, 7); cx.fill(); o.rp = r;
     } else {
       const t = laminas[o.id], s = o.foto * q.k; o.caja = [q.x - s * .62, q.y - s * .62, s * 1.24, s * 1.24];
       if (t) { cx.globalAlpha = o.v; cx.drawImage(objetos.lienzo, t.px, t.py, t.pw, t.ph, t.x, t.y, t.pw / t.e, t.ph / t.e); cx.globalAlpha = 1; continue; }
       if (objetos?.tiene(o.id)) continue;
-      const i = fotos[o.id]; if (!i.naturalWidth) continue; const a = Math.sqrt(i.naturalWidth / i.naturalHeight), w = s * a, h = s / a; o.caja = [q.x - w / 2, q.y - h / 2, w, h];
+      const i = foto(o.id); if (!i.naturalWidth) continue; const a = Math.sqrt(i.naturalWidth / i.naturalHeight), w = s * a, h = s / a; o.caja = [q.x - w / 2, q.y - h / 2, w, h];
       cx.fillStyle = '#0a0a0a'; cx.globalAlpha = Math.min(1, o.v * 1.5); cx.fillRect(...o.caja); cx.globalAlpha = o.v * Math.min(1, .16 + .4 * o.t + f); cx.drawImage(i, ...o.caja); cx.globalAlpha = 1;
     }
   }
   nombrar(luz, W, H);
 }
-let visibles = [], senalado = null, lentos = 0; // con muchos cuadros lentos, los objetos bajan de resolución
+let visibles = [], eje = null, lentos = 0; // con muchos cuadros lentos, los objetos bajan de resolución
 // Nombres: un solo tamaño, al lado de su punto y solo donde hay lugar.
 const letreros = new Map();
 function nombrar(luz, W, H) {
-  const quiero = nodos.filter(n => n.tipo === 't' && n.q.k && (luz ? n.v > .5 && luz.has(n.id) : n.jefe)).sort((a, b) => !!b.jefe - !!a.jefe || a.q.h - b.q.h), ocupado = [], van = new Set();
-  const fotosQ = [...nodos, ...puntos].filter(n => n.caja && n.q.k && (n.p || n).v > .5), izq = libre()[0], der = izq + libre()[1];
+  const quiero = [...nodos.filter(n => n.tipo === 't' && n.q.k && sel?.tipo !== 'p' && (!luz || n.v > .5 && luz.has(n.id))), ...(eje?.q.k ? [eje] : []), ...(sel?.tipo === 'p' ? puntos.filter(o => o.p.id === sel.id && o.q.k) : [])].sort((a, b) => !!b.jefe - !!a.jefe || a.q.h - b.q.h), ocupado = [], van = new Set();
+  const fotosQ = nodos.filter(n => n.caja && n.q.k && n.v > .5), izq = libre()[0], der = izq + libre()[1];
   for (const n of quiero) {
     let e = letreros.get(n.id);
     if (!e) { e = document.createElement('span'); e.textContent = n.nombre; $('#nombres').append(e); letreros.set(n.id, e); e.w = e.offsetWidth; }
     const w = e.w, r = (n.rp || 3) + 7, { x, y } = n.q, lugares = [[x + r, y - 9], [x - r - w, y - 9], [x - w / 2, y + r - 2], [x - w / 2, y - r - 17]];
-    const cabe = ([a, b], todo) => a > izq + 4 && a + w < der - 4 && b > 4 && b < H - 22 && ![...ocupado, ...fotosQ.filter(f => todo !== 'texto' || (sel?.tipo === 'p' && (f.p || f).id === sel.id) || f.q.h < n.q.h).map(f => f.caja)].some(([c, d, u, v]) => a < c + u + 5 && a + w + 5 > c && b < d + v + 2 && b + 20 > d);
+    const cabe = ([a, b], todo) => a > izq + 4 && a + w < der - 4 && b > 4 && b < H - 22 && ![...ocupado, ...fotosQ.filter(f => todo !== 'texto' || f.q.h < n.q.h).map(f => f.caja)].some(([c, d, u, v]) => a < c + u + 5 && a + w + 5 > c && b < d + v + 2 && b + 20 > d);
     let i = cabe(lugares[e.i ?? 0]) ? e.i ?? 0 : lugares.findIndex(l => cabe(l)); if (i < 0 && (n.jefe || sel)) i = lugares.findIndex(l => cabe(l, 'texto')); if (i < 0) continue;
     e.i = i; ocupado.push([...lugares[i], w, 18]); van.add(n.id);
     e.style.transform = `translate(${lugares[i][0].toFixed(1)}px,${lugares[i][1].toFixed(1)}px)`; e.style.opacity = Math.max(.45, Math.min(1, niebla(n.q.h) * 1.3));
@@ -205,12 +217,13 @@ function nombrar(luz, W, H) {
 
 /* qué queda encendido */
 function vecinos(id) {
-  const s = new Set([id]); for (const l of lazos) if (l.a.id === id) s.add(l.b.id); else if (l.b.id === id) s.add(l.a.id); return s;
+  if (idx[id]) return new Set([id, ...idx[id].piezas]);
+  return new Set([id, ...hermanas(id), claveTag(orden, etiquetas[id][orden][0])]);
 }
 function resaltar() {
   if (!sel) foco = null;
   else if (sel.tipo === 'g') foco = new Set(grupos.find(g => !g.tag)?.ps.map(p => p.id));
-  else if (sel.tipo === 'h') { const ids = HILOS.find(h => h.id === sel.id).proyectos; foco = new Set(ids); for (const l of lazos) if (foco.has(l.a.id) && idx[l.b.id].proyectos.filter(p => ids.includes(p)).length > 2) foco.add(l.b.id); }
+  else if (sel.tipo === 'h') foco = new Set(piezasDe(HILOS.find(h => h.id === sel.id)));
   else foco = vecinos(sel.id);
   pedir();
 }
@@ -233,19 +246,18 @@ lienzo.addEventListener('pointermove', e => {
 for (const t of ['pointerup', 'pointercancel']) lienzo.addEventListener(t, e => { if (e.timeStamp - previo > 80) inercia = [0, 0]; dedos.delete(e.pointerId); lienzo.classList.remove('girando'); pedir(); });
 lienzo.addEventListener('pointerleave', () => senalar(null));
 lienzo.addEventListener('wheel', e => { e.preventDefault(); vuelo = null; cam.d = limitar(cam.d * Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * .003)); pedir(); }, { passive: false });
-lienzo.addEventListener('click', e => { if (movio) return; const o = tocar(e), n = o && (o.p || o); if (n) elegir({ tipo: n.tipo, id: n.id, pieza: o.p ? o.i : null }, sel?.id === n.id); else if (sel) elegir(null); });
-function tocar(e) { // de adelante hacia atrás; un punto lleva a su proyecto
+lienzo.addEventListener('click', e => { if (movio) return; const o = tocar(e); if (o) elegir(o.p ? { tipo: 't', id: o.t.id } : { tipo: o.tipo, id: o.id }); else if (sel) elegir(null); });
+function tocar(e) { // de adelante hacia atrás; un punto lleva a su etiqueta
   const b = lienzo.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top, m = e.pointerType === 'touch' ? 14 : 6;
   for (let i = visibles.length; i--;) {
     const o = visibles[i], n = o.p || o; if (n.v < .3) continue;
-    if (o.caja && (o.p || n.tipo === 'p')) { const c = o.caja; if (x >= c[0] && x <= c[0] + c[2] && y >= c[1] && y <= c[1] + c[3]) return o; }
+    if (o.caja) { const c = o.caja; if (x >= c[0] && x <= c[0] + c[2] && y >= c[1] && y <= c[1] + c[3]) return o; }
     else if (Math.hypot(o.q.x - x, o.q.y - y) < Math.max(m, (o.rp || 0) + 3)) return o;
   }
 }
 function senalar(e) {
-  const o = e && tocar(e), n = o && (o.p || o), id = n ? n.id : null; lienzo.classList.toggle('sobre', !!n); globo.style.opacity = n ? 1 : 0;
-  if (n) { const b = lienzo.getBoundingClientRect(); const que = o.p ? n.id + o.i : n.id; if (globo.dataset.que !== que) { globo.dataset.que = que; globo.textContent = o.p ? `${n.nombre}, pieza ${o.i + 1} de ${n.n}` : n.nombre; if (o.p) globo.prepend(pieza(n.id, o.i).cloneNode()); } const x = e.clientX - b.left + 14; globo.style.transform = `translate(${Math.min(x, ancho() - globo.offsetWidth - 8)}px,${Math.min(e.clientY - b.top + 16, alto() - globo.offsetHeight - 8)}px)`; }
-  if ((o || null) !== senalado) { senalado = o || null; pedir(); }
+  const o = e && tocar(e), id = o ? (o.p ? o.t.id : o.id) : null; lienzo.classList.toggle('sobre', !!o); globo.style.opacity = o ? 1 : 0;
+  if (o) { const b = lienzo.getBoundingClientRect(); globo.textContent = o.p ? `${o.nombre} (${cat[o.t.cat].nombre.toLowerCase()}), ${plural(o.t.piezas.length)}` : o.nombre; globo.style.transform = `translate(${Math.min(e.clientX - b.left + 14, ancho() - globo.offsetWidth - 8)}px,${Math.min(e.clientY - b.top + 16, alto() - globo.offsetHeight - 8)}px)`; }
   if (id !== sobre) { sobre = id; pedir(); }
 }
 lienzo.addEventListener('keydown', e => {
@@ -256,11 +268,11 @@ lienzo.addEventListener('keydown', e => {
 document.addEventListener('visibilitychange', () => { if (!document.hidden) pedir(); });
 
 /* ---------- guía y ficha ---------- */
-const plural = n => `${n} ${n === 1 ? 'proyecto' : 'proyectos'}`;
+const plural = n => `${n} ${n === 1 ? 'pieza' : 'piezas'}`;
 function guia() {
-  $('#orden').innerHTML = CATEGORIAS.map(c => `<button type="button" data-orden="${c.id}" aria-pressed="${orden === c.id}">${c.nombre}</button>`).join('');
-  $('#grupos').innerHTML = grupos.map(g => `<li><button type="button" ${g.tag ? `data-t="${esc(g.tag)}"` : 'data-g'} aria-pressed="${sel ? (g.tag ? sel.id === g.tag : sel.tipo === 'g') : false}"><i style="--c:rgb(${g.color})"></i><span>${esc(g.nombre)}</span><em>${g.ps.length}</em></button></li>`).join('');
-  $('#hilos').innerHTML = HILOS.map(h => `<li><button type="button" data-h="${h.id}" aria-pressed="${sel?.id === h.id}"><span>${esc(h.nombre)}</span><em>${h.proyectos.length}</em></button></li>`).join('');
+  $('#orden').innerHTML = CATEGORIAS.map(c => `<button type="button" data-orden="${c.id}" aria-pressed="${orden === c.id}"><i style="--c:${c.color}"></i><span>${c.nombre}</span></button>`).join('');
+  $('#grupos').innerHTML = grupos.map(g => `<li><button type="button" ${g.tag ? `data-t="${esc(g.tag)}"` : 'data-g'} aria-pressed="${sel ? (g.tag ? sel.id === g.tag : sel.tipo === 'g') : false}"><span>${esc(g.nombre)}</span><em>${g.ps.length}</em></button></li>`).join('');
+  $('#hilos').innerHTML = HILOS.map(h => `<li><button type="button" data-h="${h.id}" aria-pressed="${sel?.id === h.id}"><span>${esc(h.nombre)}</span><em>${piezasDe(h).length}</em></button></li>`).join('');
   $('#giro').textContent = girando ? 'Pausar' : 'Girar';
 }
 function elegir(s, conservar) {
@@ -270,28 +282,30 @@ function elegir(s, conservar) {
   resaltar(); guia(); panel(); if (!conservar) { encuadrar(); $('#panel').scrollTop = 0; }
   if (k) [...document.querySelectorAll('#guia button')].find(b => b.dataset[k[0]] === k[1])?.focus({ preventScroll: true });
 }
-const filaP = (id, extra) => `<li><button type="button" class="fila" data-p="${id}"><img src="img/${id}.webp" alt=""><span><b>${esc(pro[id].nombre)}</b><span>${esc(extra)}</span></span></button></li>`;
-const separarOriginales = c => PROYECTOS.flatMap(p => separar(p[c] || ''));
+const filaP = (id, extra) => `<li><button type="button" class="fila" data-p="${id}"><img src="${retrato(id)}" alt=""><span><b>${esc(pro[id].titulo)}</b><span>${esc(extra)}</span></span></button></li>`;
+const separarOriginales = c => PIEZAS.flatMap(p => separar(p[c] || ''));
 const hayCambios = () => Object.keys(cambios).length;
-const botonesCambios = () => !hayCambios() ? '' : `<h3>Tus correcciones</h3><p class="nota">${hayCambios() === 1 ? '1 proyecto corregido' : `${hayCambios()} proyectos corregidos`}. Se guardan solo en este navegador; copialas para pasarlas a datos.js.</p>
+const botonesCambios = () => !hayCambios() ? '' : `<h3>Tus correcciones</h3><p class="nota">${hayCambios() === 1 ? '1 pieza corregida' : `${hayCambios()} piezas corregidas`}. Se guardan solo en este navegador; copialas para pasarlas a datos.js.</p>
   <div class="acciones" style="margin-top:0"><button type="button" data-copiar>Copiar correcciones</button><button type="button" data-original>Volver al original</button></div>`;
 function panel() {
   const P = $('#panel'); P.hidden = !sel; if (!sel) return;
-  const v = '<button type="button" class="volver" data-nada>Cerrar</button>', lista = ids => `<ul>${ids.map(id => filaP(id, pro[id].anio)).join('')}</ul>`;
-  if (sel.tipo === 'h') { const h = HILOS.find(x => x.id === sel.id); P.innerHTML = `${v}<h2>${esc(h.nombre)}</h2><p>${esc(h.texto)}</p>${lista(h.proyectos)}`; }
-  else if (sel.tipo === 'g') { const g = grupos.find(g => !g.tag); P.innerHTML = `${v}<h2>Sin completar</h2><p>Les falta la etiqueta de ${cat[orden].nombre.toLowerCase()}. Entrá a cada uno para agregarla.</p>${lista(g.ps.map(p => p.id))}${botonesCambios()}`; }
-  else if (sel.tipo === 't') { const t = idx[sel.id]; P.innerHTML = `${v}<h2>${esc(t.nombre)}</h2><p class="nota">${cat[t.cat].nombre}, ${plural(t.proyectos.length)}</p>${lista(t.proyectos)}`; }
+  const v = '<button type="button" class="volver" data-nada>Cerrar</button>', lista = ids => `<ul>${ids.map(id => filaP(id, pro[id].parte || pro[id].anio)).join('')}</ul>`;
+  if (sel.tipo === 'h') { const h = HILOS.find(x => x.id === sel.id); P.innerHTML = `${v}<h2>${esc(h.nombre)}</h2><p>${esc(h.texto)}</p>${lista(piezasDe(h))}`; }
+  else if (sel.tipo === 'g') { const g = grupos.find(g => !g.tag); P.innerHTML = `${v}<h2>Sin completar</h2><p>Les falta la etiqueta de ${cat[orden].nombre.toLowerCase()}. Entrá a cada una para agregarla.</p>${lista(g.ps.map(p => p.id))}${botonesCambios()}`; }
+  else if (sel.tipo === 't') { const t = idx[sel.id]; P.innerHTML = `${v}<h2>${esc(t.nombre)}</h2><p class="nota">${cat[t.cat].nombre}, ${plural(t.piezas.length)}</p>${lista(t.piezas)}`; }
   else {
-    const p = pro[sel.id], e = etiquetas[p.id], ps = PIEZAS[p.id] || [], n = ps.length, img = i => 'data:image/webp;base64,' + ps[i];
-    P.innerHTML = `${v}<img class="foto" src="${sel.pieza != null ? img(sel.pieza) : `img/${p.id}.webp`}" alt="${sel.pieza != null ? `Pieza ${sel.pieza + 1} de ${esc(p.nombre)}` : esc(p.nombre)}"><h2>${esc(p.nombre)}</h2><p>${esc(p.texto)}</p>
-      <p class="nota">${p.anio}, ${n === 1 ? '1 pieza' : `${n} piezas`}. <a href="${SITIO + p.ruta}" target="_blank" rel="noopener">Ver en el portfolio</a></p>` +
+    const p = pro[sel.id], e = etiquetas[p.id], ps = p.imagenes, con = hermanas(p.id);
+    P.innerHTML = `${v}<img class="foto" src="${sel.imagen != null ? ps[sel.imagen] : retrato(p.id)}" alt="${esc(p.nombre)}"><h2>${esc(p.titulo)}</h2>${p.parte ? `<p>${esc(p.parte)}</p>` : ''}<p class="nota">${esc(p.texto)}</p>
+      <p class="nota">${p.anio}. <a href="${SITIO + p.ruta}" target="_blank" rel="noopener">Ver en el portfolio</a></p>` +
       (editando ? `<p>Tocá una etiqueta para ponerla o sacarla. La primera que elijas es la principal y define su grupo.</p>` + CATEGORIAS.map(c => {
           const todas = [...new Set([...Object.values(idx).filter(t => t.cat === c.id).map(t => t.nombre), ...separarOriginales(c.id)])].sort((a, b) => a.localeCompare(b, 'es'));
           return `<h3>${c.nombre}${e[c.id][0] ? `. Principal: ${esc(e[c.id][0])}` : ''}</h3><div class="chips editar">${todas.map(t => `<button type="button" aria-pressed="${e[c.id].includes(t)}" class="${e[c.id].includes(t) ? 'si' : ''}" data-pon="${esc(claveTag(c.id, t))}">${esc(t)}</button>`).join('')}</div>
             <form class="sumar" data-c="${c.id}"><input id="nueva-${c.id}" aria-label="Nueva etiqueta de ${c.nombre}" placeholder="Nueva etiqueta" maxlength="40"><button>Agregar</button></form>`;
         }).join('') + `<div class="acciones"><button type="button" data-editar>Listo</button></div>${botonesCambios()}`
-      : `<h3>Piezas</h3><div class="piezas">${ps.map((_, i) => `<button type="button" data-pieza="${i}" aria-pressed="${sel.pieza === i}" aria-label="Pieza ${i + 1}"><img src="${img(i)}" alt="" loading="lazy"></button>`).join('')}</div>` + CATEGORIAS.map(c => `<h3>${c.nombre}</h3>` + (e[c.id].length ? `<div class="chips">${e[c.id].map(t => `<button type="button" data-t="${esc(claveTag(c.id, t))}">${esc(t)}</button>`).join('')}</div>` : '<p class="nota">Falta completar.</p>')).join('') +
-        `<h3>Los más afines</h3><ul>${parecidos(p.id).slice(0, 5).map(x => filaP(x.id, x.ts.slice(0, 3).map(t => t.nombre).join(', '))).join('')}</ul><div class="acciones"><button type="button" data-editar>Corregir etiquetas</button></div>`);
+      : (con.length ? `<h3>Del mismo proyecto</h3><ul>${con.map(id => `<li><button type="button" class="fila" data-p="${id}"><img src="${retrato(id)}" alt=""><span><b>${esc(pro[id].parte)}</b></span></button></li>`).join('')}</ul>` : '') +
+        CATEGORIAS.map(c => `<h3>${c.nombre}</h3>` + (e[c.id].length ? `<div class="chips">${e[c.id].map(t => `<button type="button" data-t="${esc(claveTag(c.id, t))}">${esc(t)}</button>`).join('')}</div>` : '<p class="nota">Falta completar.</p>')).join('') +
+        (ps.length > 1 ? `<h3>Imágenes</h3><div class="imagenes">${ps.map((u, i) => `<button type="button" data-imagen="${i}" aria-pressed="${sel.imagen === i}" aria-label="Imagen ${i + 1}"><img src="${u}" alt="" loading="lazy"></button>`).join('')}</div>` : '') +
+        `<h3>Las más afines</h3><ul>${parecidos(p.id).slice(0, 5).map(x => filaP(x.id, (pro[x.id].parte ? pro[x.id].parte + '. ' : '') + x.ts.slice(0, 3).map(t => t.nombre).join(', '))).join('')}</ul><div class="acciones"><button type="button" data-editar>Corregir etiquetas</button></div>`);
   }
 }
 
@@ -308,7 +322,7 @@ $('#panel').addEventListener('click', async e => {
   if (d.p) elegir({ tipo: 'p', id: d.p });
   else if (d.t) elegir({ tipo: 't', id: d.t });
   else if (d.h) elegir({ tipo: 'h', id: d.h });
-  else if (d.pieza) { elegir({ ...sel, pieza: +d.pieza }, true); $('#panel').scrollTop = 0; $(`[data-pieza="${d.pieza}"]`)?.focus({ preventScroll: true }); }
+  else if (d.imagen) { elegir({ ...sel, imagen: +d.imagen }, true); $('#panel').scrollTop = 0; $(`[data-imagen="${d.imagen}"]`)?.focus({ preventScroll: true }); }
   else if ('nada' in d) elegir(null);
   else if ('editar' in d) { editando = !editando; panel(); $('#panel').scrollTop = 0; }
   else if (d.pon) {
@@ -321,7 +335,7 @@ $('#panel').addEventListener('click', async e => {
     catch { const a = document.createElement('textarea'); a.value = txt; a.readOnly = true; a.rows = 8; a.style.width = '100%'; b.parentNode.before(a); a.select(); }
   } else if ('original' in d) {
     if (!d.seguro) { d.seguro = 1; b.textContent = '¿Borrar las correcciones?'; return; }
-    cambios = {}; etiquetas = originales(); try { localStorage.removeItem(CLAVE); } catch {}
+    cambios = {}; etiquetas = originales(); try { localStorage.setItem(CLAVE, '{}'); } catch {}
     indexar(); armar(); elegir(sel, true);
   }
 });
@@ -347,15 +361,15 @@ $('#zoom').addEventListener('click', e => {
 });
 const buscar = () => {
   const v = $('#q').value.trim().toLowerCase(); if (!v) return false;
-  const p = PROYECTOS.find(x => x.nombre.toLowerCase() === v), t = Object.entries(idx).find(([, x]) => x.nombre.toLowerCase() === v);
+  const p = PIEZAS.find(x => x.nombre.toLowerCase() === v), t = Object.entries(idx).find(([, x]) => x.nombre.toLowerCase() === v);
   if (p) elegir({ tipo: 'p', id: p.id }); else if (t) elegir({ tipo: 't', id: t[0] });
   return !!(p || t);
 };
 $('#q').addEventListener('input', () => { $('#estado').textContent = ''; buscar(); });
 $('#buscar').addEventListener('submit', e => {
   e.preventDefault(); if (buscar()) return; const v = $('#q').value.trim().toLowerCase(); if (!v) return;
-  const p = PROYECTOS.find(x => x.nombre.toLowerCase().includes(v)), t = Object.entries(idx).find(([, x]) => x.nombre.toLowerCase().includes(v));
-  if (p) elegir({ tipo: 'p', id: p.id }); else if (t) elegir({ tipo: 't', id: t[0] }); else $('#estado').textContent = `No hay proyectos ni etiquetas con “${$('#q').value.trim()}”.`;
+  const p = PIEZAS.find(x => x.nombre.toLowerCase().includes(v)), t = Object.entries(idx).find(([, x]) => x.nombre.toLowerCase().includes(v));
+  if (p) elegir({ tipo: 'p', id: p.id }); else if (t) elegir({ tipo: 't', id: t[0] }); else $('#estado').textContent = `No hay piezas ni etiquetas con “${$('#q').value.trim()}”.`;
 });
 addEventListener('keydown', e => { if (e.key === 'Escape' && sel) elegir(null); });
 new ResizeObserver(() => { if (nodos.length) { ox = null; if (!foco && !vuelo) cam.d = entra(R); pedir(); } }).observe(lienzo);

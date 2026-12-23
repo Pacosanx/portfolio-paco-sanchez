@@ -1,13 +1,14 @@
-// Datos del mapa. Para reclasificar un proyecto, cambiá sus etiquetas (separadas por «·»).
-// La primera etiqueta de cada categoría es la principal: define en qué grupo aparece el proyecto.
-// Una etiqueta existe porque algún proyecto la usa: si dos proyectos la escriben igual, quedan conectados.
+// Datos del mapa. Cada objeto del mapa es una pieza. Un proyecto con varias las enumera en «piezas»: cada una hereda
+// las etiquetas del proyecto y cambia las que escribe. «imagenes» son números de la lista de imagenes.js.
+// Para reclasificar, cambiá las etiquetas (separadas por «·»). La primera de cada categoría es la principal: define el grupo.
+// Una etiqueta existe porque alguna pieza la usa: si dos piezas la escriben igual, quedan conectadas.
 const SITIO = 'https://pacosanx.github.io/portfolio-paco-sanchez/';
 
 const CATEGORIAS = [
-  { id: 'diseno',      nombre: 'Tipo de diseño' },
-  { id: 'formato',     nombre: 'Formato' },
-  { id: 'tecnica',     nombre: 'Técnica' },
-  { id: 'herramienta', nombre: 'Herramienta' }
+  { id: 'diseno',      nombre: 'Tipo de diseño', color: '#ff6f4e' },
+  { id: 'formato',     nombre: 'Formato', color: '#5a8dff' },
+  { id: 'tecnica',     nombre: 'Técnica', color: '#f7c948' },
+  { id: 'herramienta', nombre: 'Herramienta', color: '#3fcf9b' }
 ];
 
 // De más a menos importante: define el tamaño en el mapa. Sigue el orden del portfolio.
@@ -24,19 +25,41 @@ const PROYECTOS = [
     diseno: 'Diseño de interacción · Experiencia inmersiva',
     formato: 'Web · Realidad virtual · Instalación',
     tecnica: 'Modelado y escena 3D · Sonido interactivo · Interacción corporal · Mapa de relaciones · Investigación',
-    herramienta: 'Unity · Código web · Three.js' },
+    herramienta: 'Unity · Código web · Three.js',
+    piezas: [
+      { id: 'vr', nombre: 'Realidad virtual', imagenes: '0 3 4',
+        formato: 'Realidad virtual · Instalación', tecnica: 'Modelado y escena 3D · Sonido interactivo · Interacción corporal · Investigación', herramienta: 'Unity' },
+      { id: 'demo', nombre: 'Demo web 3D', imagenes: '2',
+        diseno: 'Diseño de interacción', formato: 'Web', tecnica: 'Modelado y escena 3D · Investigación', herramienta: 'Código web · Three.js' },
+      { id: 'web', nombre: 'Web', imagenes: '1',
+        diseno: 'Diseño de interacción', formato: 'Web', tecnica: 'Mapa de relaciones · Investigación', herramienta: 'Código web · Three.js' }
+    ] },
   { id: 'metaphex', nombre: 'Metaphex', anio: '2023', ruta: 'proyectos/metaphex/',
     texto: 'Video reactivo a fragmentos de Aphex Twin y una web que presenta la pieza y su proceso.',
     diseno: 'Diseño de interacción · Motion',
     formato: 'Web · Video',
     tecnica: 'Modelado y escena 3D · Sonido interactivo · Animación',
-    herramienta: 'TouchDesigner · After Effects · Spline · Webflow · Audition' },
+    herramienta: 'TouchDesigner · After Effects · Spline · Webflow · Audition',
+    piezas: [
+      { id: 'video', nombre: 'Video reactivo', imagenes: '14 3-13 15-22',
+        diseno: 'Motion', formato: 'Video', tecnica: 'Animación · Sonido interactivo', herramienta: 'TouchDesigner · After Effects · Audition' },
+      { id: 'web', nombre: 'Web', imagenes: '0-2 23',
+        diseno: 'Diseño de interacción', formato: 'Web', tecnica: 'Modelado y escena 3D', herramienta: 'Spline · Webflow' }
+    ] },
   { id: 'maradona', nombre: 'Maradona Alien', anio: '2023', ruta: 'proyectos/maradona-alien/',
     texto: 'Una ficción sobre el origen extraterrestre de Maradona en publicación, web y realidad virtual.',
     diseno: 'Editorial · Diseño de interacción · Experiencia inmersiva',
     formato: 'Publicación impresa · Web · Realidad virtual',
     tecnica: 'Narrativa secuencial · Interacción corporal · Modelado y escena 3D',
-    herramienta: 'Photoshop · Illustrator · InDesign · Readymag · Unity' },
+    herramienta: 'Photoshop · Illustrator · InDesign · Readymag · Unity',
+    piezas: [
+      { id: 'editorial', nombre: 'Editorial', imagenes: '14 13 15-31',
+        diseno: 'Editorial', formato: 'Publicación impresa', tecnica: 'Narrativa secuencial', herramienta: 'Photoshop · Illustrator · InDesign' },
+      { id: 'web', nombre: 'Web', imagenes: '5-12',
+        diseno: 'Diseño de interacción', formato: 'Web', tecnica: 'Narrativa secuencial', herramienta: 'Readymag' },
+      { id: 'vr', nombre: 'Realidad virtual', imagenes: '0-4 32',
+        diseno: 'Diseño de interacción · Experiencia inmersiva', formato: 'Realidad virtual', tecnica: 'Interacción corporal · Modelado y escena 3D', herramienta: 'Unity' }
+    ] },
   { id: 'fachada', nombre: 'Fachada', anio: '2025', ruta: 'proyectos/web-arquitectura/',
     texto: 'Un archivo digital para explorar el patrimonio arquitectónico de Buenos Aires.',
     diseno: 'Diseño de interacción · UX/UI · Visualización de información',
@@ -48,7 +71,15 @@ const PROYECTOS = [
     diseno: 'Diseño de interacción · Experiencia inmersiva',
     formato: 'Realidad virtual · Instalación',
     tecnica: 'Sonido interactivo · Interacción corporal · Modelado y escena 3D',
-    herramienta: 'Unity · Código web · Web Audio' },
+    herramienta: 'Unity · Código web · Web Audio',
+    piezas: [
+      { id: 'vr', nombre: 'Realidad virtual', imagenes: '0-4 6',
+        herramienta: 'Unity' },
+      { id: 'web', nombre: 'Dibujo sonoro web', imagenes: '5',
+        diseno: 'Diseño de interacción', formato: 'Web', tecnica: 'Sonido interactivo', herramienta: 'Código web · Web Audio' },
+      { id: 'afiche', nombre: 'Afiche', imagenes: '7',
+        diseno: 'Ilustración', formato: 'Afiche', tecnica: '', herramienta: '' }
+    ] },
   { id: 'esquematica', nombre: 'Esquemática', anio: '2023', ruta: 'proyectos/esquematica-microevento/',
     texto: 'Encender una hornalla, desarmado en relaciones visuales y capas de información.',
     diseno: 'Visualización de información',
@@ -96,13 +127,33 @@ const PROYECTOS = [
     diseno: 'Identidad y sistemas · Motion',
     formato: 'Afiche · Video · Redes sociales · Señalética y objetos',
     tecnica: 'Modelado y escena 3D · Animación',
-    herramienta: '' },
+    herramienta: '',
+    piezas: [
+      { id: 'afiches', nombre: 'Afiches y folletos', imagenes: '7 2-4 0',
+        diseno: 'Identidad y sistemas', formato: 'Afiche', tecnica: 'Modelado y escena 3D' },
+      { id: 'redes', nombre: 'Redes y video', imagenes: '5 6 1',
+        formato: 'Redes sociales · Video' },
+      { id: 'arco', nombre: 'Señalética', imagenes: '8 9',
+        diseno: 'Identidad y sistemas', formato: 'Señalética y objetos', tecnica: 'Modelado y escena 3D' },
+      { id: 'objetos', nombre: 'Indumentaria y objetos', imagenes: '10 11',
+        diseno: 'Identidad y sistemas', formato: 'Señalética y objetos', tecnica: 'Modelado y escena 3D' }
+    ] },
   { id: 'mutar2', nombre: 'Festival Mutar V2', anio: '2024', ruta: 'proyectos/festival-sistema-grafico/',
     texto: 'Segunda versión: un sistema modular con formas orgánicas en 3D y grilla visible.',
     diseno: 'Identidad y sistemas · Motion',
     formato: 'Afiche · Video · Redes sociales · Señalética y objetos',
     tecnica: 'Modelado y escena 3D · Animación',
-    herramienta: '' },
+    herramienta: '',
+    piezas: [
+      { id: 'afiches', nombre: 'Afiches y folletos', imagenes: '6 1-3',
+        diseno: 'Identidad y sistemas', formato: 'Afiche', tecnica: 'Modelado y escena 3D' },
+      { id: 'redes', nombre: 'Redes y video', imagenes: '5 4 0',
+        formato: 'Redes sociales · Video' },
+      { id: 'arco', nombre: 'Señalética', imagenes: '8 7',
+        diseno: 'Identidad y sistemas', formato: 'Señalética y objetos', tecnica: 'Modelado y escena 3D' },
+      { id: 'objetos', nombre: 'Indumentaria y objetos', imagenes: '9 10',
+        diseno: 'Identidad y sistemas', formato: 'Señalética y objetos', tecnica: 'Modelado y escena 3D' }
+    ] },
   { id: 'motion', nombre: 'Motion Graphics', anio: '2023', ruta: 'proyectos/motion-graphics/',
     texto: 'Intervención tipográfica en video: texto, imagen y movimiento.',
     diseno: 'Motion · Tipografía',
@@ -150,13 +201,25 @@ const PROYECTOS = [
     diseno: 'Identidad y sistemas · Editorial · Tipografía',
     formato: 'Publicación impresa · Afiche',
     tecnica: 'Collage · Tipografía como imagen',
-    herramienta: 'Photoshop · Illustrator' },
+    herramienta: 'Photoshop · Illustrator',
+    piezas: [
+      { id: 'publicacion', nombre: 'Publicación', imagenes: '0-27',
+        formato: 'Publicación impresa' },
+      { id: 'afiche', nombre: 'Afiche', imagenes: '28-31',
+        diseno: 'Identidad y sistemas · Tipografía', formato: 'Afiche' }
+    ] },
   { id: 'afiche', nombre: 'Afiche y brochure', anio: '2022', ruta: 'proyectos/afiche-y-brochure/',
     texto: 'Piezas para el ensayo “Alfabetismos aumentados para convivir con robots”.',
     diseno: 'Editorial · Tipografía',
     formato: 'Publicación impresa · Afiche',
     tecnica: 'Tipografía como imagen',
-    herramienta: 'Photoshop · Illustrator · InDesign' },
+    herramienta: 'Photoshop · Illustrator · InDesign',
+    piezas: [
+      { id: 'afiche', nombre: 'Afiche', imagenes: '0 5 8',
+        diseno: 'Tipografía · Editorial', formato: 'Afiche', herramienta: 'Photoshop · Illustrator' },
+      { id: 'brochure', nombre: 'Brochure', imagenes: '1-4 6 7',
+        formato: 'Publicación impresa' }
+    ] },
   { id: 'ilustracion', nombre: 'Ilustración', anio: '2021', ruta: 'proyectos/ilustracion-animada-2021/',
     texto: 'Ilustraciones y GIFs con técnicas mixtas analógicas y Photoshop.',
     diseno: 'Ilustración · Motion',
@@ -183,18 +246,18 @@ const PROYECTOS = [
     herramienta: 'Figma · Código web' }
 ];
 
-// Lecturas transversales: grupos que cruzan varias categorías a la vez.
+// Lecturas transversales: grupos que cruzan varias categorías a la vez. «proyecto» suma todas sus piezas; «proyecto.pieza», una sola.
 const HILOS = [
   { id: 'relaciones', nombre: 'Mostrar relaciones',
-    proyectos: ['esquematica', 'fachada', 'espora', 'pericarion', 'espacial', 'micromundos'],
+    piezas: ['esquematica', 'fachada', 'espora', 'pericarion.web', 'espacial', 'micromundos'],
     texto: 'De una hornalla a una red de edificios: proyectos en los que el diseño consiste en volver visible cómo se conectan las cosas.' },
   { id: 'sonido', nombre: 'El sonido como material',
-    proyectos: ['metaphex', 'sonidos', 'pesadilla', 'pericarion'],
+    piezas: ['metaphex.video', 'sonidos.vr', 'sonidos.web', 'pesadilla', 'pericarion.vr'],
     texto: 'El sonido mueve la imagen, responde al cuerpo o guía el recorrido.' },
   { id: 'cuerpo', nombre: 'Entrar con el cuerpo',
-    proyectos: ['sonidos', 'maradona', 'pesadilla', 'pericarion', 'micromundos', 'filtros'],
+    piezas: ['sonidos.vr', 'maradona.vr', 'pesadilla', 'pericarion.vr', 'micromundos', 'filtros'],
     texto: 'Gestos, manos, cara y desplazamiento como interfaz, del filtro de Instagram a la instalación.' },
   { id: 'soportes', nombre: 'Una idea, varios soportes',
-    proyectos: ['maradona', 'metaphex', 'pericarion', 'mutar1', 'mutar2', 'dillom', 'afiche'],
+    piezas: ['maradona', 'metaphex', 'pericarion', 'sonidos', 'mutar1', 'mutar2', 'dillom', 'afiche'],
     texto: 'Proyectos que no terminan en una pieza: la misma idea se reparte entre impreso, pantalla, video o espacio.' }
 ];

@@ -1,14 +1,20 @@
-// Cada proyecto como objeto 3D: libro, celular, notebook, visor, etc. Los modelos se arman acá con three.js (three.js)
-// y las imágenes de texturas.js. crearObjetos() devuelve null si el navegador no tiene WebGL 2.
+// Cada pieza como objeto 3D: libro, afiche, celular, notebook, visor, etc. Los modelos se arman acá con three.js (three.js)
+// y las imágenes de texturas.js; el de Piraña es el original de Blender (pirana.js). crearObjetos() devuelve null si el navegador no tiene WebGL 2.
 const FORMAS = {
-  pericarion: ['notebook', 'pericarion', 'pericarion_vr'], metaphex: ['notebook', 'metaphex'], fachada: ['notebook', 'fachada'], espora: ['notebook', 'espora'],
-  sonidos: ['visor', 'sonidos'], pesadilla: ['visor', 'pesadilla'], micromundos: ['totem', 'micromundos'],
-  maradona: ['abierto', 'maradona', '#111'], espacial: ['abierto', 'espacial', '#111'], tipografico: ['abierto', 'tipografico', '#151515'], registros: ['abierto', 'registros', '#0c2340'], dillom: ['abierto', 'dillom', '#8c1713'],
-  vaiven: ['cerrado', 'vaiven', 'vaiven_dorso', '#e9e4da'], afiche: ['afiche', 'afiche', 'afiche_tapa', 'afiche_dorso'], esquematica: ['colgante', 'esquematica'], maldad: ['marquesina', 'maldad'],
-  mutar1: ['laminas', 'mutar1_c', 'mutar1_b', 'mutar1_a'], mutar2: ['arco', 'mutar2', 'mutar2_col', 'mutar2_lema'], lenguajes: ['laminas', 'lenguajes_d', 'lenguajes_c', 'lenguajes_b', 'lenguajes_a'], ilustracion: ['laminas', 'ilustracion_c', 'ilustracion_b', 'ilustracion_a'],
+  'pericarion.vr': ['visor', 'pericarion_vr'], 'pericarion.demo': ['pantalla', 'pericarion_demo'], 'pericarion.web': ['notebook', 'pericarion'],
+  'metaphex.video': ['pantalla', 'metaphex_video'], 'metaphex.web': ['notebook', 'metaphex'], fachada: ['notebook', 'fachada'], espora: ['notebook', 'espora'],
+  'maradona.editorial': ['abierto', 'maradona', '#111'], 'maradona.web': ['notebook', 'maradona_web'], 'maradona.vr': ['visor', 'maradona_vr'],
+  'sonidos.vr': ['visor', 'sonidos'], 'sonidos.web': ['notebook', 'sonidos_web'], 'sonidos.afiche': ['papel', 'inmson'], pesadilla: ['visor', 'pesadilla'], micromundos: ['totem', 'micromundos'],
+  espacial: ['abierto', 'espacial', '#111'], tipografico: ['abierto', 'tipografico', '#151515'], registros: ['abierto', 'registros', '#0c2340'], vaiven: ['cerrado', 'vaiven', 'vaiven_dorso', '#e9e4da'],
+  esquematica: ['papel', 'esquematica'], maldad: ['papel', 'maldad'], 'dillom.publicacion': ['abierto', 'dillom', '#8c1713'], 'dillom.afiche': ['papel', 'dillom_afiche'], 'afiche.afiche': ['papel', 'afiche'], 'afiche.brochure': ['cerrado', 'afiche_tapa', 'afiche_dorso', '#e6cf1c'],
+  'mutar1.afiches': ['papel', 'mutar1_a', 'mutar1_c', 'mutar1_b'], 'mutar1.redes': ['celulares', 'mutar1_t1', 'mutar1_t2'], 'mutar1.arco': ['arco', 'mutar1', 'mutar1_col'], 'mutar1.objetos': ['objetos', 'mutar1_remeras', 'mutar1_bolsa', 'mutar1_pin2', 'mutar1_pin'],
+  'mutar2.afiches': ['papel', 'mutar2_a', 'mutar2_b'], 'mutar2.redes': ['celulares', 'mutar2_t1', 'mutar2_t2', 'mutar2_t3'], 'mutar2.arco': ['arco', 'mutar2', 'mutar2_col'], 'mutar2.objetos': ['objetos', 'mutar2_remeras', 'mutar2_bolsa', 'mutar2_pin', 'mutar2_pin2'],
+  lenguajes: ['laminas', 'lenguajes_d', 'lenguajes_c', 'lenguajes_b', 'lenguajes_a'], ilustracion: ['laminas', 'ilustracion_c', 'ilustracion_b', 'ilustracion_a'],
   historias: ['celulares', 'historias_a', 'historias_c', 'historias_b'], nexo: ['celulares', 'nexo_a', 'nexo_b'], filtros: ['celulares', 'filtros'],
-  motion: ['pantalla', 'motion'], cinetica: ['pantalla', 'cinetica'], darkside: ['pantalla', 'darkside'], pirana: ['figura', 'pirana']
+  motion: ['pantalla', 'motion'], cinetica: ['pantalla', 'cinetica'], darkside: ['pantalla', 'darkside'], pirana: ['modelo', PIRANA, 'pirana', 'pirana_orm']
 };
+
+Object.assign(TEXTURAS, { pirana: PIRANA.color, pirana_orm: PIRANA.orm });
 
 function crearObjetos(listo) {
   const T = THREE; let r;
@@ -42,6 +48,7 @@ function crearObjetos(listo) {
     const g = new T.PlaneGeometry(w, h, n, 6), p = g.attributes.position, u = g.attributes.uv;
     for (let i = 0; i < p.count; i++) { p.setZ(i, f(u.getX(i), u.getY(i))); u.setX(i, u0 + (u1 - u0) * u.getX(i)); } g.computeVertexNormals(); return new T.Mesh(g, m);
   }
+  const hojaEn = (w, h, f, m) => hoja(w, h, f, m, 0, 1, 14);
   const hacer = {
     abierto(id, tapa) {
       const h = 1, w = prop(id) / 2, e = .075, g = new T.Group(), perfil = t => .012 + e * (1 - Math.exp(-t * 11)) * (1 - .55 * t);
@@ -61,31 +68,42 @@ function crearObjetos(listo) {
       return { g: grupo(caja(w - .02, h - .025, d - .02, hojas, 0, 0, 0), malla(new T.PlaneGeometry(w, h), papel(id, { roughness: .4 }), 0, 0, d / 2 + .001), caja(w, h, .01, liso('#111'), 0, 0, d / 2 - .005), caja(w, h, .01, liso('#111'), 0, 0, -d / 2 + .005),
         (() => { const a = malla(new T.PlaneGeometry(w, h), papel(dorso), 0, 0, -d / 2 - .001); a.rotation.y = Math.PI; return a; })(), caja(.008, h, d, liso(lomo, .6), -w / 2, 0, 0)), x: .14, y: .5, z: -.04 };
     },
-    afiche(id, tapa, dorso) {
-      const a = hacer.laminas(id).g, l = hacer.cerrado(tapa, dorso, '#e6cf1c').g; l.scale.setScalar(.52); l.position.set(.42, -.3, .24); l.rotation.set(-.1, -.25, -.12); return { g: grupo(a, l), x: .08, y: .32, z: 0 };
-    },
     laminas(...ids) {
       const g = new T.Group(), n = ids.length;
       ids.forEach((id, i) => { const a = prop(id), h = Math.sqrt(1 / a) * (n > 1 ? .82 : 1), w = h * a, f = (u, v) => .05 * Math.sin(u * Math.PI) + .035 * (v - .5) * (u - .5), m = grupo(hoja(w, h, f, papel(id)), hoja(w, h, f, new T.MeshStandardMaterial({ color: '#d9d5cb', roughness: .9, side: 1 })));
         const t = n > 1 ? i / (n - 1) - .5 : 0; m.position.set(t * .85, -t * .14, t * .5); m.rotation.set(0, 0, -t * .3); g.add(m); });
       return { g, x: .1, y: .4, z: 0 };
     },
-    colgante(id) { // el pliego largo, con caída y las puntas enrolladas
-      const h = 1.9, w = h * prop(id), f = (u, v) => .1 * Math.sin(v * 5.2) + .02 * Math.sin(u * 3.1), g = grupo(hoja(w, h, f, papel(id, { roughness: .45 }), 0, 1, 10), hoja(w, h, f, new T.MeshStandardMaterial({ color: '#c9c5bb', roughness: .9, side: 1 }), 0, 1, 10));
-      g.children.forEach(m => { m.geometry.dispose(); m.geometry = new T.PlaneGeometry(w, h, 8, 60); const p = m.geometry.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, f(p.getX(i) / w + .5, p.getY(i) / h + .5)); m.geometry.computeVertexNormals(); });
-      for (const s of [-1, 1]) { const v = malla(new T.CylinderGeometry(.018, .018, w + .07, 16), metal, 0, s * h / 2, f(.5, s > 0 ? 1 : 0)); v.rotation.z = Math.PI / 2; g.add(v); } return { g, x: .06, y: .5, z: -.1 };
+    // Afiches: el papel cuelga con caída y levanta una punta; uno solo lleva varillas, varios se despliegan juntos
+    papel(...ids) {
+      const g = new T.Group(), n = ids.length;
+      ids.forEach((id, k) => {
+        const a = prop(id), h = Math.min(1.9, Math.sqrt(1.45 / a)) * (k ? .74 : 1), w = h * a, fina = w < .7, m = new T.Group(), geo = new T.PlaneGeometry(w, h, 24, 60), p = geo.attributes.position, uv = geo.attributes.uv;
+        const f = (u, v) => fina ? .1 * Math.sin(v * 5.2) + .02 * Math.sin(u * 3.1) : .13 * Math.sin(v * 5.6 + k + u * 1.1) + .05 * Math.sin(u * 3.1 + k) + 1.1 * Math.max(0, u * .7 + (1 - v) * .75 - .95) ** 1.4;
+        for (let i = 0; i < p.count; i++) p.setZ(i, f(uv.getX(i), uv.getY(i))); geo.computeVertexNormals();
+        m.add(new T.Mesh(geo, papel(id, { roughness: .45 })), new T.Mesh(geo, new T.MeshStandardMaterial({ color: '#c9c5bb', roughness: .9, side: 1 })));
+        if (n === 1) for (const s of fina ? [-1, 1] : [1]) { const v = malla(new T.CylinderGeometry(.018, .018, w + .07, 16), metal, 0, s * h / 2, f(.5, s > 0 ? 1 : 0)); v.rotation.order = 'YXZ'; v.rotation.set(0, fina ? 0 : -Math.atan2(f(1, 1) - f(0, 1), w), Math.PI / 2); m.add(v); }
+        if (k) { m.position.set(k === 1 ? .62 : -.62, k === 1 ? .1 : -.08, -.2 * k); m.rotation.z = k === 1 ? -.1 : .09; } g.add(m);
+      });
+      return { g, x: .12, y: n > 1 ? .45 : .2, z: -.05 };
     },
-    marquesina(id) { const h = 1.15, w = h * prop(id); return { g: grupo(suave(w + .1, h + .12, .12, .025, oscuro), malla(new T.PlaneGeometry(w, h), brillo(id), 0, 0, .0615), caja(w + .1, .05, .12, metal, 0, -h / 2 - .09, 0), caja(.05, .3, .07, oscuro, -w * .36, -h / 2 - .25, 0), caja(.05, .3, .07, oscuro, w * .36, -h / 2 - .25, 0), suave(w + .2, .03, .3, .012, metal, 0, -h / 2 - .4, 0)), x: .1, y: .5, z: 0 }; },
+    objetos(remeras, bolsa, ...pines) {
+      const g = new T.Group();
+      const tela = (id, alto, x, y, z, giro) => { const w = alto * prop(id), m = new T.Group(), n = 9; for (let i = 0; i < n; i++) m.add(hojaEn(w, alto, (u, v) => (i / (n - 1) - .5) * .07 + .05 * Math.sin(u * 5) * Math.sin(v * 3.2), papel(id, { alphaTest: .5, roughness: .8, color: i === n - 1 ? '#fff' : '#999', side: T.DoubleSide, ...(i === n - 1 && id === remeras ? { emissive: '#fff', emissiveMap: foto(id), emissiveIntensity: .5 } : {}) }))); m.position.set(x, y, z); m.rotation.z = giro; g.add(m); };
+      tela(remeras, 1.05, .12, .22, 0, 0); tela(bolsa, .95, -.5, -.3, .28, .06);
+      pines.forEach((id, i) => { const r = .17, c = malla(new T.CylinderGeometry(r, r, .05, 40), metal), t = malla(new T.CircleGeometry(r * .98, 40), papel(id, { roughness: .25 }), 0, 0, .026), u = t.geometry.attributes.uv; for (let k = 0; k < u.count; k++) u.setXY(k, .5 + (u.getX(k) - .5) * .95, .5 + (u.getY(k) - .5) * .95); c.rotation.x = Math.PI / 2; const p = grupo(c, t); p.position.set(.32 + i * .38, -.55 + i * .06, .3); g.add(p); });
+      return { g, x: .12, y: .5, z: 0 };
+    },
     celulares(...ids) {
       const uno = id => { const w = .5, h = 1.04, p = grupo(suave(w, h, .055, .027, metal), cara(w - .012, h - .012, .068, id, goma, .0276), cara(w - .035, h - .035, .056, id, brillo(id), .0282), (() => { const c = cara(.12, .03, .015, id, goma, .0288); c.position.y = h / 2 - .055; return c; })(), caja(.008, .12, .02, metal, w / 2 + .001, .16, 0), caja(.008, .07, .02, metal, -w / 2 - .001, .22, 0), suave(.2, .2, .03, .014, oscuro, -.11, .37, -.03));
         for (const [x, y] of [[-.15, .41], [-.07, .33]]) { const l = malla(new T.CylinderGeometry(.036, .036, .02, 24), goma, x, y, -.05); l.rotation.x = Math.PI / 2; p.add(l); } return p; };
       const n = ids.length, g = new T.Group(); ids.forEach((id, i) => { const p = uno(id), s = n === 1 ? 0 : i === 0 ? 0 : i === 1 ? 1 : -1; p.position.set(n === 2 ? (i ? .3 : -.26) : s * .5, n === 2 ? (i ? .08 : -.04) : s ? .04 : 0, i ? -.26 : .08); p.rotation.z = n === 1 ? 0 : -s * .1; g.add(p); }); return { g, x: .12, y: .5, z: -.05 };
     },
-    notebook(id, vr) {
+    notebook(id) {
       const w = 1.4, d = .92, h = .88, base = suave(w, .04, d, .018, metal), c = document.createElement('canvas'); c.width = 512; c.height = 220; const k = c.getContext('2d'); k.fillStyle = '#17181a'; k.fillRect(0, 0, 512, 220); k.fillStyle = '#2b2d31'; for (let f = 0; f < 5; f++) for (let i = 0; i < 14; i++) if (f < 4 || i < 4 || i > 8) k.fillRect(6 + i * 36, 6 + f * 42, 31, 37); k.fillRect(150, 174, 175, 37);
       const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; const tec = malla(new T.PlaneGeometry(1.2, .44), new T.MeshStandardMaterial({ map: t, roughness: .8 }), 0, .021, -.13), pad = malla(new T.PlaneGeometry(.42, .25), liso('#7b7e83', .4, .7), 0, .021, .28); tec.rotation.x = pad.rotation.x = -Math.PI / 2;
       const tapa = grupo(suave(w, h, .028, .013, metal, 0, h / 2, 0), malla(new T.PlaneGeometry(w - .03, h - .03), goma, 0, h / 2, .0146), cara(w - .07, h - .09, .015, id, brillo(id), .0152)); tapa.children[2].position.y = h / 2 + .012; tapa.position.set(0, .02, -d / 2 + .02); tapa.rotation.x = -.28;
-      const g = grupo(base, tec, pad, tapa); if (vr) { const v = hacer.visor(vr).g; v.scale.setScalar(.5); v.position.set(.78, .15, .42); v.rotation.y = -.35; g.add(v); } g.position.y = -.35; return { g: grupo(g), x: .3, y: .5, z: 0 };
+      const g = grupo(base, tec, pad, tapa); g.position.y = -.35; return { g: grupo(g), x: .3, y: .5, z: 0 };
     },
     visor(id) {
       const w = 1.24, h = .66, g = new T.Group(), extr = (a, b, q, p, m, z) => malla(new T.ExtrudeGeometry(redondo(a, b, q), { depth: p, bevelEnabled: true, bevelSize: .03, bevelThickness: .04, bevelSegments: 5, curveSegments: 14 }), m, 0, 0, z);
@@ -96,13 +114,19 @@ function crearObjetos(listo) {
       return { g, x: .16, y: .62, z: 0 };
     },
     totem(id) { const w = 1.15, h = w / prop(id), p = grupo(suave(w + .06, h + .06, .06, .02, blanco), cara(w, h, .02, id, brillo(id), .0306)); p.position.set(0, .45, .06); p.rotation.x = -.5; return { g: grupo(p, suave(.24, .95, .1, .02, blanco, 0, -.08, -.02), suave(.62, .04, .44, .015, blanco, 0, -.57, 0)), x: .22, y: .5, z: 0 }; },
-    arco(id, col, lema) {
-      const g = new T.Group(), W = 1.5, H = 1.35, a = .3, d = .3, m = papel(col, { roughness: .4 }), f = foto(lema), v = new T.MeshStandardMaterial({ color: '#c6f500', roughness: .6 }); void f;
+    arco(id, col) {
+      const g = new T.Group(), W = 1.5, H = 1.35, a = .3, d = .3, m = papel(col, { roughness: .4 }), v = new T.MeshStandardMaterial({ color: '#c6f500', roughness: .6 });
       for (const s of [-1, 1]) g.add(malla(new T.BoxGeometry(a, H, d), [v, v, v, v, m, m], s * (W - a) / 2, -.1, 0));
       const h = W / prop(id); g.add(caja(W, h, d, v, 0, H / 2 - .1 + h / 2, 0), malla(new T.PlaneGeometry(W, h), brillo(id), 0, H / 2 - .1 + h / 2, d / 2 + .001)); return { g, x: .08, y: .55, z: 0 };
     },
     pantalla(id) { const a = prop(id), w = Math.sqrt(1.25 * a), h = w / a; return { g: grupo(suave(w + .05, h + .05, .05, .02, oscuro), malla(new T.PlaneGeometry(w, h), brillo(id), 0, 0, .0255), suave(w * .5, h * .5, .07, .03, oscuro, 0, 0, -.05), caja(.09, .3, .04, metal, 0, -h / 2 - .1, -.06), suave(.5, .025, .3, .01, metal, 0, -h / 2 - .25, -.02)), x: .1, y: .5, z: 0 }; },
-    figura(id) { const g = new T.Group(), a = prop(id), n = 16, m = papel(id, { alphaTest: .5, roughness: .4, color: '#fff', emissive: '#fff', emissiveMap: foto(id), emissiveIntensity: .55, side: T.DoubleSide }), b = papel(id, { alphaTest: .5, color: '#b9a468', roughness: .45, metalness: .3, side: T.DoubleSide }); for (let i = 0; i < n; i++) { const t = i / (n - 1) * 2 - 1, s = 1 - .1 * t * t; const c = malla(new T.PlaneGeometry(1.2 * s, 1.2 / a * s), i === 0 || i === n - 1 ? m : b, 0, 0, t * .11); g.add(c); } return { g, x: .05, y: .5, z: 0 }; }
+    // El modelo de Blender, con sus materiales metálicos (pirana.py)
+    modelo({ v, n, i }, color, orm) {
+      const bytes = t => Uint8Array.from(atob(t), c => c.charCodeAt(0)).buffer, q = new Int16Array(bytes(v)), g = new T.BufferGeometry(), uv = new Float32Array(q.length / 3 * 2);
+      for (let k = 0; k < q.length / 3; k++) { uv[k * 2] = q[k * 3] / 65000 + .5; uv[k * 2 + 1] = q[k * 3 + 1] / 65000 + .5; }
+      g.setAttribute('position', new T.BufferAttribute(Float32Array.from(q, a => a / 65000), 3)); g.setAttribute('normal', new T.BufferAttribute(Float32Array.from(new Int8Array(bytes(n)), a => a / 40), 3)); g.setAttribute('uv', new T.BufferAttribute(uv, 2)); g.setIndex(new T.BufferAttribute(new Uint32Array(bytes(i)), 1));
+      const o = foto(orm); o.colorSpace = ''; return { g: grupo(new T.Mesh(g, new T.MeshStandardMaterial({ map: foto(color), roughnessMap: o, metalnessMap: o, metalness: 1, roughness: 1, envMapIntensity: 2.6 }))), x: .08, y: .5, z: 0 };
+    }
   };
 
   const objetos = {}, V = new T.Matrix4(), P = new T.Matrix4();

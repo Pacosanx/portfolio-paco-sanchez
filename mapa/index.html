@@ -1,32 +1,33 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8">
 <title>Mapa de proyectos</title>
-<meta name="claude:search" content="Grafo en 3D de un portfolio de diseño, en la línea de Cosmograph. Cada proyecto es un objeto 3D (libro, celular, notebook, visor), los puntos que lo rodean son sus imágenes y videos, y los colores lo agrupan por tipo de diseño, formato, técnica o herramienta. Se gira, se entra con la rueda y se toca un proyecto o un grupo para ver sus conexiones. Líneas finas y puntos de color sobre negro.">
+<meta name="claude:search" content="Grafo en 3D de un portfolio de diseño, en la línea de Cosmograph. Cada pieza es un objeto 3D (libro, afiche, celular, notebook, visor), una línea blanca une las de un mismo proyecto y los puntos que la rodean son sus etiquetas, con un color por categoría: tipo de diseño, formato, técnica y herramienta. Se gira, se entra con la rueda y se toca una pieza o un punto para ver con qué se conecta. Líneas finas y puntos de color sobre negro.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="mapa.css">
 </head><body>
-<section id="lienzo" tabindex="0" aria-label="Grafo en 3D de los proyectos. Flechas para girar, más y menos para acercar. Los mismos grupos y proyectos están en la lista.">
+<section id="lienzo" tabindex="0" aria-label="Grafo en 3D de las piezas del portfolio. Flechas para girar, más y menos para acercar. Los mismos grupos y piezas están en la lista.">
   <canvas id="grafo" aria-hidden="true"></canvas>
   <div id="nombres" aria-hidden="true"></div>
   <p id="globo" aria-hidden="true"></p>
 </section>
 <nav id="guia" aria-label="Grupos">
   <h1>Mapa de proyectos</h1>
-  <form id="buscar" role="search"><input id="q" list="opciones" type="search" placeholder="Buscar" aria-label="Buscar proyecto o etiqueta" autocomplete="off"><datalist id="opciones"></datalist></form>
+  <form id="buscar" role="search"><input id="q" list="opciones" type="search" placeholder="Buscar" aria-label="Buscar pieza o etiqueta" autocomplete="off"><datalist id="opciones"></datalist></form>
   <p id="estado" role="status"></p>
   <h2>Agrupar por</h2>
   <div id="orden" role="group" aria-label="Agrupar por"></div>
   <ul id="grupos"></ul>
   <h2>Hilos</h2>
   <ul id="hilos"></ul>
-  <p class="clave">Cada punto es una imagen o un video del proyecto. Acercate o elegí un proyecto para abrirlos.</p>
+  <p class="clave">Cada objeto es una pieza y las líneas blancas unen las de un mismo proyecto. Cada punto es una etiqueta: el color marca la categoría y el tamaño, cuántas piezas la comparten.</p>
 </nav>
 <aside id="panel" aria-live="polite" hidden></aside>
 <div id="zoom"><button type="button" id="giro"></button><button type="button" data-z=".75" aria-label="Acercar">+</button><button type="button" data-z="1.33" aria-label="Alejar">−</button><button type="button" data-z="0">Ver todo</button></div>
 <script src="datos.js"></script>
-<script src="piezas.js"></script>
+<script src="imagenes.js"></script>
 <script src="texturas.js"></script>
+<script src="pirana.js"></script>
 <script src="three.js"></script>
 <script src="objetos.js"></script>
 <script src="mapa.js"></script>
