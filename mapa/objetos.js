@@ -1,20 +1,21 @@
 // Cada pieza como objeto 3D: libro, afiche, celular, notebook, visor, etc. Los modelos se arman acá con three.js (three.js)
 // y las imágenes de texturas.js; el de Piraña es el original de Blender (pirana.js). crearObjetos() devuelve null si el navegador no tiene WebGL 2.
 const FORMAS = {
-  'pericarion.vr': ['visor', 'pericarion_vr'], 'pericarion.demo': ['pantalla', 'pericarion_demo'], 'pericarion.web': ['notebook', 'pericarion'],
+  'pericarion.vr': ['visor', 'pericarion_vr'], 'pericarion.demo': ['escritorio', 'pericarion_demo'], 'pericarion.web': ['notebook', 'pericarion'],
   'metaphex.video': ['pantalla', 'metaphex_video'], 'metaphex.web': ['notebook', 'metaphex'], fachada: ['notebook', 'fachada'], espora: ['notebook', 'espora'],
-  'maradona.editorial': ['abierto', 'maradona', '#111'], 'maradona.web': ['notebook', 'maradona_web'], 'maradona.vr': ['visor', 'maradona_vr'],
-  'sonidos.vr': ['visor', 'sonidos'], 'sonidos.web': ['notebook', 'sonidos_web'], 'sonidos.afiche': ['papel', 'inmson'], pesadilla: ['visor', 'pesadilla'], micromundos: ['totem', 'micromundos'],
-  espacial: ['abierto', 'espacial', '#111'], tipografico: ['abierto', 'tipografico', '#151515'], registros: ['abierto', 'registros', '#0c2340'], vaiven: ['cerrado', 'vaiven', 'vaiven_dorso', '#e9e4da'],
-  esquematica: ['papel', 'esquematica'], maldad: ['papel', 'maldad'], 'dillom.publicacion': ['abierto', 'dillom', '#8c1713'], 'dillom.afiche': ['papel', 'dillom_afiche'], 'afiche.afiche': ['papel', 'afiche'], 'afiche.brochure': ['cerrado', 'afiche_tapa', 'afiche_dorso', '#e6cf1c'],
-  'mutar1.afiches': ['papel', 'mutar1_a', 'mutar1_c', 'mutar1_b'], 'mutar1.redes': ['celulares', 'mutar1_t1', 'mutar1_t2'], 'mutar1.arco': ['arco', 'mutar1', 'mutar1_col'], 'mutar1.objetos': ['objetos', 'mutar1_remeras', 'mutar1_bolsa', 'mutar1_pin2', 'mutar1_pin'],
-  'mutar2.afiches': ['papel', 'mutar2_a', 'mutar2_b'], 'mutar2.redes': ['celulares', 'mutar2_t1', 'mutar2_t2', 'mutar2_t3'], 'mutar2.arco': ['arco', 'mutar2', 'mutar2_col'], 'mutar2.objetos': ['objetos', 'mutar2_remeras', 'mutar2_bolsa', 'mutar2_pin', 'mutar2_pin2'],
+  'maradona.editorial': ['libro', 'maradona', '#111', 1], 'maradona.web': ['notebook', 'maradona_web'], 'maradona.vr': ['visor', 'maradona_vr'],
+  'sonidos.vr': ['visor', 'sonidos'], 'sonidos.web': ['notebook', 'sonidos_web'], pesadilla: ['visor', 'pesadilla'], micromundos: ['totem', 'micromundos'],
+  espacial: ['libro', 'espacial', '#111', 4], tipografico: ['libro', 'tipografico', '#151515', 0], registros: ['libro', 'registros', '#0c2340', 5], vaiven: ['libro', 'vaiven', '#111', 0, 'vaiven', 'vaiven_dorso', '#e9e4da'],
+  esquematica: ['papel', 'esquematica'], maldad: ['papel', 'maldad'], 'dillom.publicacion': ['libro', 'dillom', '#8c1713', 1], 'dillom.afiche': ['papel', 'dillom_afiche'], 'afiche.afiche': ['papel', 'afiche'], 'afiche.brochure': ['libro', 'afiche', '#e6cf1c', 0, 'afiche_tapa', 'afiche_dorso', '#e6cf1c'],
+  'mutar1.afiches': ['papel', 'mutar1_a', 'mutar1_c', 'mutar1_b'], 'mutar1.redes': ['celulares', 'mutar1_t1', 'mutar1_t2'], 'mutar1.objetos': ['objetos', 'mutar1_remeras', 'mutar1_bolsa', 'mutar1_pin2', 'mutar1_pin'],
+  'mutar2.afiches': ['papel', 'mutar2_a', 'mutar2_b'], 'mutar2.redes': ['celulares', 'mutar2_t1', 'mutar2_t2', 'mutar2_t3'], 'mutar2.objetos': ['objetos', 'mutar2_remeras', 'mutar2_bolsa', 'mutar2_pin', 'mutar2_pin2'],
   lenguajes: ['laminas', 'lenguajes_d', 'lenguajes_c', 'lenguajes_b', 'lenguajes_a'], ilustracion: ['laminas', 'ilustracion_c', 'ilustracion_b', 'ilustracion_a'],
   historias: ['celulares', 'historias_a', 'historias_c', 'historias_b'], nexo: ['celulares', 'nexo_a', 'nexo_b'], filtros: ['celulares', 'filtros'],
   motion: ['pantalla', 'motion'], cinetica: ['pantalla', 'cinetica'], darkside: ['pantalla', 'darkside'], pirana: ['modelo', PIRANA, 'pirana', 'pirana_orm']
 };
 
 Object.assign(TEXTURAS, { pirana: PIRANA.color, pirana_orm: PIRANA.orm });
+for (const id in PAGINAS) PAGINAS[id].forEach((p, i) => { TEXTURAS[`${id}_p${i}`] = p; });
 
 function crearObjetos(listo) {
   const T = THREE; let r;
@@ -50,18 +51,36 @@ function crearObjetos(listo) {
   }
   const hojaEn = (w, h, f, m) => hoja(w, h, f, m, 0, 1, 14);
   const hacer = {
-    abierto(id, tapa) {
-      const h = 1, w = prop(id) / 2, e = .075, g = new T.Group(), perfil = t => .012 + e * (1 - Math.exp(-t * 11)) * (1 - .55 * t);
-      for (const lado of [-1, 1]) {
-        const m = new T.Group(), z = u => perfil(lado > 0 ? u : 1 - u), pag = hoja(w, h, z, papel(id), lado > 0 ? .5 : 0, lado > 0 ? 1 : .5); pag.position.x = lado * w / 2; m.add(pag);
-        const n = 28, v = [], ix = []; // canto de las hojas: arriba, abajo y al costado
+    // Libro que se hojea. pos es la doble página a la vista; la fracción es la hoja en el aire y -1, el libro cerrado (si tiene portada).
+    libro(id, tapa, inicio, portada, dorso, lomo) {
+      const total = PAGINAS[id].length, h = 1, w = prop(`${id}_p${inicio}`) / 2, n = 28, limitar = v => Math.max(0, Math.min(1, v)), libro = new T.Group(), g = grupo(libro), perfil = t => .012 + .075 * (1 - Math.exp(-t * 11)) * (1 - .55 * t);
+      const lados = [-1, 1].map(lado => {
+        const m = new T.Group(), taco = new T.Group(), mat = papel(`${id}_p${inicio}`), pag = hoja(w, h, u => perfil(lado > 0 ? u : 1 - u), mat, lado > 0 ? .5 : 0, lado > 0 ? 1 : .5); pag.position.x = lado * w / 2; taco.add(pag);
+        const v = [], ix = []; // canto de las hojas: arriba, abajo y al costado
         const muro = pts => { const b = v.length / 3; pts.forEach(q => v.push(...q)); for (let i = 0; i < pts.length - 2; i += 2) ix.push(b + i, b + i + 1, b + i + 2, b + i + 1, b + i + 3, b + i + 2); };
         for (const y of [-h / 2, h / 2]) muro([...Array(n + 1)].flatMap((_, i) => { const t = i / n; return [[lado * w * t, y, 0], [lado * w * t, y, perfil(t)]]; }));
         muro([[lado * w, -h / 2, 0], [lado * w, -h / 2, perfil(1)], [lado * w, h / 2, 0], [lado * w, h / 2, perfil(1)]]);
-        const c = new T.BufferGeometry(); c.setAttribute('position', new T.BufferAttribute(new Float32Array(v), 3)); c.setIndex(ix); c.computeVertexNormals(); m.add(new T.Mesh(c, new T.MeshStandardMaterial({ color: '#cfc8ba', roughness: 1, side: T.DoubleSide })));
-        m.add(caja(w + .02, h + .03, .014, liso(tapa, .6), lado * (w / 2 + .008), 0, -.008)); m.rotation.y = -lado * .13; g.add(m);
-      }
-      return { g, x: -.32, y: .4, z: .05 };
+        const c = new T.BufferGeometry(); c.setAttribute('position', new T.BufferAttribute(new Float32Array(v), 3)); c.setIndex(ix); c.computeVertexNormals(); taco.add(new T.Mesh(c, new T.MeshStandardMaterial({ color: '#cfc8ba', roughness: 1, side: T.DoubleSide })));
+        m.add(taco, caja(w + .02, h + .03, .014, liso(tapa, .6), lado * (w / 2 + .008), 0, -.008)); libro.add(m); return { lado, m, taco, mat };
+      });
+      const pos0 = new T.PlaneGeometry(1, h, n, 6), uv = pos0.attributes.uv, p = pos0.attributes.position, us = Array.from({ length: p.count }, (_, i) => uv.getX(i)), frente = new T.Mesh(pos0, papel(`${id}_p${inicio}`)), reves = new T.Mesh(pos0.clone(), papel(`${id}_p${inicio}`, { side: 1 }));
+      reves.geometry.setAttribute('position', p); reves.geometry.setAttribute('normal', pos0.attributes.normal); us.forEach((t, i) => reves.geometry.attributes.uv.setX(i, .5 - t / 2)); const aire = grupo(frente, reves); aire.frustumCulled = false; libro.add(aire);
+      const cerrado = portada && hacer.cerrado(portada, dorso, lomo); if (cerrado) g.add(cerrado.g);
+      const crece = cerrado ? Math.hypot(w, h / 2) / Math.hypot(w / 2, h / 2) * .95 : 1;
+      const r = { g, total, inicio, razon: 2 * w / h, conTapa: !!cerrado, x: -.32, y: .4, z: .05, paginas: () => PAGINAS[id].map((_, i) => foto(`${id}_p${i}`)),
+        mover(pos) {
+          const i = Math.floor(pos), u = pos - i, a = limitar(pos + 1), ya = cerrado && pos <= -1; if (cerrado) cerrado.g.visible = ya; libro.visible = !ya;
+          g.scale.setScalar(crece + (1 - crece) * a); if (cerrado) { r.x = cerrado.x + (-.32 - cerrado.x) * a; r.y = cerrado.y + (.4 - cerrado.y) * a; r.z = cerrado.z + (.05 - cerrado.z) * a; libro.position.x = -w / 2 * (1 - a); }
+          if (ya) return; const giro = .13 * a, grueso = q => total < 2 ? .6 : .35 + .65 * limitar(q / (total - 1)), zs = [grueso(pos), grueso(total - 1 - pos)];
+          lados.forEach((l, k) => { l.m.rotation.y = -l.lado * giro; l.taco.scale.z = zs[k]; const j = k && u ? i + 1 : i; l.m.visible = k || j >= 0; if (j >= 0) l.mat.map = foto(`${id}_p${j}`); });
+          aire.visible = u > 0; if (!u) return; const tp = i < 0; frente.material.map = foto(tp ? portada : `${id}_p${i}`); reves.material.map = foto(`${id}_p${i + 1}`);
+          // la hoja gira sobre el lomo y se curva: la punta va más atrasada que la base
+          const ang = giro + (Math.PI - 2 * giro) * u, curva = Math.sin(Math.PI * u) * (tp ? .15 : .95), lado = Math.cos(Math.PI * u), z = zs[1] * (1 - u) + zs[0] * u, xs = [0], hs = [0];
+          const en = t => ang + curva * (.55 - t); for (let k = 1; k <= n; k++) { const q = en((k - .5) / n); xs[k] = xs[k - 1] + Math.cos(q) * w / n; hs[k] = hs[k - 1] + Math.sin(q) * w / n; }
+          us.forEach((t, k) => { const c = Math.round(t * n), q = en(t), e = (perfil(t) * z + .004) * lado; p.setX(k, xs[c] - Math.sin(q) * e); p.setZ(k, hs[c] + Math.cos(q) * e + .004); uv.setX(k, tp ? t : .5 + t / 2); });
+          p.needsUpdate = uv.needsUpdate = true; pos0.computeVertexNormals(); pos0.attributes.normal.needsUpdate = true;
+        } };
+      r.mover(cerrado ? -.0001 + 0 : inicio); return r;
     },
     cerrado(id, dorso, lomo) {
       const h = 1, w = prop(id), d = .085;
@@ -108,18 +127,29 @@ function crearObjetos(listo) {
     visor(id) {
       const w = 1.24, h = .66, g = new T.Group(), extr = (a, b, q, p, m, z) => malla(new T.ExtrudeGeometry(redondo(a, b, q), { depth: p, bevelEnabled: true, bevelSize: .03, bevelThickness: .04, bevelSegments: 5, curveSegments: 14 }), m, 0, 0, z);
       g.add(extr(w - .04, h - .04, .24, .26, blanco, 0), extr(w - .2, h - .14, .2, .2, goma, -.22), cara(w - .02, h - .02, .25, id, goma, .302), cara(w - .09, h - .09, .22, id, brillo(id), .306));
-      const cinta = (rx, rz, y, inc, alto) => { const n = 48, geo = new T.PlaneGeometry(1, alto, n, 1), p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const a = Math.PI * (p.getX(i) + .5); p.setXYZ(i, -Math.cos(a) * rx, p.getY(i) + y + Math.sin(a) * inc, .05 - Math.sin(a) * rz); } geo.computeVertexNormals(); return new T.Mesh(geo, new T.MeshStandardMaterial({ color: '#d7d5d0', roughness: .85, side: T.DoubleSide })); };
-      g.add(cinta(.62, .95, 0, .05, .13)); // cinta de la nuca
-      const n = 30, geo = new T.PlaneGeometry(.12, 1, 1, n), p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const a = Math.PI / 2 * (p.getY(i) + .5); p.setXYZ(i, p.getX(i), .05 + Math.sin(a) * .42 + .24 * Math.sin(a * 2), -.88 * Math.cos(a)); } geo.computeVertexNormals(); g.add(new T.Mesh(geo, new T.MeshStandardMaterial({ color: '#d7d5d0', roughness: .85, side: T.DoubleSide })));
+      // correa: una banda sale de los costados del visor y rodea la nuca; otra va del borde de arriba a la misma nuca
+      const banda = (curva, ancho, plano, m) => {
+        const n = 48, geo = new T.BoxGeometry(1, 1, 1, 1, 1, n), p = geo.attributes.position;
+        for (let i = 0; i < p.count; i++) { const t = p.getZ(i) + .5, c = curva(t), a = curva(Math.max(0, t - .01)), b = curva(Math.min(1, t + .01)), d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...d) || 1, e = p.getX(i) * ancho(t), f = p.getY(i) * .035;
+          if (plano) p.setXYZ(i, c[0] + d[2] / l * f, c[1] + e, c[2] - d[0] / l * f); else p.setXYZ(i, c[0] + e, c[1] + d[2] / l * f, c[2] - d[1] / l * f); }
+        geo.computeVertexNormals(); return new T.Mesh(geo, m);
+      };
+      const tela = new T.MeshStandardMaterial({ color: '#cfccc5', roughness: .9, side: T.DoubleSide }), fondo = -.98;
+      g.add(banda(t => { const a = Math.PI * t, s = Math.sin(a); return [-Math.cos(a) * (.615 - .05 * s), -.02 * s, .12 + (fondo - .12) * s ** .8]; }, t => .13 + .17 * Math.sin(Math.PI * t) ** 8, true, tela));
+      g.add(banda(t => { const q = 1 - t, b = [q ** 3, 3 * q * q * t, 3 * q * t * t, t ** 3]; return [0, b[0] * .29 + b[1] * .6 + b[2] * .62 + b[3] * .06, b[0] * .14 - b[1] * .1 - b[2] * .82 + b[3] * fondo]; }, () => .13, false, tela));
+      for (const s of [-1, 1]) g.add(suave(.05, .2, .26, .022, blanco, s * .615, 0, .12)); g.add(suave(.17, .05, .12, .02, blanco, 0, .315, .13));
       return { g, x: .16, y: .62, z: 0 };
     },
     totem(id) { const w = 1.15, h = w / prop(id), p = grupo(suave(w + .06, h + .06, .06, .02, blanco), cara(w, h, .02, id, brillo(id), .0306)); p.position.set(0, .45, .06); p.rotation.x = -.5; return { g: grupo(p, suave(.24, .95, .1, .02, blanco, 0, -.08, -.02), suave(.62, .04, .44, .015, blanco, 0, -.57, 0)), x: .22, y: .5, z: 0 }; },
-    arco(id, col) {
-      const g = new T.Group(), W = 1.5, H = 1.35, a = .3, d = .3, m = papel(col, { roughness: .4 }), v = new T.MeshStandardMaterial({ color: '#c6f500', roughness: .6 });
-      for (const s of [-1, 1]) g.add(malla(new T.BoxGeometry(a, H, d), [v, v, v, v, m, m], s * (W - a) / 2, -.1, 0));
-      const h = W / prop(id); g.add(caja(W, h, d, v, 0, H / 2 - .1 + h / 2, 0), malla(new T.PlaneGeometry(W, h), brillo(id), 0, H / 2 - .1 + h / 2, d / 2 + .001)); return { g, x: .08, y: .55, z: 0 };
-    },
     pantalla(id) { const a = prop(id), w = Math.sqrt(1.25 * a), h = w / a; return { g: grupo(suave(w + .05, h + .05, .05, .02, oscuro), malla(new T.PlaneGeometry(w, h), brillo(id), 0, 0, .0255), suave(w * .5, h * .5, .07, .03, oscuro, 0, 0, -.05), caja(.09, .3, .04, metal, 0, -h / 2 - .1, -.06), suave(.5, .025, .3, .01, metal, 0, -h / 2 - .25, -.02)), x: .1, y: .5, z: 0 }; },
+    escritorio(id) { // pantalla con teclado y mouse
+      const g = hacer.pantalla(id).g, a = prop(id), alto = Math.sqrt(1.25 * a) / a, y = -alto / 2 - .262, c = document.createElement('canvas'); c.width = 640; c.height = 220; const k = c.getContext('2d'); k.fillStyle = '#1b1c1f'; k.fillRect(0, 0, 640, 220); k.fillStyle = '#54575e';
+      for (let f = 0; f < 5; f++) for (let i = 0; i < 15; i++) if (f < 4 || i < 3 || i > 10) k.fillRect(10 + i * 41.5, 10 + f * 41, 35, 34); k.fillRect(10 + 3 * 41.5, 174, 8 * 41.5 - 6, 34);
+      const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; const tapa = malla(new T.PlaneGeometry(.92, .315), new T.MeshStandardMaterial({ map: t, roughness: .7 }), 0, .0205, 0); tapa.rotation.x = -Math.PI / 2;
+      const teclado = grupo(suave(.96, .04, .35, .015, metal), tapa); teclado.position.set(-.12, y + .02, .56); teclado.rotation.x = .16;
+      const cuerpo = malla(new T.SphereGeometry(1, 32, 20), blanco); cuerpo.scale.set(.085, .06, .135); const mouse = grupo(cuerpo, caja(.004, .02, .11, goma, 0, .05, -.06), caja(.02, .02, .045, goma, 0, .055, -.06)); mouse.position.set(.56, y + .03, .56); mouse.rotation.y = -.12;
+      g.add(teclado, mouse); return { g, x: .56, y: .5, z: 0 };
+    },
     // El modelo de Blender, con sus materiales metálicos (pirana.py)
     modelo({ v, n, i }, color, orm) {
       const bytes = t => Uint8Array.from(atob(t), c => c.charCodeAt(0)).buffer, q = new Int16Array(bytes(v)), g = new T.BufferGeometry(), uv = new Float32Array(q.length / 3 * 2);
@@ -130,16 +160,17 @@ function crearObjetos(listo) {
   };
 
   const objetos = {}, V = new T.Matrix4(), P = new T.Matrix4();
-  for (const f of Object.values(FORMAS)) f.slice(1).filter(t => TEXTURAS[t]).forEach(foto);
+  for (const [forma, ...a] of Object.values(FORMAS)) { if (forma === 'libro') foto(`${a[0]}_p${a[2]}`); a.slice(forma === 'libro' ? 3 : 0).filter(t => TEXTURAS[t]).forEach(foto); }
   Promise.all(cargas).then(() => { // se arma cuando se conocen las proporciones; el centro y el tamaño quedan normalizados
-    for (const id in FORMAS) { const [forma, ...args] = FORMAS[id], o = hacer[forma](...args), s = new T.Box3().setFromObject(o.g).getBoundingSphere(new T.Sphere()); o.g.position.sub(s.center); const raiz = grupo(grupo(o.g)); raiz.scale.setScalar(1 / s.radius); raiz.children[0].rotation.order = 'XYZ'; const fin = grupo(raiz); fin.visible = false; escena.add(fin); objetos[id] = { fin, giro: raiz.children[0], ...o }; }
+    for (const id in FORMAS) { const [forma, ...args] = FORMAS[id], o = hacer[forma](...args), s = new T.Box3().setFromObject(o.g).getBoundingSphere(new T.Sphere()); o.g.position.sub(s.center); const raiz = grupo(grupo(o.g)); raiz.scale.setScalar(1 / s.radius); raiz.children[0].rotation.order = 'XYZ'; const fin = grupo(raiz); fin.visible = false; escena.add(fin); objetos[id] = Object.assign(o, { fin, giro: raiz.children[0] }); if (o.conTapa) o.mover(-1); }
     listo();
   });
 
   return {
-    lienzo: r.domElement, tiene: id => !!objetos[id],
+    lienzo: r.domElement, tiene: id => !!objetos[id], libro: id => objetos[id]?.mover && objetos[id],
+    leer: id => Promise.all(objetos[id].paginas().map(t => t.image.decode?.().catch(() => {}))),
     // Dibuja cada objeto en su recorte de una misma lámina, con la perspectiva exacta que le toca en el mapa.
-    // pedidos: { id, x, y (pantalla), rs (radio en px), h (distancia), r (radio en el mundo), luz, giro, inclina }
+    // pedidos: { id, x, y (pantalla), rs (radio en px), h (distancia), r (radio en el mundo), luz, giro, inclina, frente (0 a 1, mira de frente) }
     pintar(pedidos, { W, H, F, ox, oy, dpr }) {
       const van = pedidos.filter(o => objetos[o.id]).map(o => { const x = Math.max(0, Math.floor(o.x - o.rs)), y = Math.max(0, Math.floor(o.y - o.rs)); return { o, x, y, w: Math.min(W, Math.ceil(o.x + o.rs)) - x, h: Math.min(H, Math.ceil(o.y + o.rs)) - y }; }).filter(t => t.w > 2 && t.h > 2).sort((a, b) => b.h - a.h);
       const LW = 2048, LH = 2048; let e = dpr, cabe = false;
@@ -149,7 +180,7 @@ function crearObjetos(listo) {
         const { o } = t, b = objetos[o.id], n = Math.max(1, o.h - o.r * 1.6), f = o.h + o.r * 2;
         P.set(2 * F / t.w, 0, 1 - 2 * (ox - t.x) / t.w, 0, 0, 2 * F / t.h, 2 * (oy - t.y) / t.h - 1, 0, 0, 0, -(f + n) / (f - n), -2 * f * n / (f - n), 0, 0, -1, 0);
         camara.projectionMatrix.copy(P); camara.projectionMatrixInverse.copy(P).invert();
-        b.fin.position.set((o.x - ox) * o.h / F, -(o.y - oy) * o.h / F, -o.h); b.fin.scale.setScalar(o.r); b.giro.rotation.set(b.x + o.inclina, b.y + o.giro, b.z); b.fin.visible = true;
+        b.fin.position.set((o.x - ox) * o.h / F, -(o.y - oy) * o.h / F, -o.h); b.fin.scale.setScalar(o.r); const fr = o.frente || 0; b.giro.rotation.set(b.x * (1 - .3 * fr) + o.inclina * (1 - .5 * fr), (b.y + o.giro) * (1 - .75 * fr), b.z * (1 - fr)); b.fin.visible = true;
         r.toneMappingExposure = o.luz; const y = LH - t.py - t.ph; r.setViewport(t.px, y, t.pw, t.ph); r.setScissor(t.px, y, t.pw, t.ph); r.render(escena, camara); b.fin.visible = false;
         sale[o.id] = t;
       }

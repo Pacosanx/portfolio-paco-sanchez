@@ -55,25 +55,22 @@ def vacia(im): return ImageStat.Stat(im.convert('L')).stddev[0] < 3
 # Texturas: proyecto, pieza (número, o ruta en el repo) y recorte: 'borde' quita el fondo liso, 4 fracciones recortan, 8 enderezan
 G = 'mapa/img/'
 TEXTURAS = {
-    'maradona': ('maradona', 22, 'borde'), 'espacial': ('espacial', 3, (.255, .164, .745, .82)), 'tipografico': ('tipografico', 1, (.527, .085, .924, .915)),
-    'registros': ('registros', 0, 'borde'), 'vaiven': ('vaiven', 1, 'borde'), 'vaiven_dorso': ('vaiven', 8, 'borde'),
-    'inmson': G + 'sonidos-afiche.webp', 'sonidos_web': 'assets/inmson/dibujo-denso.jpg', 'pericarion_demo': ('assets/previews/pericarion/demo-3d.jpg', 0, 'claro'), 'metaphex_video': ('assets/previews/metaphex-03.webp', 0, (0, .1, 1, .42)),
+    'vaiven': ('vaiven', 1, 'borde'), 'vaiven_dorso': ('vaiven', 8, 'borde'),
+    'sonidos_web': 'assets/inmson/dibujo-denso.jpg', 'pericarion_demo': ('assets/previews/pericarion/demo-3d.jpg', 0, 'claro'), 'metaphex_video': G + 'metaphex-video.webp',
     'maradona_web': ('maradona', 6, None), 'maradona_vr': ('maradona', 2, None), 'dillom_afiche': ('dillom', 28, (34/237, 80/355, 168/237, 65/355, 203/237, 270/355, 56/237, 292/355)),
     'mutar1_t1': ('mutar1', 5, (.717, .058, .881, .46)), 'mutar1_t2': ('mutar1', 5, (.717, .538, .881, .94)), 'mutar1_remeras': ('mutar1', 10, (.34, .07, .69, .55), 'lima'), 'mutar1_bolsa': ('mutar1', 10, (.065, .33, .35, .96), 'lima'), 'mutar1_pin': ('mutar1', 10, (.838, .543, .939, .726)), 'mutar1_pin2': ('mutar1', 10, (.838, .315, .939, .49)),
     'mutar2_a': ('mutar2', 7, (.09, .158, .63, .7)), 'mutar2_b': ('mutar2', 7, (.645, .325, .915, .572)), 'mutar2_t1': ('mutar2', 5, (.081, .125, .344, .815)), 'mutar2_t2': ('mutar2', 5, (.366, .13, .635, .81)), 'mutar2_t3': ('mutar2', 5, (.65, .13, .918, .81)),
     'mutar2_remeras': ('mutar2', 10, (.335, .075, .745, .505), 'lima'), 'mutar2_bolsa': ('mutar2', 10, (.03, .355, .31, .915), 'lima'), 'mutar2_pin': ('mutar2', 10, (.855, .109, .958, .277)), 'mutar2_pin2': ('mutar2', 10, (.855, .521, .958, .69)),
-    'dillom': ('dillom', 2, (67/325, 96/209, 211/325, 42/209, 257/325, 112/209, 114/325, 175/209)), 'afiche': ('afiche', 0, None), 'afiche_tapa': ('afiche', 1, None), 'afiche_dorso': ('afiche', 2, None),
+    'afiche': ('afiche', 0, None), 'afiche_tapa': ('afiche', 1, None), 'afiche_dorso': ('afiche', 2, None),
     'esquematica': ('esquematica', 2, None), 'maldad': ('maldad', 2, None),
     'mutar1_a': ('mutar1', 7, (.1, .195, .605, .695)), 'mutar1_b': ('mutar1', 5, (.115, .615, .279, .949)), 'mutar1_c': ('mutar1', 5, (.287, .615, .449, .949)),
-    'mutar1': ('mutar1', 3, (0, 0, 1, .5)), 'mutar1_col': ('mutar1', 0, None),
-    'mutar2': G + 'mutar2.webp', 'mutar2_col': ('mutar2', 0, None),
     'lenguajes_a': ('lenguajes', 5, None), 'lenguajes_b': ('lenguajes', 2, None), 'lenguajes_c': ('lenguajes', 6, None), 'lenguajes_d': ('lenguajes', 1, None),
     'ilustracion_a': G + 'ilustracion.webp', 'ilustracion_b': ('ilustracion', 2, None), 'ilustracion_c': ('ilustracion', 4, None),
     'historias_a': ('historias', 0, None), 'historias_b': ('historias', 2, None), 'historias_c': ('historias', 3, None), 'nexo_a': ('nexo', 1, None), 'nexo_b': ('nexo', 3, None), 'filtros': G + 'filtros.webp',
     'metaphex': G + 'metaphex.webp', 'fachada': G + 'fachada.webp', 'espora': G + 'espora.webp', 'pericarion': 'assets/development/pericarion/web-cerca.jpg', 'pericarion_vr': 'assets/previews/pericarion/vr-1.jpg',
     'sonidos': G + 'sonidos.webp', 'pesadilla': ('pesadilla', 1, 'claro'), 'micromundos': ('micromundos', 2, None), 'motion': G + 'motion.webp', 'cinetica': G + 'cinetica.webp', 'darkside': G + 'darkside.webp',
 }
-def textura(t):
+def textura(t, medida=(640, 640), calidad=78):
     ruta, n, corte, *mas = (t, 0, None) if isinstance(t, str) else t
     im = abrir('/' + ruta if '/' in ruta else piezas(ruta)[n]); w, h = im.size
     if corte == 'borde':
@@ -84,9 +81,27 @@ def textura(t):
     elif corte and len(corte) == 4: im = im.crop([int(v * (w, h)[k % 2]) for k, v in enumerate(corte)])
     elif corte:
         q = [(corte[k] * w, corte[k + 1] * h) for k in range(0, 8, 2)]; lados = [math.dist(q[0], q[1]), math.dist(q[0], q[3])]; im = im.transform([int(v * 900 / max(lados)) for v in lados], Image.QUAD, [*q[0], *q[3], *q[2], *q[1]], Image.BICUBIC)
-    if mas: # quita el fondo verde lima
+    if mas == ['margen']: im = im.crop((int(im.width * .006), int(im.height * .012), int(im.width * .984), int(im.height * .955)))
+    elif mas: # quita el fondo verde lima
         c = im.convert('RGB').split(); mx = ImageChops.lighter(c[0], c[1]); fondo = ImageChops.multiply(mx.point(lambda v: 255 if v > 62 else 0), ImageChops.subtract(mx, c[2]).point(lambda v: 255 if v > 45 else 0)); im = im.convert('RGBA'); im.putalpha(ImageChops.invert(fondo).filter(ImageFilter.MedianFilter(7)))
-    im.thumbnail((640, 640) if im.height < im.width * 3 else (300, 1160), Image.LANCZOS); b = io.BytesIO(); im.save(b, 'WEBP', quality=78); return base64.b64encode(b.getvalue()).decode()
+    im.thumbnail(medida if im.height < im.width * 3 else (300, 1160), Image.LANCZOS); b = io.BytesIO(); im.save(b, 'WEBP', quality=calidad); return base64.b64encode(b.getvalue()).decode()
+
+# Páginas de los editoriales, que se hojean en el mapa: pieza, versión en Behance y recortes de cada doble página (en px de esa versión;
+# 'borde' quita el fondo liso; 8 números son las esquinas en fracciones, para enderezar una foto)
+E = (490, 118, 1430, 590); L, R = (270, 57, 1862, 619), (1977, 57, 3568, 619)
+PAGINAS = {
+    'maradona': [(17, 'source', (968, 80, 1497, 463)), (15, 'source', (388, 134, 1533, 949)), (18, 'source', (309, 105, 1170, 723)), (19, 'source', (416, 82, 946, 459)), (20, 'source', (692, 82, 1227, 460)), (23, 'source', (695, 85, 1224, 459)), (25, 'source', (698, 85, 1223, 458)), (27, 'source', (393, 139, 1520, 940)), (28, 'source', (305, 105, 1171, 722))],
+    'espacial': [(0, 'source', E), (2, 'source', (580, 119, 938, 298)), (2, 'source', (981, 119, 1339, 298)), (2, 'source', (1385, 119, 1743, 298)), (3, 'source', E), (4, 'source', E), (9, 'source', E), (11, 'source', (378, 117, 736, 297))],
+    'tipografico': [(n, 'source', (x, 232, x + 3513, 2719)) for n, x in ((1, 4639), (2, 660), (2, 4639), (3, 660), (5, 660), (5, 4639), (6, 660))],
+    'registros': [(n, 'max_3840', c) for n, c in ((2, R), (3, L), (3, R), (4, L), (4, R), (5, R), (6, L), (6, R), (7, R))],
+    'vaiven': [(n, None, 'borde') for n in range(2, 8)],
+    'dillom': [(n, None, [v / (322, 207)[k % 2] for k, v in enumerate(q)]) for n, q in ((1, (68, 94, 220, 34, 254, 109, 110, 172)), (2, (66, 95, 209, 42, 255, 111, 113, 173)), (3, (68, 97, 221, 39, 258, 110, 110, 173)), (4, (66, 97, 221, 41, 255, 113, 109, 173)), (5, (67, 96, 206, 43, 255, 113, 109, 174)))],
+    'afiche': [(3, None, None)],
+}
+def pagina(i, n, version, corte):
+    if not version: return textura((i, n, corte, *(['margen'] if i == 'dillom' else [])), (760, 760), 68)
+    im = abrir(re.sub(r'/project_modules/[^/]+/', f'/project_modules/{version}/', piezas(i)[n])).crop(corte); im.thumbnail((760, 760), Image.LANCZOS)
+    b = io.BytesIO(); im.save(b, 'WEBP', quality=68); return base64.b64encode(b.getvalue()).decode()
 
 if __name__ == '__main__':
     salida = {}
@@ -96,3 +111,4 @@ if __name__ == '__main__':
         salida[i] = [mini(im) for im in ims]; print(i, len(piezas(i)), len(ims))
     (raiz / 'mapa/imagenes.js').write_text('// Generado por piezas.py\nconst IMAGENES = ' + json.dumps(salida, indent=0) + ';\n')
     (raiz / 'mapa/texturas.js').write_text('// Generado por piezas.py\nconst TEXTURAS = ' + json.dumps({k: textura(t) for k, t in TEXTURAS.items()}, indent=0) + ';\n')
+    (raiz / 'mapa/paginas.js').write_text('// Generado por imagenes.py\nconst PAGINAS = ' + json.dumps({i: [pagina(i, *h) for h in hs] for i, hs in PAGINAS.items()}, indent=0) + ';\n')

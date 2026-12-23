@@ -1,5 +1,5 @@
 // Datos del mapa. Cada objeto del mapa es una pieza. Un proyecto con varias las enumera en «piezas»: cada una hereda
-// las etiquetas del proyecto y cambia las que escribe. «imagenes» son números de la lista de imagenes.js.
+// las etiquetas del proyecto y cambia las que escribe. «imagenes» son números de la lista de imagenes.js y «foto», una imagen de img/ para presentarla.
 // Para reclasificar, cambiá las etiquetas (separadas por «·»). La primera de cada categoría es la principal: define el grupo.
 // Una etiqueta existe porque alguna pieza la usa: si dos piezas la escriben igual, quedan conectadas.
 const SITIO = 'https://pacosanx.github.io/portfolio-paco-sanchez/';
@@ -41,9 +41,9 @@ const PROYECTOS = [
     tecnica: 'Modelado y escena 3D · Sonido interactivo · Animación',
     herramienta: 'TouchDesigner · After Effects · Spline · Webflow · Audition',
     piezas: [
-      { id: 'video', nombre: 'Video reactivo', imagenes: '14 3-13 15-22',
+      { id: 'video', nombre: 'Video reactivo', foto: 'metaphex-video', imagenes: '14 3-13 15-22',
         diseno: 'Motion', formato: 'Video', tecnica: 'Animación · Sonido interactivo', herramienta: 'TouchDesigner · After Effects · Audition' },
-      { id: 'web', nombre: 'Web', imagenes: '0-2 23',
+      { id: 'web', nombre: 'Web', foto: 'metaphex', imagenes: '0-2 23',
         diseno: 'Diseño de interacción', formato: 'Web', tecnica: 'Modelado y escena 3D', herramienta: 'Spline · Webflow' }
     ] },
   { id: 'maradona', nombre: 'Maradona Alien', anio: '2023', ruta: 'proyectos/maradona-alien/',
@@ -76,9 +76,7 @@ const PROYECTOS = [
       { id: 'vr', nombre: 'Realidad virtual', imagenes: '0-4 6',
         herramienta: 'Unity' },
       { id: 'web', nombre: 'Dibujo sonoro web', imagenes: '5',
-        diseno: 'Diseño de interacción', formato: 'Web', tecnica: 'Sonido interactivo', herramienta: 'Código web · Web Audio' },
-      { id: 'afiche', nombre: 'Afiche', imagenes: '7',
-        diseno: 'Ilustración', formato: 'Afiche', tecnica: '', herramienta: '' }
+        diseno: 'Diseño de interacción', formato: 'Web', tecnica: 'Sonido interactivo', herramienta: 'Código web · Web Audio' }
     ] },
   { id: 'esquematica', nombre: 'Esquemática', anio: '2023', ruta: 'proyectos/esquematica-microevento/',
     texto: 'Encender una hornalla, desarmado en relaciones visuales y capas de información.',
@@ -125,7 +123,7 @@ const PROYECTOS = [
   { id: 'mutar1', nombre: 'Festival Mutar V1', anio: '2024', ruta: 'proyectos/festival-sistema-grafico-v1/',
     texto: 'Primera versión de la identidad de un festival de tecnología y creatividad.',
     diseno: 'Identidad y sistemas · Motion',
-    formato: 'Afiche · Video · Redes sociales · Señalética y objetos',
+    formato: 'Afiche · Video · Redes sociales · Indumentaria y objetos',
     tecnica: 'Modelado y escena 3D · Animación',
     herramienta: '',
     piezas: [
@@ -133,15 +131,13 @@ const PROYECTOS = [
         diseno: 'Identidad y sistemas', formato: 'Afiche', tecnica: 'Modelado y escena 3D' },
       { id: 'redes', nombre: 'Redes y video', imagenes: '5 6 1',
         formato: 'Redes sociales · Video' },
-      { id: 'arco', nombre: 'Señalética', imagenes: '8 9',
-        diseno: 'Identidad y sistemas', formato: 'Señalética y objetos', tecnica: 'Modelado y escena 3D' },
       { id: 'objetos', nombre: 'Indumentaria y objetos', imagenes: '10 11',
-        diseno: 'Identidad y sistemas', formato: 'Señalética y objetos', tecnica: 'Modelado y escena 3D' }
+        diseno: 'Identidad y sistemas', formato: 'Indumentaria y objetos', tecnica: 'Modelado y escena 3D' }
     ] },
   { id: 'mutar2', nombre: 'Festival Mutar V2', anio: '2024', ruta: 'proyectos/festival-sistema-grafico/',
     texto: 'Segunda versión: un sistema modular con formas orgánicas en 3D y grilla visible.',
     diseno: 'Identidad y sistemas · Motion',
-    formato: 'Afiche · Video · Redes sociales · Señalética y objetos',
+    formato: 'Afiche · Video · Redes sociales · Indumentaria y objetos',
     tecnica: 'Modelado y escena 3D · Animación',
     herramienta: '',
     piezas: [
@@ -149,10 +145,8 @@ const PROYECTOS = [
         diseno: 'Identidad y sistemas', formato: 'Afiche', tecnica: 'Modelado y escena 3D' },
       { id: 'redes', nombre: 'Redes y video', imagenes: '5 4 0',
         formato: 'Redes sociales · Video' },
-      { id: 'arco', nombre: 'Señalética', imagenes: '8 7',
-        diseno: 'Identidad y sistemas', formato: 'Señalética y objetos', tecnica: 'Modelado y escena 3D' },
       { id: 'objetos', nombre: 'Indumentaria y objetos', imagenes: '9 10',
-        diseno: 'Identidad y sistemas', formato: 'Señalética y objetos', tecnica: 'Modelado y escena 3D' }
+        diseno: 'Identidad y sistemas', formato: 'Indumentaria y objetos', tecnica: 'Modelado y escena 3D' }
     ] },
   { id: 'motion', nombre: 'Motion Graphics', anio: '2023', ruta: 'proyectos/motion-graphics/',
     texto: 'Intervención tipográfica en video: texto, imagen y movimiento.',
