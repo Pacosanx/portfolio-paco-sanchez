@@ -11,7 +11,7 @@
   const limitar = v => Math.max(0, Math.min(1, v)), vuelta = u => u < .5 ? 2 * u * u : 1 - 2 * (1 - u) ** 2;
 
   /* Escena con un solo libro. foto(nombre) da la textura de una imagen ya cargada; w es el ancho de una página de alto 1. */
-  function crearLibro(T, { total, solapas: SOLAPAS, insertos: INSERTOS, cortes, lomo, tapas, w, foto }) {
+  function crearLibro(T, { total, solapas: SOLAPAS, insertos: INSERTOS, cortes, lomo, tapas, mate, w, foto }) {
     const n = 28, h = 1, nom = i => i < 0 ? 'tapa' : i >= total ? 'dorso' : `p${i}`;
     const liso = (color, roughness = .6) => new T.MeshStandardMaterial({ color, roughness });
     const malla = (g, m, x = 0, y = 0, z = 0) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); return o; };
@@ -96,7 +96,7 @@
       };
     })]));
 
-    const d = .02 + .0022 * total, forro = lomo === 'cover', costado = pagina({ roughness: .8 }), tapa = pagina({ roughness: .55 }), dorso = pagina(), atras = malla(new T.PlaneGeometry(w, h), dorso, 0, 0, -d / 2 - .001); atras.rotation.y = Math.PI;
+    const d = .02 + .0022 * total, forro = lomo === 'cover', costado = pagina({ roughness: .8 }), tapa = pagina({ roughness: mate ? 1 : .55 }), dorso = pagina(), atras = malla(new T.PlaneGeometry(w, h), dorso, 0, 0, -d / 2 - .001); atras.rotation.y = Math.PI;
     const espalda = caja(.008, h, d, forro ? costado : liso(lomo), -w / 2 + .0035); if (forro) { const uv = espalda.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, (1 - uv.getX(i)) * d / w); } // la tapa dobla sobre el lomo
     const cerrado = grupo(caja(w - .02, h - .025, d - .02, liso('#e8e3d8', .95)), malla(new T.PlaneGeometry(w, h), tapa, 0, 0, d / 2 + .001), caja(w, h, .01, liso(tapas), 0, 0, d / 2 - .005), caja(w, h, .01, liso(tapas), 0, 0, -d / 2 + .005), atras, espalda); g.add(cerrado);
 
@@ -204,7 +204,7 @@
         const s = this.escena = new T.Scene(), pm = new T.PMREMGenerator(r); s.environment = pm.fromScene(new T.RoomEnvironment(), .04).texture; s.environmentIntensity = .55; pm.dispose();
         for (const [i, x, y, z] of [[1.9, -3, 5, 6], [.5, 5, 2, 4]]) { const l = new T.DirectionalLight('#fff', i); l.position.set(x, y, z); s.add(l); }
         this.camara = new T.Camera(); const i = this.fotos.tapa.i;
-        this.modelo = crearLibro(T, { total: this.libro.spreads, solapas: this.libro.foldouts, insertos: this.libro.flaps, cortes: this.libro.cuts, lomo: this.libro.spine || '#111111', tapas: this.libro.boards || this.libro.spine || '#111111', w: i.naturalWidth / i.naturalHeight, foto: n => this.foto(n) }); s.add(this.modelo.g);
+        this.modelo = crearLibro(T, { total: this.libro.spreads, solapas: this.libro.foldouts, insertos: this.libro.flaps, cortes: this.libro.cuts, lomo: this.libro.spine || '#111111', tapas: this.libro.boards || this.libro.spine || '#111111', mate: this.libro.matte, w: i.naturalWidth / i.naturalHeight, foto: n => this.foto(n) }); s.add(this.modelo.g);
         const c = r.domElement; c.className = 'book-canvas'; c.setAttribute('aria-hidden', 'true');
         c.addEventListener('webglcontextlost', () => { if (!this.fuera) this.aPlano(); });
         this.escenario.append(c); this.medida = new ResizeObserver(() => this.medir()); this.medida.observe(this.escenario); this.medir(); this.classList.add('is-ready'); this.pedir();

@@ -45,6 +45,52 @@ def aclarar(im):  # las tapas negras se pierden sobre el fondo del sitio
     return im.point(lambda v: round(255 * (v / 255) ** .72))
 
 
+def fotos(ruta):
+    proyecto = next(p for p in json.loads((RAIZ / 'content.json').read_text('utf8'))['projects'] if p['ruta'].endswith(ruta))
+    return [i['url'] for b in proyecto['blocks'] for i in b.get('images', [b] if b['type'] == 'image' else [])]
+
+
+def bajar(url):
+    pedido = urllib.request.Request(re.sub(r'/project_modules/[^/]+/', '/project_modules/source/', url), headers={'User-Agent': 'Mozilla/5.0'})
+    return Image.open(io.BytesIO(urllib.request.urlopen(pedido, timeout=60).read())).convert('RGB')
+
+
+def fibra(foto, corte, alto, semilla, escala=1):
+    """Textura de papel sacada de una foto del libro: toma un sector liso (corte, de 0 a 1), le quita la luz general y extiende su grano
+    al tamaño de una doble página, sin repetirlo. Devuelve valores alrededor de 0, con desvío 1."""
+    W, H = foto.size
+    m = foto.crop([round(v * q) for v, q in zip(corte, (W, H, W, H))]).convert('L')
+    m = m.resize((max(64, round(m.width * escala)), max(64, round(m.height * escala))), Image.LANCZOS)
+    v = np.asarray(m, float)
+    v = v / np.maximum(1, np.asarray(m.filter(ImageFilter.GaussianBlur(min(m.size) / 7)), float)) - 1
+    lim = 3 * v.std()
+    v = np.clip(v, -lim, lim)
+    v = (v - v.mean()) * np.outer(np.hanning(v.shape[0]), np.hanning(v.shape[1]))
+    lado = (alto, alto * 2)
+    lienzo = np.zeros(lado)
+    lienzo[:min(alto, v.shape[0]), :min(alto * 2, v.shape[1])] = v[:alto, :alto * 2]
+    ruido = np.random.default_rng(semilla).standard_normal(lado)
+    s = np.fft.irfft2(np.fft.rfft2(lienzo) * np.fft.rfft2(ruido), lado)
+    return (s - s.mean()) / s.std()
+
+
+def sobre_papel(im, grano, blanco=(255, 255, 255), tinta=(0, 0, 0), fuerza=(5, .03), pliegue=0, luz=.05):
+    """Imprime la imagen sobre papel: blanco y tinta son los tonos del papel y del negro impreso; fuerza, cuánto se nota la fibra
+    (fijo, y proporcional a lo claro); pliegue, la sombra junto al lomo; luz, la caída de la luz de una esquina a la otra."""
+    v = np.asarray(im.filter(ImageFilter.GaussianBlur(im.height / 3500)), float) / 255
+    h, w = v.shape[:2]
+    v = np.array(tinta) + v * (np.array(blanco, float) - np.array(tinta))
+    k = np.asarray(Image.fromarray(grano.astype('float32')).resize((round(grano.shape[1] * h / grano.shape[0]), h), Image.BICUBIC))
+    k = np.concatenate([k] * (w // k.shape[1] + 1), 1)[:, :w, None]
+    y, x = np.mgrid[0:1:h * 1j, 0:1:w * 1j]
+    v = v + k * (fuerza[0] + fuerza[1] * v)
+    v *= (1 + luz * (.5 - (x + y) / 2) * 2)[..., None]
+    if pliegue:
+        d = np.abs(x - .5) * w / h
+        v *= (1 - pliegue * np.exp(-d / .035) - pliegue * .35 * np.exp(-d / .16) + pliegue * .22 * np.exp(-((d - .2) / .1) ** 2))[..., None]
+    return Image.fromarray(v.clip(0, 255).astype('uint8'))
+
+
 # Cada libro devuelve tapa, contratapa y dobles páginas, en orden de lectura. Una tupla (imagen, 'ambas') o (imagen, 'derecha') es un desplegable
 # con solapas a los dos lados o solo a la derecha: ese dato va también en content.json (foldouts).
 def espacial():
@@ -57,20 +103,27 @@ def espacial():
 
 
 def tipografico():
-    proyecto = next(p for p in json.loads((RAIZ / 'content.json').read_text('utf8'))['projects'] if p['ruta'].endswith('editorial-tipografico-2023'))
-    urls = [i['url'] for b in proyecto['blocks'] for i in b.get('images', [b] if b['type'] == 'image' else [])]
+    urls = fotos('editorial-tipografico-2023')
     cache = {}
 
     def pieza(n, x0, x1):
         if n not in cache:
-            url = re.sub(r'/project_modules/[^/]+/', '/project_modules/source/', urls[n])
-            pedido = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
-            cache[n] = Image.open(io.BytesIO(urllib.request.urlopen(pedido, timeout=60).read())).convert('RGB')
+            cache[n] = bajar(urls[n])
         return cache[n].crop((x0, 232, x1, 2719))
     doble = lambda n, x: pieza(n, x, x + 3513)
-    return aclarar(pieza(0, 6395, 8152)), aclarar(pieza(7, 660, 2417)), [
-        *(doble(n, x) for n, x in ((1, 660), (1, 4639), (2, 660), (2, 4639), (3, 660))), (pieza(4, 893, 7919), 'ambas'),
-        *(doble(n, x) for n, x in ((5, 660), (5, 4639), (6, 660), (6, 4639)))]
+    # impreso en papel ahuesado, con tapas de cartulina gris oscura: el grano sale de las fotos de la contratapa y del interior
+    cartulina = fibra(bajar(urls[22]), (.36, .3, .58, .62), 1400, 1)
+    hoja = fibra(bajar(urls[14]), (.12, .6, .42, .95), 1400, 2, .5)
+    tapa = lambda im: sobre_papel(aclarar(im), cartulina, (255, 249, 236), (6, 5, 3), (3.4, .035), luz=.16)
+    def interior(im, oscura=None):
+        r = sobre_papel(im, hoja, (243, 236, 222), (24, 22, 20), (1, .014), .16, .06)
+        if oscura:  # el reverso de la tapa es la misma cartulina
+            w, h = im.size
+            caja = (0, 0, w // 2, h) if oscura == 'izquierda' else (w // 2, 0, w, h)
+            r.paste(tapa(im.crop(caja)), caja[:2])
+        return r
+    dobles = [interior(doble(n, x), {(1, 660): 'izquierda', (6, 4639): 'derecha'}.get((n, x))) for n, x in ((1, 660), (1, 4639), (2, 660), (2, 4639), (3, 660), (5, 660), (5, 4639), (6, 660), (6, 4639))]
+    return tapa(pieza(0, 6395, 8152)), tapa(pieza(7, 660, 2417)), [*dobles[:5], (interior(pieza(4, 893, 7919)), 'ambas'), *dobles[5:]]
 
 
 def maradona():
@@ -131,7 +184,10 @@ def maradona():
 
 def vaiven():
     v = lambda n: abrir(f'DG2/TP03 FANZINE/CLASE 26 - ENTREGA/ENTREGA/MIRO/texto1-PacoSanchez-{n}.jpg')
-    return v('tapa'), v('contratapa'), [v(f'doble{n}') for n in ('1', '2', '3', '4a', '4b', '5')]
+    # papel ilustración mate: apenas fibra, negros que no llegan a cero y sombra en el pliegue
+    grano = fibra(bajar(fotos('editorial-tipografico-2023')[14]), (.12, .6, .42, .95), 1400, 3, .5)
+    papel = lambda im, pliegue=0: sobre_papel(im, grano, (250, 246, 238), (15, 13, 12), (1.7, .012), pliegue, .09)
+    return papel(v('tapa')), papel(v('contratapa')), [papel(v(f'doble{n}'), .3) for n in ('1', '2', '3', '4a', '4b', '5')]
 
 
 def dillom():
@@ -148,12 +204,14 @@ def registros():
     q = 11586 / 3840
     r = lambda n, *corte: abrir(f'MORFO LONGI 2/TP02/BEHANCE/PROCESO ARMADO DIGITAL/dobles tp02 morfo-{n:02}.png', [round(v * q) for v in corte])
 
-    def azul(im):  # la versión digital es negro sobre negro: se ve como en las fotos, tinta clara sobre papel azul
+    grano = fibra(bajar(fotos('editorial-registros')[42]), (.02, .5, .24, .95), 1400, 4, .8)
+
+    def negra(im, tinta_clara=(84, 92, 108)):  # negro sobre negro: la cartulina tiene el tono del reverso de la tapa y la tinta se ve por el brillo, como en las fotos
         v = np.asarray(im.convert('L'), float)
         papel = max(1, np.percentile(v, 75))
         tinta = Image.fromarray((np.clip((papel - v) / papel, 0, 1) * 255).astype('uint8'))
-        return ImageOps.colorize(tinta, (40, 54, 116), (146, 176, 208))
-    return azul(r(1, 2776, 60, 3565, 616)), azul(r(9, 274, 60, 1063, 616)), [r(n, x, 57, x + 1591, 619) for n in range(2, 9) for x in (271, 1977)]
+        return sobre_papel(ImageOps.colorize(tinta, (14, 8, 15), tinta_clara), grano, fuerza=(2.2, .06), luz=.1)
+    return negra(r(1, 2776, 60, 3565, 616)), negra(r(9, 274, 60, 1063, 616), (118, 128, 144)), [r(n, x, 57, x + 1591, 619) for n in range(2, 9) for x in (271, 1977)]
 
 
 LIBROS = {f.__name__: f for f in (espacial, tipografico, maradona, vaiven, dillom, brochure, registros)}

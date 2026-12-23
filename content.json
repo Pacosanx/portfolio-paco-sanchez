@@ -2354,9 +2354,9 @@
         },
         {
           "type": "image",
-          "url": "https://mir-s3-cdn-cf.behance.net/project_modules/1400/b1accf190740099.65c118e0d8a5a.gif",
-          "width": 1400,
-          "height": 438,
+          "url": "/assets/presentation/espacial-cartas.gif",
+          "width": 1920,
+          "height": 600,
           "alt": "3D fadu morfologia longinotti diseño gráfico Space  fanzine editorial design  diseño visual identity",
           "caption": "",
           "sourceModule": "Project Module 15",
@@ -2644,9 +2644,9 @@
         },
         {
           "type": "image",
-          "url": "https://mir-s3-cdn-cf.behance.net/project_modules/1400/b1accf190740099.65c118e0d8a5a.gif",
-          "width": 1400,
-          "height": 438,
+          "url": "/assets/presentation/espacial-cartas.gif",
+          "width": 1920,
+          "height": 600,
           "alt": "3D fadu morfologia longinotti diseño gráfico Space  fanzine editorial design  diseño visual identity",
           "caption": "",
           "sourceModule": "Project Module 15",
@@ -2996,7 +2996,7 @@
           "foldouts": {
             "5": "ambas"
           },
-          "spine": "#2b2a29",
+          "spine": "#33322e",
           "width": 989,
           "height": 1400
         },
@@ -3692,7 +3692,8 @@
               ]
             }
           },
-          "spine": "#283674",
+          "spine": "#100b11",
+          "matte": true,
           "width": 1080,
           "height": 761
         },
