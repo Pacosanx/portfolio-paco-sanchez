@@ -1,9 +1,10 @@
 // Dibujo con partículas (WebGL 2). mapa.js calcula posiciones y foco; acá solo se pintan.
-// Cuatro materiales: piezas (puntos tomados de cada imagen), etiquetas, corrientes y polvo.
+// Todo el color sale de las imágenes: cada pieza se erosiona hacia aquello con lo que se conecta
+// y esos mismos puntos forman las corrientes y el halo de cada palabra.
 function crearParticulas(lienzo) {
   const gl = lienzo.getContext('webgl2', { antialias: false, alpha: true, premultipliedAlpha: true });
   if (!gl) return null;
-  const ANCHO = 1024; // textura de datos: fila 0 posiciones, fila 1 estado de nodos, fila 2 estado de lazos
+  const ANCHO = 1024; // textura de datos: fila 0 posición (w=1 si es palabra), fila 1 vivo, nitidez y corrimiento en pantalla, fila 2 lazos
   const VS = `#version 300 es
   precision highp float; precision highp sampler2D;
   layout(location=0) in vec4 loc; layout(location=1) in vec4 col; layout(location=2) in vec4 ref;
@@ -18,35 +19,35 @@ function crearParticulas(lienzo) {
   void main(){
     vec4 A=texelFetch(datos,ivec2(int(ref.x),0),0), E=texelFetch(datos,ivec2(int(ref.x),1),0);
     float s=loc.w, tam=1.6, alfa=1., nit=E.y, vivo=E.x; vec3 v; vec3 color=col.rgb;
-    if(tipo==0){ // pieza: plano de puntos con relieve según la luz
-      float n=ruido*(1.-nit), suelto=smoothstep(.8,1.,azar(s+3.));
-      vec3 l=loc.xyz; l.z*=.35+n;
-      float banda=floor((l.y+200.)/7.), salto=floor(t*2.2+azar(banda+ref.x)*5.);
-      l.x+=step(.86,azar(banda*3.1+salto+ref.x*17.))*(azar(salto+banda)-.5)*46.*n;
-      l+=onda(vec3(l.xy*.028,s*2.+ref.x*3.))*(5.+13.*suelto)*n + (vec3(azar(s),azar(s+1.),azar(s+2.))-.5)*5.*n;
-      l+=onda(vec3(l.xy*.012+7.,ref.x+s*.4))*suelto*suelto*95.*n;
-      v=vista(A.xyz)+l; tam=mix(1.75,2.05,nit)*(1.+.25*suelto*n);
-      if(azar(s+9.)>mix(.2,1.,vivo) || azar(s+11.)>mix(1.,ref.y,min(1.,n*1.6))) alfa=0.;
-      color*=mix(.35,1.,vivo)*(1.-.22*(1.-nit)*dot(color,vec3(.333)));
-    } else if(tipo==1){ // etiqueta: núcleo denso con halo que respira
-      vec3 d=loc.xyz; float r=length(d)/max(col.a,1.);
-      d+=onda(d*.045+ref.x)*(3.+16.*r)*(.25+ruido)*(1.-.6*nit);
-      v=vista(A.xyz+d); tam=mix(3.2,1.7,min(1.,r)); color=mix(color,vec3(1.),.55*exp(-r*5.)+.2*nit);
-      if(azar(s+9.)>mix(.25,1.,vivo)) alfa=0.;
-      alfa*=mix(.35,1.,vivo)*mix(1.,.6,min(1.,r));
-    } else if(tipo==2){ // corriente entre proyecto y etiqueta
-      vec4 B=texelFetch(datos,ivec2(int(ref.y),0),0), L=texelFetch(datos,ivec2(int(ref.z),2),0);
-      float u=fract(ref.w+t*(.018+.04*azar(s))*(1.+L.y)); vec3 o=mix(A.xyz,B.xyz,u); float arco=sin(u*3.14159);
-      o+=onda(o*.0055+ref.z*.13)*arco*(14.+46.*ruido)*(1.-.45*L.y);
-      o+=onda(o*.03+s*9.)*(2.+13.*ruido*azar(s+5.))*arco;
-      v=vista(o); tam=mix(1.5,2.3,L.y); alfa=min(1.,L.x*1.35)*(.4+.6*azar(s+6.));
-    } else if(tipo==3){ // cáscara de cada categoría
-      vec3 d=loc.xyz*A.w; d+=onda(d*.011+ref.x)*(6.+38.*ruido); v=vista(A.xyz+d); tam=1.5; alfa=E.x*.42;
+    if(tipo==0){ // pieza: imagen legible que se deshace por el lado que mira a su conexión
+      float n=ruido*(1.-nit), a1=azar(s), a2=azar(s+1.), a3=azar(s+2.);
+      vec3 l=loc.xyz; v=vista(A.xyz)+vec3(E.zw,0.);
+      vec2 hacia=length(E.zw)>1.?-E.zw:-v.xy; hacia/=max(length(hacia),1.);
+      float lado=dot(loc.xy/ref.yz,hacia), grano=onda(vec3(loc.xy*.05,ref.x*5.)).x*.28;
+      float filo=max(abs(loc.x)/ref.y,abs(loc.y)/ref.z);
+      float roto=smoothstep(.95-.75*min(1.,n),1.5,lado+grano+a1*.25)+.35*smoothstep(.86,1.05,filo+grano*.4)*min(1.,n);
+      l.z*=.3+.5*n;
+      l.xy+=hacia*roto*(10.+130.*a2*a2)*n;
+      l+=onda(vec3(l.xy*.018,ref.x+a3*.6))*roto*46.*n+(vec3(a1,a2,a3)-.5)*(1.1+16.*roto)*n;
+      float banda=floor((loc.y+300.)/5.), salto=floor(t*1.6+azar(banda)*4.);
+      l.x+=step(.965,azar(banda*3.1+salto+ref.x*17.))*(azar(salto+banda)-.5)*34.*n;
+      v+=l; tam=mix(1.5,1.9,nit)*(1.+.3*roto);
+      if(azar(s+9.)>mix(.16,1.,vivo) || a3<roto*.45) alfa=0.;
+      color*=mix(.3,1.,vivo);
+    } else if(tipo==2){ // corriente: puntos de la pieza que viajan y quedan orbitando la palabra
+      vec4 B=texelFetch(datos,ivec2(int(ref.y),0),0), EB=texelFetch(datos,ivec2(int(ref.y),1),0), L=texelFetch(datos,ivec2(int(ref.z),2),0);
+      float a1=azar(s), a2=azar(s+1.), u=fract(ref.w+t*(.016+.03*a1)), llega=B.w>.5?.6:1., q=min(1.,u/llega); q=q*q*(3.-2.*q);
+      vec3 ini=vista(A.xyz)+vec3(E.zw,12.)+vec3((a1-.5)*70.,(a2-.5)*60.,0.), fin=vista(B.xyz)+vec3(EB.zw,12.);
+      float g=a2*6.2832+t*(.12+.1*a1)*(a1>.5?1.:-1.), anillo=1.+.32*(azar(s+4.)-.35);
+      fin.xy+=B.w>.5?vec2(cos(g)*L.z,sin(g)*L.w)*anillo:vec2(a2-.5,a1-.5)*70.;
+      vec3 o=mix(ini,fin,q); float arco=sin(q*3.14159);
+      o+=onda(vec3(o.xy*.004,ref.z*.7))*arco*(10.+42.*ruido)+onda(o*.03+s*9.)*(1.5+9.*ruido*a2);
+      v=o; tam=1.5+.5*L.y; alfa=L.x*(.35+.65*azar(s+6.))*smoothstep(0.,.06,u)*smoothstep(1.,.93,u);
     } else { // polvo de fondo
-      vec3 o=loc.xyz*marco.w; o+=onda(o*.0035+s)*130.*ruido; v=vista(o); tam=1.35; alfa=.34*min(1.,.35+ruido);
+      vec3 o=loc.xyz*marco.w; o+=onda(o*.0035+s)*90.*ruido; v=vista(o); tam=1.3; alfa=.22*min(1.,.3+ruido);
     }
     float p=marco.z/max(200.,marco.z+v.z), f=clamp(.5-v.z/(2.*marco.w),0.,1.);
-    color*=.28+.8*min(1.,f*1.35); if(tipo>0) alfa*=.35+.65*f;
+    color*=.16+.84*smoothstep(.02,.46,f); if(tipo>0) alfa*=.35+.65*f;
     gl_Position=vec4(v.x*p*cam.w/(marco.x*.5), -(v.y*p*cam.w-14.)/(marco.y*.5), clamp(v.z/(3.*marco.w),-.99,.99), 1.);
     gl_PointSize=max(tipo==0?1.:1.15*dpr, tam*p*cam.w*dpr);
     if(alfa<.004) gl_Position=vec4(2.,2.,2.,1.);
@@ -71,59 +72,54 @@ function crearParticulas(lienzo) {
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, ANCHO, 3, 0, gl.RGBA, gl.FLOAT, datos);
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
 
-  const mallas = [0, 1, 2, 3, 4].map(() => { // cada punto: posición+semilla, color+radio, referencias
+  const mallas = [0, 1, 2].map(() => { // cada punto: posición+semilla, color+radio, referencias
     const vao = gl.createVertexArray(), buf = gl.createBuffer(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
     for (let i = 0; i < 3; i++) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 4, gl.FLOAT, false, 48, i * 16); }
     return { vao, buf, n: 0 };
   });
   const subir = (i, a) => { gl.bindBuffer(gl.ARRAY_BUFFER, mallas[i].buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(a), gl.STATIC_DRAW); mallas[i].n = a.length / 12; };
   let semilla = 7; const az = () => (semilla = (semilla * 16807) % 2147483647) / 2147483647;
-  const campana = () => (az() + az() + az() + az() - 2) / 2;
-  const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
   const esfera = () => { const y = az() * 2 - 1, a = az() * 6.2832, r = Math.sqrt(1 - y * y); return [Math.cos(a) * r, y, Math.sin(a) * r]; };
 
   return {
-    // imagenes: { id: ImageData }. El índice de cada proyecto se resuelve en cada armado.
-    armar(nodos, zonas, lazos, imagenes) {
-      semilla = 7; const piezas = [], tags = [], hilos = [], cascaras = [], polvo = [];
+    // imagenes: { id: ImageData }
+    armar(nodos, imagenes) {
+      semilla = 7; const piezas = [], polvo = []; this.muestras = {};
       nodos.forEach((n, i) => {
-        if (n.tipo === 'p') {
-          const im = imagenes[n.id]; if (!im) return; const e = n.w / im.width;
-          const luz = (x, y) => { const j = (Math.min(im.height - 1, Math.max(0, y)) * im.width + Math.min(im.width - 1, Math.max(0, x))) * 4; return (im.data[j] * .3 + im.data[j + 1] * .59 + im.data[j + 2] * .11) / 255; };
-          for (let y = 0; y < im.height; y++) for (let x = 0; x < im.width; x++) {
-            const j = (y * im.width + x) * 4, r = im.data[j] / 255, g = im.data[j + 1] / 255, b = im.data[j + 2] / 255, l = r * .3 + g * .59 + b * .11, s = az();
-            if (l < .05 && s > .3) continue; // lo negro queda hueco, con apenas unos puntos
-            // Con ruido quedan los contornos y se vacían los planos lisos y los bordes del rectángulo.
-            const detalle = Math.abs(luz(x + 2, y) - luz(x - 2, y)) + Math.abs(luz(x, y + 2) - luz(x, y - 2)), color = Math.max(r, g, b) - Math.min(r, g, b);
-            const borde = Math.min(1, Math.min(x, im.width - 1 - x, y, im.height - 1 - y) / (7 + 9 * az()));
-            const queda = Math.min(1, .16 + detalle * 1.5 + color * .75) * (.12 + .88 * borde);
-            piezas.push((x + .5) * e - n.w / 2, (y + .5) * e - n.h / 2, (.5 - l) * 60, s * 50, Math.max(r, .07), Math.max(g, .07), Math.max(b, .08), 0, i, queda, 0, 0);
-          }
-        } else {
-          const c = rgb(n.color), R = n.r * 1.9;
-          for (let q = 0; q < 190 + 55 * n.n; q++) { const d = esfera(), r = R * Math.pow(az(), 1.7) * (az() > .93 ? 2 : 1); tags.push(d[0] * r, d[1] * r, d[2] * r, az() * 50, ...c, R, i, 0, 0, 0); }
+        const im = n.tipo === 'p' && imagenes[n.id]; if (!im) return; const e = n.w / im.width, m = this.muestras[n.id] = [];
+        for (let y = 0; y < im.height; y++) for (let x = 0; x < im.width; x++) {
+          const j = (y * im.width + x) * 4, r = im.data[j] / 255, g = im.data[j + 1] / 255, b = im.data[j + 2] / 255, l = r * .3 + g * .59 + b * .11;
+          if (l < .06 && az() > .75) continue;
+          piezas.push((x + .5) * e - n.w / 2, (y + .5) * e - n.h / 2, (.5 - l) * 46, az() * 50, Math.max(r, .085), Math.max(g, .085), Math.max(b, .09), 0, i, n.w / 2, n.h / 2, 0);
+          if (l > .22 && az() > .6) m.push([r, g, b]);
+        }
+        if (!m.length) m.push([.6, .6, .6]);
+      });
+      for (let q = 0; q < 5000; q++) { const d = esfera(), r = 1.8 * Math.cbrt(az()), c = .5 + .5 * az(); polvo.push(d[0] * r, d[1] * r * .7, d[2] * r, az() * 50, c, c, c, 0, 0, 0, 0, 0); }
+      subir(0, piezas); subir(2, polvo);
+    },
+    tender(nodos, lazos) {
+      semilla = 11; const hilos = [], pos = new Map(nodos.map((n, i) => [n, i])), total = lazos.reduce((s, l) => s + l.g, 0) || 1;
+      lazos.slice(0, ANCHO).forEach((l, i) => {
+        const m = Math.round(Math.max(60, Math.min(900, 42000 * l.g / total)));
+        for (let q = 0; q < m; q++) { // entre dos piezas, cada una manda sus colores a la otra
+          const vuelve = l.b.tipo === 'p' && q % 2, a = vuelve ? l.b : l.a, b = vuelve ? l.a : l.b, k = this.muestras[a.id] || [[.6, .6, .6]];
+          hilos.push(0, 0, 0, az() * 50, ...k[az() * k.length | 0], 0, pos.get(a), pos.get(b), i, az());
         }
       });
-      const total = lazos.reduce((s, l) => s + l.g, 0) || 1, pos = new Map(nodos.map((n, i) => [n, i]));
-      lazos.forEach((l, i) => { const c = rgb(l.color), m = Math.round(Math.max(45, Math.min(420, 46000 * l.g / total)));
-        for (let q = 0; q < m; q++) hilos.push(0, 0, 0, az() * 50, ...c, 0, pos.get(l.a), pos.get(l.b), i, az()); });
-      zonas.forEach((z, i) => { const c = rgb(z.c.color); for (let q = 0; q < 1500; q++) { const d = esfera(), r = 1 + campana() * .12; cascaras.push(d[0] * r, d[1] * r, d[2] * r, az() * 50, ...c, 0, nodos.length + i, 0, 0, 0); } });
-      const tonos = [[.55, .55, .55], [.8, .8, .8], ...new Set(lazos.map(l => l.color))].map(c => typeof c === 'string' ? rgb(c) : c);
-      for (let q = 0; q < 9000; q++) { const d = esfera(), r = 1.7 * Math.cbrt(az()); polvo.push(d[0] * r, d[1] * r * .7, d[2] * r, az() * 50, ...tonos[az() * tonos.length | 0], 0, 0, 0, 0, 0); }
-      [piezas, tags, hilos, cascaras, polvo].forEach((a, i) => subir(i, a));
+      subir(1, hilos);
     },
-    pintar(nodos, zonas, lazos, v) {
+    pintar(nodos, lazos, v) {
       const W = lienzo.width, H = lienzo.height, f1 = ANCHO * 4, f2 = f1 * 2;
-      nodos.forEach((n, i) => { datos.set([n.x, n.y, n.z, 0], i * 4); datos.set([n.vivo, n.nitido, 0, 0], f1 + i * 4); });
-      zonas.forEach((z, i) => { const j = (nodos.length + i) * 4; datos.set([z.x, z.y, z.z, z.r], j); datos.set([z.vivo, 0, 0, 0], f1 + j); });
-      lazos.slice(0, ANCHO).forEach((l, i) => datos.set([l.vivo, l.fuerte, 0, 0], f2 + i * 4));
+      nodos.forEach((n, i) => { datos.set([n.x, n.y, n.z, n.tipo === 'g' ? 1 : 0], i * 4); datos.set([n.vivo, n.nitido, n.ox, n.oy], f1 + i * 4); });
+      lazos.slice(0, ANCHO).forEach((l, i) => datos.set([l.vivo, l.fuerte, l.b.rx || 0, l.b.ry || 0], f2 + i * 4));
       gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, ANCHO, 3, gl.RGBA, gl.FLOAT, datos);
       gl.viewport(0, 0, W, H); gl.depthMask(true); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.uniform1i(U.datos, 0); gl.uniform4f(U.giro, v.cy, v.sy, v.cp, v.sp); gl.uniform4f(U.cam, v.cam.x, v.cam.y, v.cam.z, v.cam.k);
       gl.uniform4f(U.marco, v.W, v.H, v.focal, v.radio); gl.uniform1f(U.t, v.t); gl.uniform1f(U.ruido, v.ruido); gl.uniform1f(U.dpr, v.dpr);
-      for (const i of [0, 1, 4, 3, 2]) { // sólidos primero; lo luminoso se suma sin tapar
+      for (const i of [0, 2, 1]) { // primero las piezas; lo luminoso se suma sin tapar
         if (!mallas[i].n) continue;
-        gl.depthMask(i === 0); gl.uniform1i(U.tipo, i); gl.uniform1f(U.redondo, i === 0 ? 1 : .5);
+        gl.depthMask(i === 0); gl.uniform1i(U.tipo, [0, 2, 4][i]); gl.uniform1f(U.redondo, i === 0 ? 1 : .5);
         gl.bindVertexArray(mallas[i].vao); gl.drawArrays(gl.POINTS, 0, mallas[i].n);
       }
     }
