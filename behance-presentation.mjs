@@ -2,7 +2,7 @@ const esc=value=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;'
 const source=block=>block.sourceModule?` data-source-module="${esc(block.sourceModule)}"`:'';
 
 // Keep authored modules in sequence; blank text modules are part of the composition.
-export function renderBehanceModules(project,{embedded=false,t}={}){
+export function renderBehanceModules(project,{embedded=false,t,bookViewer}={}){
   let imageIndex=0;
   const image=block=>{
     const alt=block.alt||t('{title}, estudio visual {n}',{title:project.title,n:imageIndex+1});imageIndex++;
@@ -22,6 +22,7 @@ export function renderBehanceModules(project,{embedded=false,t}={}){
       return `<section class="behance-copy${block.heading?' behance-section-heading':''}"${source(block)} style="--blank-lines:${Number(block.spaceBefore)||0}">${block.heading?`<${tag}>${esc(block.heading)}</${tag}>`:''}${paragraphs}${extra.length?`<p class="behance-links">${extra.join('<br>')}</p>`:''}</section>`;
     }
     if(block.type==='spacer')return `<div class="behance-spacer"${source(block)} style="--blank-lines:${Number(block.lines)||0}" aria-hidden="true"></div>`;
+    if(block.type==='book')return bookViewer(block,project);
     if(block.type==='image')return image(block);
     if(block.type==='embed')return `<figure class="case-embed behance-embed"${source(block)} style="--embed-width:${Number(block.maxWidth)||1400}px"><div class="case-player" style="--media-ratio:${Number(block.aspectRatio)||16/9}"><iframe src="${esc(block.url)}" title="${esc(block.title)}" loading="lazy" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div></figure>`;
     if(block.type==='gallery'&&block.layout==='behance-mosaic'){

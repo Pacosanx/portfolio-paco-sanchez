@@ -1023,6 +1023,14 @@
       "previewHeight": 359,
       "blocks": [
         {
+          "type": "book",
+          "source": "/assets/libros/maradona",
+          "spreads": 13,
+          "spine": "#2a2a2a",
+          "width": 952,
+          "height": 1350
+        },
+        {
           "type": "text",
           "text": "Proyecto editorial expandido desarrollado como trabajo final de Tipografía 2.",
           "links": [],
@@ -2884,6 +2892,17 @@
       "previewHeight": 359,
       "blocks": [
         {
+          "type": "book",
+          "source": "/assets/libros/tipografico",
+          "spreads": 10,
+          "foldouts": {
+            "5": "ambas"
+          },
+          "spine": "#2b2a29",
+          "width": 989,
+          "height": 1400
+        },
+        {
           "type": "text",
           "text": "Proyecto introductorio centrado en la relación entre tipografía, grilla y lectura.",
           "links": [],
@@ -3529,6 +3548,57 @@
       "previewHeight": 359,
       "blocks": [
         {
+          "type": "book",
+          "source": "/assets/libros/registros",
+          "spreads": 14,
+          "cuts": {
+            "halves": [
+              [
+                1,
+                2,
+                4,
+                5,
+                6,
+                8,
+                9,
+                10,
+                11,
+                12
+              ],
+              [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10,
+                12
+              ]
+            ],
+            "strips": {
+              "3": [
+                0.5,
+                0.75
+              ],
+              "7": [
+                0.5,
+                0.75
+              ],
+              "11": [
+                0.25,
+                0.5
+              ]
+            }
+          },
+          "spine": "#283674",
+          "width": 1080,
+          "height": 761
+        },
+        {
           "type": "text",
           "text": "Editorial experimental de dos semanas - Morfología Longinotti 2 - FADU - 2023\n\nEn este proyecto de dos semanas se buscó representar de manera gráfica movimientos, sonidos y sensaciones que se perciben al transitar un espacio en particular: la costanera de la Reserva Ecológica Ciudad Universitaria.\n\nLas fotografías fueron sacadas con la opción panorámica del celular forzando errores visuales al mover de manera particular el dispositivo.\n\nLos modelos 3d fueron creados con cascos de realidad virtual en la app Medium imitando formas y texturas vistas en el espacio. Algunas de estas imágenes 3d fueron intervenidas con un escáner para imitar el glitch de las fotografías.",
           "links": [
@@ -4144,6 +4214,15 @@
       "fuente": "https://pacosanx.myportfolio.com/fanzine-dg2-gabriele",
       "preview": "https://cdn.myportfolio.com/1f9a6229-5915-42a2-b3a2-c8a9263345e6/880852f3-e34e-4719-af77-ccc88c6be6a3_rwc_726x713x573x429x573.jpg?h=0f5a971099b76c161a0c68003a837ba1",
       "blocks": [
+        {
+          "type": "book",
+          "source": "/assets/libros/vaiven",
+          "spreads": 6,
+          "spine": "#e9e4da",
+          "boards": "#111111",
+          "width": 990,
+          "height": 1400
+        },
         {
           "type": "gallery",
           "columns": 1,
@@ -6190,6 +6269,14 @@
       "previewHeight": 359,
       "blocks": [
         {
+          "type": "book",
+          "source": "/assets/libros/dillom",
+          "spreads": 5,
+          "spine": "#c9561c",
+          "width": 1080,
+          "height": 1375
+        },
+        {
           "type": "text",
           "text": "Sistema de baja complejidad desarrollado para el trabajo práctico 5.\n\nProyecto expuesto por la cátedra",
           "links": [
@@ -6636,6 +6723,14 @@
       "previewWidth": 359,
       "previewHeight": 359,
       "blocks": [
+        {
+          "type": "book",
+          "source": "/assets/libros/brochure",
+          "spreads": 1,
+          "spine": "#e6cf1c",
+          "width": 984,
+          "height": 1400
+        },
         {
           "type": "text",
           "text": "Trabajo práctico 4: afiche, tapa, contratapa y doble editorial.\n\nEnsayo original:\nAlfabetismos aumentados para convivir con robots",

@@ -133,6 +133,7 @@ function caseDescription(p){
   }
   return text;
 }
+function bookViewer(block,p){const {source,spreads,foldouts,cuts,spine,boards}=block;return `<book-viewer class="case-book${block.width>block.height*1.2?' is-wide':''}" role="group" aria-label="${esc(t('{title}, para pasar páginas',{title:p.title}))}" data-book="${esc(JSON.stringify({title:p.title,source:sitePath(source),spreads,foldouts,cuts,spine,boards}))}"><div class="book-stage"><img class="book-cover" src="${esc(sitePath(source))}/tapa.webp" width="${block.width}" height="${block.height}" alt="${esc(t('{title}, tapa',{title:p.title}))}" decoding="async"></div><div class="book-controls" hidden></div></book-viewer>`;}
 function caseGallery(p,embedded=false){
   let imageIndex=0;
   const blocks=p.blocks?.length?p.blocks:p.imagenes.map(image=>({type:'image',...image}));
@@ -155,7 +156,7 @@ function caseGallery(p,embedded=false){
       return '<figure class="'+videoClass+'"><div class="case-video-stage"><video src="'+esc(assetPath(block.url))+'" '+(block.poster?'poster="'+esc(assetPath(block.poster))+'" ':'')+playback+' controls playsinline preload="'+preload+'" aria-label="'+esc(block.title||p.title)+'"></video>'+overlay+'</div>'+(block.caption?'<figcaption>'+esc(block.caption)+'</figcaption>':'')+'</figure>';
     }
     if(block.type==='experience')return experienceEmbed(block);
-    if(block.type==='book'){const {source,spreads,foldouts,spine}=block;return `<book-viewer class="case-book" role="group" aria-label="${esc(t('{title}, para pasar páginas',{title:p.title}))}" data-book="${esc(JSON.stringify({title:p.title,source:sitePath(source),spreads,foldouts,spine}))}"><div class="book-stage"><img class="book-cover" src="${esc(sitePath(source))}/tapa.webp" width="${block.width}" height="${block.height}" alt="${esc(t('{title}, tapa',{title:p.title}))}" decoding="async"></div><div class="book-controls" hidden></div></book-viewer>`;}
+    if(block.type==='book')return bookViewer(block,p);
     if(block.type==='interactive')return `<section class="inmson-case-interaction" aria-label="${t('Dibujo sonoro interactivo')}"><inmson-drawing></inmson-drawing></section>`;
     return '';
   };
@@ -186,7 +187,7 @@ function caseIntro(p,titleTag,toolsTag,titleId){
 function caseContent(p,i,embedded=false){
   const next=projects[i+1],titleTag=embedded?'h2':'h1',toolsTag=embedded?'h3':'h2',titleId=embedded?'viewer-title':'case-title';
   const pagination=`<nav class="case-pagination" aria-label="${t('Navegación entre proyectos')}"><a class="text-link" href="${homePath}#proyectos" ${embedded?'data-close-project':''}>${t('Volver al índice')}</a><a class="next-project" href="${next?pagePath(next.ruta+'/'):homePath+'#proyectos'}" ${embedded&&!next?'data-close-project':''}><span class="eyebrow">${t(next?'Siguiente proyecto':'Fin del índice')}</span><span>${next?esc(next.title):t('Volver a proyectos')}</span></a></nav>`;
-  if(p.presentationLayout==='behance-original')return '<div class="case-presentation case-presentation--behance" style="'+caseTheme(p)+'">'+caseIntro(p,titleTag,toolsTag,titleId)+'<div class="case-gallery" data-case="'+esc(p.ruta.split('/').at(-1))+'">'+renderBehanceModules(p,{embedded,t})+'</div>'+pagination+'</div>';
+  if(p.presentationLayout==='behance-original')return '<div class="case-presentation case-presentation--behance" style="'+caseTheme(p)+'">'+caseIntro(p,titleTag,toolsTag,titleId)+'<div class="case-gallery" data-case="'+esc(p.ruta.split('/').at(-1))+'">'+renderBehanceModules(p,{embedded,t,bookViewer})+'</div>'+pagination+'</div>';
   return `<div class="case-presentation" style="${caseTheme(p)}"><section class="case-intro" aria-labelledby="${titleId}"><div class="case-reference"><p class="case-year mono">${esc(p.anio)}</p>${(p.context??'FADU / UBA')?`<p class="mono">${esc(p.context??'FADU / UBA')}</p>`:''}<p class="case-discipline">${disciplineTerms(p.discipline)}</p>${p.status?`<p class="project-status">${esc(p.status)}</p>`:''}</div>
   <div class="case-title-block"><${titleTag} id="${titleId}" tabindex="-1">${esc(p.title)}</${titleTag}>${p.descripcion?`<p class="case-description">${caseDescription(p)}</p>`:''}</div>
   <div class="case-tools">${p.tools.length?`<${toolsTag} class="eyebrow">${t('Herramientas')}</${toolsTag}><ul>${p.tools.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}${p.fuente?`<a class="text-link case-source" href="${esc(assetPath(p.fuente))}" target="_blank" rel="noopener noreferrer">${esc(p.fuenteLabel||t(p.fuente.includes('youtu')?'Ver en YouTube':p.fuente.includes('myportfolio.com')?'Ver en Adobe Portfolio':'Ver en Behance'))}</a>`:''}</div></section>

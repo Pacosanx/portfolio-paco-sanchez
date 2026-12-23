@@ -1,60 +1,179 @@
-"""Exporta las páginas de un editorial para el visor del portfolio (assets/libros/<id>/).
+"""Exporta las páginas de los editoriales para el visor del portfolio (assets/libros/<id>/).
 
-python tools/exportar-libro.py espacial ["D:/BACK UP/FACULTAD"]
+python tools/exportar-libro.py <id> [<id>…] [--originales="D:/BACK UP/FACULTAD"]
 
-Los originales solo se leen; no están en el repo. Genera tapa.webp, dorso.webp, una doble página por archivo (p0, p1…), las solapas de cada
-desplegable (s6…) y el desplegable abierto, para ampliar (a6…). Requiere Pillow.
+Los originales solo se leen; no están en el repo. El tipográfico se baja de Behance, en su versión más grande. Genera tapa.webp, dorso.webp, una
+doble página por archivo (p0, p1…), las solapas de cada desplegable (s6…) y el desplegable abierto, para ampliar (a6…). Requiere Pillow y numpy.
 """
+import io
+import json
+import re
 import sys
+import urllib.request
 from pathlib import Path
-from PIL import Image
 
-ORIGINALES = Path(sys.argv[2] if len(sys.argv) > 2 else 'D:/BACK UP/FACULTAD')
-# paginas: cada elemento es una doble página, con sus hojas de izquierda a derecha (* = girada 180°). Con «ambas» o «derecha» al final, es un
-# desplegable con solapas a los dos lados o solo a la derecha: ese dato va también en content.json (foldouts).
-LIBROS = {
-    'espacial': {
-        'carpeta': 'MORFO LONGI 2/TP03/BEHANCE TP03 MORFO/escaneos jpg', 'tapa': '0tapa', 'dorso': 'xcontratapa',
-        # el escaneo es más lavado que lo impreso: mismos negros y blancos que en la presentación
-        'niveles': (40, (1.43, 1.455, 1.49)),
-        'paginas': [('01', '02'), ('03', '04'), ('05', '06'), ('07', '08'), ('09', '10'), ('11', '12'), ('10a', '10b*', '10c*', '10d', 'ambas'),
-                    ('13', '14'), ('15', '16'), ('15', '16a', '16b', 'derecha'), ('17', '18'), ('19', '20'), ('21', '22')],
-    },
-}
+import numpy as np
+from PIL import Image, ImageFilter, ImageOps
 
-nombre = sys.argv[1]
-libro = LIBROS[nombre]
-salida = Path(__file__).resolve().parent.parent / 'assets/libros' / nombre
-salida.mkdir(parents=True, exist_ok=True)
+Image.MAX_IMAGE_PIXELS = None
+RAIZ = Path(__file__).resolve().parent.parent
+ids = [a for a in sys.argv[1:] if not a.startswith('--')]
+ORIGINALES = Path(next((a.split('=', 1)[1] for a in sys.argv if a.startswith('--originales=')), 'D:/BACK UP/FACULTAD'))
+MEDIDA = (2160, 1400)  # máximo de una doble página
 
 
-def tira(hojas):
-    ims = [Image.open(ORIGINALES / libro['carpeta'] / f"{h.rstrip('*')}.jpg").convert('RGB').rotate(180 if h.endswith('*') else 0) for h in hojas]
+def abrir(ruta, corte=None):
+    im = Image.open(ORIGINALES / ruta)
+    if corte:
+        im = im.crop(corte)
+    return im.convert('RGB')
+
+
+def pegar(*ims):
     w, h = ims[0].size
     im = Image.new('RGB', (w * len(ims), h))
-    for i, hoja in enumerate(ims):
-        im.paste(hoja, (w * i, 0))
-    negro, ganancia = libro['niveles']
+    for i, x in enumerate(ims):
+        im.paste(x, (w * i, 0))
+    return im
+
+
+def niveles(im, negro, ganancia):
     return im.point([max(0, min(255, round((v - negro) * g))) for g in ganancia for v in range(256)])
 
 
-def guardar(im, archivo):
-    im.save(salida / f'{archivo}.webp', 'WEBP', quality=72, method=6)
+def aclarar(im):  # las tapas negras se pierden sobre el fondo del sitio
+    return im.point(lambda v: round(255 * (v / 255) ** .72))
 
 
-guardar(tira([libro['tapa']]), 'tapa')
-guardar(tira([libro['dorso']]), 'dorso')
-for i, hojas in enumerate(libro['paginas']):
-    solapas = hojas[-1] if hojas[-1] in ('ambas', 'derecha') else None
-    im = tira(hojas[:-1] if solapas else hojas)
-    if solapas:
-        guardar(im, f'a{i}')
-        w, h = im.size
-        q = w // (4 if solapas == 'ambas' else 3)
-        s = Image.new('RGB', (q * 2, h))
-        s.paste(im.crop((w - q, 0, w, h)), (q, 0))
-        if solapas == 'ambas':
-            s.paste(im.crop((0, 0, q, h)), (0, 0))
-        guardar(s, f's{i}')
-        im = im.crop((q, 0, q * 3, h) if solapas == 'ambas' else (0, 0, q * 2, h))
-    guardar(im, f'p{i}')
+# Cada libro devuelve tapa, contratapa y dobles páginas, en orden de lectura. Una tupla (imagen, 'ambas') o (imagen, 'derecha') es un desplegable
+# con solapas a los dos lados o solo a la derecha: ese dato va también en content.json (foldouts).
+def espacial():
+    def hojas(*ns):  # * = girada 180°. El escaneo es más lavado que lo impreso: mismos negros y blancos que en la presentación
+        ims = [abrir(f"MORFO LONGI 2/TP03/BEHANCE TP03 MORFO/escaneos jpg/{n.rstrip('*')}.jpg").rotate(180 if n.endswith('*') else 0) for n in ns]
+        return niveles(pegar(*ims), 40, (1.43, 1.455, 1.49))
+    return hojas('0tapa'), hojas('xcontratapa'), [
+        *(hojas(f'{n:02}', f'{n + 1:02}') for n in range(1, 12, 2)), (hojas('10a', '10b*', '10c*', '10d'), 'ambas'),
+        hojas('13', '14'), hojas('15', '16'), (hojas('15', '16a', '16b'), 'derecha'), *(hojas(f'{n}', f'{n + 1}') for n in (17, 19, 21))]
+
+
+def tipografico():
+    proyecto = next(p for p in json.loads((RAIZ / 'content.json').read_text('utf8'))['projects'] if p['ruta'].endswith('editorial-tipografico-2023'))
+    urls = [i['url'] for b in proyecto['blocks'] for i in b.get('images', [b] if b['type'] == 'image' else [])]
+    cache = {}
+
+    def pieza(n, x0, x1):
+        if n not in cache:
+            url = re.sub(r'/project_modules/[^/]+/', '/project_modules/source/', urls[n])
+            pedido = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
+            cache[n] = Image.open(io.BytesIO(urllib.request.urlopen(pedido, timeout=60).read())).convert('RGB')
+        return cache[n].crop((x0, 232, x1, 2719))
+    doble = lambda n, x: pieza(n, x, x + 3513)
+    return aclarar(pieza(0, 6395, 8152)), aclarar(pieza(7, 660, 2417)), [
+        *(doble(n, x) for n, x in ((1, 660), (1, 4639), (2, 660), (2, 4639), (3, 660))), (pieza(4, 893, 7919), 'ambas'),
+        *(doble(n, x) for n, x in ((5, 660), (5, 4639), (6, 660), (6, 4639)))]
+
+
+def maradona():
+    """Los escaneos completos (3491 × 4944) con el encuadre y los niveles de las páginas recortadas por Paco, que son más chicas (1160 × 826 la
+    doble). Donde él mostró las solapas levantadas y el escaneo las tiene bajas, esa zona sale de su versión."""
+    carpeta = ORIGINALES / 'TYPO LONGI 2/TP04/PROYECTO TERMINADO - FOTOS/BEHANCE'
+    W, H = 952, 1350
+
+    def elegida(k):  # media página de la versión recortada, sin los 9 px de borde
+        d = (k - 1) // 2
+        n = '0014_tapa' if k == 0 else '0000_contratapa' if k == 27 else f'{13 - d:04}_{2 * d + 1:02}-{2 * d + 2:02}'
+        im = Image.open(carpeta / f'paginas editorial/editorial_{n}.png').convert('RGB')
+        im = im.crop((9, 9, im.width - 9, im.height - 9))
+        w = im.width // 2
+        return im if k in (0, 27) else im.crop((0, 0, w, im.height) if k % 2 else (im.width - w, 0, im.width, im.height))
+
+    def hoja(k):
+        final = elegida(k).resize((W, H), Image.LANCZOS)
+        a = np.asarray(final, float)
+        mejor = None
+        for f in carpeta.glob(f'{k:02}*scan*.jpg'):
+            im = Image.open(f)
+            im.draft('RGB', (W * 2, H * 2))
+            im = im.convert('RGB').resize((W, H), Image.LANCZOS)
+            b = np.asarray(im, float)
+            error = np.abs(b - a).mean()
+            if not mejor or error < mejor[0]:
+                mejor = error, b
+        b = mejor[1]
+        borroso = lambda x, r: np.asarray(Image.fromarray(np.clip(x, 0, 255).astype('uint8')).filter(ImageFilter.GaussianBlur(r)), float)
+        ba, bb = borroso(a, 5), borroso(b, 5)
+        igual = np.abs(ba - bb).mean(2) < 24
+        for c in range(3):  # mismos niveles que la versión recortada
+            if ba[..., c][igual].std() > 12:
+                g, o = np.polyfit(bb[..., c][igual], ba[..., c][igual], 1)
+            else:
+                g, o = 1, np.median(ba[..., c][igual] - bb[..., c][igual])
+            b[..., c] = b[..., c] * g + o
+        if k in (8, 13, 14, 16, 23):
+            distinto = (np.abs(ba - borroso(b, 5)).mean(2) > 20).astype('uint8') * 255
+            m = Image.fromarray(distinto).filter(ImageFilter.MaxFilter(31)).filter(ImageFilter.MaxFilter(15)).filter(ImageFilter.MinFilter(21)).filter(ImageFilter.GaussianBlur(4))
+            m = np.asarray(m, float)[..., None] / 255
+            b = b * (1 - m) + a * m
+        return Image.fromarray(np.clip(b, 0, 255).astype('uint8'))
+    return hoja(0), hoja(27), [pegar(hoja(k), hoja(k + 1)) for k in range(1, 27, 2)]
+
+
+def vaiven():
+    v = lambda n: abrir(f'DG2/TP03 FANZINE/CLASE 26 - ENTREGA/ENTREGA/MIRO/texto1-PacoSanchez-{n}.jpg')
+    return v('tapa'), v('contratapa'), [v(f'doble{n}') for n in ('1', '2', '3', '4a', '4b', '5')]
+
+
+def dillom():
+    d = lambda n: abrir(f'DG1/TP5/ENTREGA DIGITAL/jpgs/JPEG/{n}.jpg')
+    return d('TAPA'), d('CONTRA'), [d(f'DOBLE {n}') for n in range(1, 6)]
+
+
+def brochure():
+    b = lambda n: abrir(f'DG1/TP4/CLASE 7 - ENTREGA/BEHANCE/SANCHEZ_FRANCISCO_TP4_{n}.jpg')
+    return b('TAPA'), b('CONTRA'), [b('EDITORIAL')]
+
+
+def registros():
+    q = 11586 / 3840
+    r = lambda n, *corte: abrir(f'MORFO LONGI 2/TP02/BEHANCE/PROCESO ARMADO DIGITAL/dobles tp02 morfo-{n:02}.png', [round(v * q) for v in corte])
+
+    def azul(im):  # la versión digital es negro sobre negro: se ve como en las fotos, tinta clara sobre papel azul
+        v = np.asarray(im.convert('L'), float)
+        papel = max(1, np.percentile(v, 75))
+        tinta = Image.fromarray((np.clip((papel - v) / papel, 0, 1) * 255).astype('uint8'))
+        return ImageOps.colorize(tinta, (40, 54, 116), (146, 176, 208))
+    return azul(r(1, 2776, 60, 3565, 616)), azul(r(9, 274, 60, 1063, 616)), [r(n, x, 57, x + 1591, 619) for n in range(2, 9) for x in (271, 1977)]
+
+
+LIBROS = {f.__name__: f for f in (espacial, tipografico, maradona, vaiven, dillom, brochure, registros)}
+
+
+def exportar(nombre):
+    salida = RAIZ / 'assets/libros' / nombre
+    salida.mkdir(parents=True, exist_ok=True)
+
+    def guardar(im, archivo, medida=MEDIDA):
+        im = im.copy()
+        im.thumbnail(medida, Image.LANCZOS)
+        im.save(salida / f'{archivo}.webp', 'WEBP', quality=72, method=6)
+    tapa, dorso, paginas = LIBROS[nombre]()
+    guardar(tapa, 'tapa', (1080, 1400))
+    guardar(dorso, 'dorso', (1080, 1400))
+    for i, im in enumerate(paginas):
+        if isinstance(im, tuple):
+            im, solapas = im
+            guardar(im, f'a{i}', (4320, 1400))
+            w, h = im.size
+            q = w // (4 if solapas == 'ambas' else 3)
+            s = Image.new('RGB', (q * 2, h))
+            s.paste(im.crop((w - q, 0, w, h)), (q, 0))
+            if solapas == 'ambas':
+                s.paste(im.crop((0, 0, q, h)), (0, 0))
+            guardar(s, f's{i}')
+            im = im.crop((q, 0, q * 3, h) if solapas == 'ambas' else (0, 0, q * 2, h))
+        guardar(im, f'p{i}')
+    print(nombre, len(paginas), 'dobles páginas,', tapa.size, round(sum(f.stat().st_size for f in salida.iterdir()) / 1e6, 1), 'MB')
+
+
+for nombre in ids or LIBROS:
+    exportar(nombre)
