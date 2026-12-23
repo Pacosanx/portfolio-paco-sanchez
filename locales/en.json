@@ -61,6 +61,9 @@
   ],
   "interfaz": {
     "{title}, para pasar páginas": "{title}, turn the pages",
+    "{title}, para desplegar": "{title}, unfold it",
+    "Afiche plegable LIMBO": "LIMBO folding poster",
+    "Afiche plegable MUTAR": "MUTAR folding poster",
     "{title}, tapa": "{title}, front cover",
     "Ir al contenido": "Skip to content",
     "Imagen ampliada": "Enlarged image",
@@ -166,6 +169,8 @@
   },
   "scripts": {
     "Tapa": "Front cover",
+    "Interior": "Inside",
+    "Afiche": "Poster",
     "Contratapa": "Back cover",
     "{n} de {total}": "{n} of {total}",
     "Página anterior": "Previous page",

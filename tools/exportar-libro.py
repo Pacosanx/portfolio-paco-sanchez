@@ -197,7 +197,32 @@ def dillom():
 
 def brochure():
     b = lambda n: abrir(f'DG1/TP4/CLASE 7 - ENTREGA/BEHANCE/SANCHEZ_FRANCISCO_TP4_{n}.jpg')
-    return b('TAPA'), b('CONTRA'), [b('EDITORIAL')]
+    return b('TAPA'), b('CONTRA'), [b('EDITORIAL'), a_medida(b('AFICHE'), 4816 / 6850)]
+
+
+# Las hojas plegadas (unfold en content.json) llevan dos «dobles páginas»: el interior y el afiche.
+def a_medida(im, razon):  # recorta parejo lo que sobra, para que el afiche mida lo mismo que su reverso
+    w, h = im.size
+    x, y = max(0, w - h * razon) / 2, max(0, h - w / razon) / 2
+    return im.crop((round(x), round(y), round(w - x), round(h - y)))
+
+
+def limbo():
+    d = lambda n: abrir(f'DG1/TP5/ENTREGA DIGITAL/jpgs/JPEG/{n}.jpg').reduce(2)
+    r = d('AFICHETA')  # el reverso entero: a la izquierda, tapa (impresa al revés) y contratapa; a la derecha, el interior
+    w, h = r.width // 2, r.height // 2
+    return r.crop((0, 0, w, h)).rotate(180), r.crop((0, h, w, h * 2)), [r.crop((w, 0, w * 2, h * 2)), d('AFICHE')]
+
+
+def mutar():
+    import pypdfium2
+    grano = fibra(bajar(fotos('editorial-tipografico-2023')[14]), (.12, .6, .42, .95), 1400, 5, .5)
+    def ai(n):
+        pag = pypdfium2.PdfDocument(ORIGINALES / f'DG2/TP04 SISTEMA FESTIVAL/CLASE 18 24-10 ENTREGA/DESPLEGABLE/{n}.ai')[0]
+        return sobre_papel(pag.render(scale=2800 / pag.get_height()).to_pil().convert('RGB'), grano, (249, 248, 244), (17, 16, 16), (1.6, .012), 0, .05)
+    r = ai('desplegable entero')  # arriba, el interior impreso al revés; abajo, contratapa y tapa
+    w, h = r.width // 2, r.height // 2
+    return r.crop((w, h, w * 2, h * 2)), r.crop((0, h, w, h * 2)), [r.crop((0, 0, w * 2, h)).rotate(180), ai('AFICHE/proceso afiche viejo')]
 
 
 def registros():
@@ -214,7 +239,7 @@ def registros():
     return negra(r(1, 2776, 60, 3565, 616)), negra(r(9, 274, 60, 1063, 616), (118, 128, 144)), [r(n, x, 57, x + 1591, 619) for n in range(2, 9) for x in (271, 1977)]
 
 
-LIBROS = {f.__name__: f for f in (espacial, tipografico, maradona, vaiven, dillom, brochure, registros)}
+LIBROS = {f.__name__: f for f in (espacial, tipografico, maradona, vaiven, dillom, brochure, registros, limbo, mutar)}
 
 
 def exportar(nombre):
@@ -242,7 +267,7 @@ def exportar(nombre):
                 s.paste(im.crop((0, 0, q, h)), (0, 0))
             guardar(s, f's{i}')
             im = im.crop((q, 0, q * 3, h) if solapas == 'ambas' else (0, 0, q * 2, h))
-        guardar(im, f'p{i}')
+        guardar(im, f'p{i}', (2160, 2400) if im.height > im.width else MEDIDA)
     print(nombre, len(paginas), 'dobles páginas,', tapa.size, round(sum(f.stat().st_size for f in salida.iterdir()) / 1e6, 1), 'MB')
 
 

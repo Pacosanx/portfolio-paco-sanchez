@@ -10,6 +10,13 @@
   });
   const limitar = v => Math.max(0, Math.min(1, v)), vuelta = u => u < .5 ? 2 * u * u : 1 - 2 * (1 - u) ** 2;
 
+  /* Papel impreso. La imagen se achica en sRGB, como en el navegador, y recién después pasa a lineal: si no, el texto fino se aclara. */
+  const crearPagina = (T, foto) => (o = {}) => {
+    const m = new T.MeshStandardMaterial({ map: foto('tapa'), color: new T.Color().setScalar(.8), roughness: 1, envMapIntensity: .7, ...o });
+    m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', 'vec4 hoja = texture2D(map, vMapUv, -.6); diffuseColor *= vec4(mix(pow(hoja.rgb * .9478672986 + .0521327014, vec3(2.4)), hoja.rgb * .0773993808, vec3(lessThanEqual(hoja.rgb, vec3(.04045)))), hoja.a);'); };
+    return m;
+  };
+
   /* Escena con un solo libro. foto(nombre) da la textura de una imagen ya cargada; w es el ancho de una página de alto 1. */
   function crearLibro(T, { total, solapas: SOLAPAS, insertos: INSERTOS, cortes, lomo, tapas, mate, w, foto }) {
     const n = 28, h = 1, nom = i => i < 0 ? 'tapa' : i >= total ? 'dorso' : `p${i}`;
@@ -17,12 +24,7 @@
     const malla = (g, m, x = 0, y = 0, z = 0) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); return o; };
     const caja = (a, b, c, m, ...p) => malla(new T.BoxGeometry(a, b, c), m, ...p);
     const grupo = (...os) => { const g = new T.Group(); g.add(...os); return g; };
-    /* La imagen se achica en sRGB, como en el navegador, y recién después pasa a lineal: si no, el texto fino se aclara. */
-    const pagina = (o = {}) => {
-      const m = new T.MeshStandardMaterial({ map: foto('tapa'), color: new T.Color().setScalar(.8), roughness: 1, envMapIntensity: .7, ...o });
-      m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', 'vec4 hoja = texture2D(map, vMapUv, -.6); diffuseColor *= vec4(mix(pow(hoja.rgb * .9478672986 + .0521327014, vec3(2.4)), hoja.rgb * .0773993808, vec3(lessThanEqual(hoja.rgb, vec3(.04045)))), hoja.a);'); };
-      return m;
-    };
+    const pagina = crearPagina(T, foto);
     const perfil = x => .012 + .075 * (1 - Math.exp(-x * 11)) * (1 - .55 * x); // lomada de las hojas junto al lomo
     const abierto = new T.Group(), g = grupo(abierto);
 
@@ -128,6 +130,43 @@
     return { g, mover, doble, insertos, voltear };
   }
 
+  /* Una hoja con dos pliegues en cruz, que cerrada es un librito y del todo abierta, un afiche. El frente es el afiche (p1); el reverso lleva tapa,
+     dorso e interior (p0). despliega: hacia dónde se abre del interior al afiche: «top», hacia arriba (interior apaisado, como un libro) o «left»,
+     hacia la izquierda (interior vertical, que se abre levantando la tapa). w es el ancho de una cara de alto 1. */
+  function crearPlegable(T, { despliega, canto, w, foto }) {
+    const n = 12, e = .0035, arriba = despliega === 'top', pagina = crearPagina(T, foto), g = new T.Group(), giro = new T.Group(), hoja = new T.Group(); g.add(giro); giro.add(hoja);
+    /* Los puntos se repiten a los dos lados de cada pliegue, para que el quiebre quede marcado. */
+    const serie = L => [...Array(n + 1)].map((_, i) => -L + (L - 1e-4) * i / n).concat([...Array(n + 1)].map((_, i) => 1e-4 + (L - 1e-4) * i / n)), xs = serie(w), ys = serie(1), m = xs.length;
+    const puntos = ys.flatMap(y => xs.map(x => [x, y])), pos = new T.BufferAttribute(new Float32Array(puntos.length * 3), 3);
+    const cara = (mats, zona, uv) => {
+      const geo = new T.BufferGeometry(), ix = mats.map(() => []), us = new Float32Array(puntos.length * 2);
+      puntos.forEach(([x, y], i) => us.set(uv(x, y), i * 2)); geo.setAttribute('position', pos); geo.setAttribute('uv', new T.BufferAttribute(us, 2));
+      for (let j = 0; j < m - 1; j++) for (let i = 0; i < m - 1; i++) { const a = j * m + i, b = a + 1, c = a + m, d = c + 1; ix[i === n || j === n ? mats.length - 1 : zona(xs[i] > 0, ys[j] > 0)].push(a, b, d, a, d, c); }
+      geo.setIndex(ix.flat()); let k = 0; ix.forEach((l, i) => { geo.addGroup(k, l.length, i); k += l.length; }); const o = new T.Mesh(geo, mats); o.frustumCulled = false; hoja.add(o); return geo;
+    };
+    const liso = side => new T.MeshStandardMaterial({ color: canto, roughness: 1, side }), afiche = pagina(), tapa = pagina({ side: 1 }), dorso = pagina({ side: 1 }), interior = pagina({ side: 1 });
+    const geo = cara([afiche, liso(0)], () => 0, (x, y) => [(x + w) / (2 * w), (y + 1) / 2]);
+    const rev = cara([tapa, dorso, interior, liso(1)], arriba ? (der, sup) => sup ? 2 : der ? 1 : 0 : (der, sup) => der ? sup ? 0 : 1 : 2, arriba
+      ? (x, y) => y > 0 ? [(x + w) / (2 * w), 1 - y] : [x > 0 ? 1 - x / w : -x / w, y + 1]
+      : (x, y) => x < 0 ? [-x / w, (y + 1) / 2] : y > 0 ? [x / w, 1 - y] : [1 - x / w, y + 1]);
+    /* Dobla una mitad: s es la distancia al pliegue y z, la altura dentro de la pila; devuelve las dos después de girar un ángulo f, con algo de comba. */
+    const doblar = (s, z, L, f, eje) => { const c = Math.max(1e-4, .55 * Math.sin(f)), a = f + c / 2, b = a - c * s / L; return [(Math.sin(a) - Math.sin(b)) * L / c - Math.sin(b) * (z - eje), eje + (Math.cos(b) - Math.cos(a)) * L / c + Math.cos(b) * (z - eje)]; };
+    const enX = (p, f, eje) => { if (p[0] < 0) { const [s, z] = doblar(-p[0], p[2], w, f, eje); p[0] = -s; p[2] = z; } }, enY = (p, f, eje) => { if (p[1] > 0) { const [s, z] = doblar(p[1], p[2], 1, f, eje); p[1] = s; p[2] = z; } };
+    const parte = f => (1 - Math.cos(f)) / 2;
+    /* Una hoja no puede quedar doblada por los dos pliegues a la vez sin romperse: antes de desplegar, el primero se aplana del todo.
+       pos: -1, la tapa; 0, el interior; 1, el afiche; 2, la contratapa: se vuelve a plegar y se da vuelta. */
+    function mover([q]) {
+      const flojo = .1, abre = (u, resto) => resto + (Math.PI - resto) * (1 - limitar(u)), vuelve = limitar(q - 1);
+      const f1 = q < 0 ? abre(q + 1, flojo) : q <= 1 ? flojo * (1 - limitar(q * 12)) : Math.PI * vuelta(limitar(vuelve * 4 - 2)), f2 = q <= 1 ? abre(q, flojo) : abre(1 - limitar(vuelve * 2), flojo), [fx, fy] = arriba ? [f1, f2] : [f2, f1];
+      puntos.forEach(([x, y], i) => { const p = [x, y, 0]; if (arriba) { enY(p, fy, e / 2); enX(p, fx, e * 1.5); } else { enX(p, fx, e / 2); enY(p, fy, e * 1.5); } pos.setXYZ(i, ...p); });
+      pos.needsUpdate = true; for (const k of [geo, rev]) { k.computeVertexNormals(); k.attributes.normal.needsUpdate = true; }
+      afiche.map = foto('p1'); interior.map = foto('p0'); tapa.map = foto('tapa'); dorso.map = foto('dorso');
+      hoja.position.set(-w / 2 * parte(fx), .5 * parte(fy), -e); giro.rotation.y = Math.PI * vuelta(limitar(vuelve * 3.2 - 2.2));
+      return { a: 1 - limitar((f1 - flojo) / (Math.PI - flojo)), ancho: w * (2 - parte(fx)), alto: Math.max(1.32, 2 - parte(fy)) };
+    }
+    return { g, mover, doble: i => i === 1, insertos: {}, voltear: u => { giro.rotation.y = Math.PI * u; } };
+  }
+
   class BookViewer extends HTMLElement {
     connectedCallback() {
       if (this.armado) return; this.armado = true;
@@ -176,7 +215,7 @@
     get fin() { return this.fines ? this.fines[0] + 2 : this.libro.spreads; }
     /* Las imágenes que usa cada doble página se cargan antes de llegar, y las de al lado, apenas se puede; las que quedan lejos se sueltan de la
        placa de video. */
-    necesita(i) { const ns = [this.nombre(i)]; if (i in this.libro.foldouts) ns.push(`s${i}`, this.nombre(i - 1)); if (i in this.libro.flaps) ns.push(`v${i}`); return ns; }
+    necesita(i) { if (this.libro.unfold && i >= 0) return ['tapa', 'dorso', 'p0', 'p1']; const ns = [this.nombre(i)]; if (i in this.libro.foldouts) ns.push(`s${i}`, this.nombre(i - 1)); if (i in this.libro.flaps) ns.push(`v${i}`); return ns; }
     entre(desde, hasta, margen = 0) { // nombres de lo que se ve al ir de una posición a otra
       const ns = new Set(), tope = [0, 1].map(k => this.fines ? this.fines[k] + 2 : this.libro.spreads);
       for (const k of this.fines ? [0, 1] : [0]) for (let v = Math.max(-1, Math.floor(Math.min(desde[k], hasta[k])) - margen); v <= Math.min(tope[k], Math.ceil(Math.max(desde[k], hasta[k])) + margen); v++) this.necesita(this.indice(v, k)).forEach(n => ns.add(n));
@@ -204,7 +243,8 @@
         const s = this.escena = new T.Scene(), pm = new T.PMREMGenerator(r); s.environment = pm.fromScene(new T.RoomEnvironment(), .04).texture; s.environmentIntensity = .55; pm.dispose();
         for (const [i, x, y, z] of [[1.9, -3, 5, 6], [.5, 5, 2, 4]]) { const l = new T.DirectionalLight('#fff', i); l.position.set(x, y, z); s.add(l); }
         this.camara = new T.Camera(); const i = this.fotos.tapa.i;
-        this.modelo = crearLibro(T, { total: this.libro.spreads, solapas: this.libro.foldouts, insertos: this.libro.flaps, cortes: this.libro.cuts, lomo: this.libro.spine || '#111111', tapas: this.libro.boards || this.libro.spine || '#111111', mate: this.libro.matte, w: i.naturalWidth / i.naturalHeight, foto: n => this.foto(n) }); s.add(this.modelo.g);
+        const lomo = this.libro.spine || '#111111', w = i.naturalWidth / i.naturalHeight, foto = n => this.foto(n);
+        this.modelo = this.libro.unfold ? crearPlegable(T, { despliega: this.libro.unfold, canto: lomo, w, foto }) : crearLibro(T, { total: this.libro.spreads, solapas: this.libro.foldouts, insertos: this.libro.flaps, cortes: this.libro.cuts, lomo, tapas: this.libro.boards || lomo, mate: this.libro.matte, w, foto }); s.add(this.modelo.g);
         const c = r.domElement; c.className = 'book-canvas'; c.setAttribute('aria-hidden', 'true');
         c.addEventListener('webglcontextlost', () => { if (!this.fuera) this.aPlano(); });
         this.escenario.append(c); this.medida = new ResizeObserver(() => this.medir()); this.medida.observe(this.escenario); this.medir(); this.classList.add('is-ready'); this.pedir();
@@ -218,9 +258,9 @@
     }
     dibujar() {
       if (!this.r) return; const m = this.modelo, suave = this.pos.map(p => { const i = Math.floor(p), u = p - i; return i + (m.doble(i) ? (u < .5 ? vuelta(2 * u) / 2 : .5 + vuelta(2 * u - 1) / 2) : vuelta(u)); });
-      const { a, ancho } = m.mover(suave), F = 7, v = this.voltea; if (v?.u) m.voltear(v.desde[0] < 0 ? vuelta(v.u) : 1 - vuelta(v.u)); // F: distancia focal; larga, para que la página se lea casi plana
+      const { a, ancho, alto = 1 } = m.mover(suave), F = 7, v = this.voltea; if (v?.u) m.voltear(v.desde[0] < 0 ? vuelta(v.u) : 1 - vuelta(v.u)); // F: distancia focal; larga, para que la página se lea casi plana
       m.g.rotation.set(-.2 * a, 0, 0); // cerrado, de frente; abierto, apenas inclinado
-      const z = F * Math.max((ancho + .08) / (2 * .95) / this.razon, 1.08 / (2 * .95)) + .12, cerca = z * .4, lejos = z * 1.8, P = this.camara.projectionMatrix;
+      const z = F * Math.max((ancho + .08) / (2 * .95) / this.razon, (alto + .08) / (2 * .95)) + .12, cerca = z * .4, lejos = z * 1.8, P = this.camara.projectionMatrix;
       m.g.position.set(0, 0, -z); P.set(F / this.razon, 0, 0, 0, 0, F / 1.5, 0, 0, 0, 0, -(lejos + cerca) / (lejos - cerca), -2 * lejos * cerca / (lejos - cerca), 0, 0, -1, 0); this.camara.projectionMatrixInverse.copy(P).invert();
       this.r.render(this.escena, this.camara);
     }
@@ -270,7 +310,7 @@
     contar() {
       const { spreads, foldouts, title } = this.libro, n = this.fin;
       this.filas.forEach((f, k) => {
-        const m = this.meta[k], texto = this.meta[0] < 0 ? t('Tapa') : this.meta[0] >= n ? t('Contratapa') : t('{n} de {total}', { n: m + 1, total: this.fines ? this.fines[k] + 2 : spreads });
+        const m = this.meta[k], texto = this.meta[0] < 0 ? t('Tapa') : this.meta[0] >= n ? t('Contratapa') : this.libro.unfold ? (m ? t('Afiche') : t('Interior')) : t('{n} de {total}', { n: m + 1, total: this.fines ? this.fines[k] + 2 : spreads });
         if (f.texto.textContent !== texto) f.texto.textContent = texto; f.antes.disabled = !this.destino(-1, k) && !this.punta(-1); f.sigue.disabled = !this.destino(1, k) && !this.punta(1);
       });
       const insertos = this.abiertos[this.meta[0]]; this.todas.style.visibility = insertos ? '' : 'hidden'; if (insertos) this.todas.textContent = insertos.some(x => !x) ? t('Abrir insertos') : t('Cerrar insertos');
@@ -297,7 +337,7 @@
     /* Una hoja lleva casi un segundo, y el doble si antes hay que plegar un desplegable; con muchas por delante, se apura. Para en cada página. */
     andar(v, hasta, dt) {
       const falta = hasta - v; if (!falta) return v; const d = Math.sign(falta), llega = d > 0 ? Math.floor(v + 1e-6) + 1 : Math.ceil(v - 1e-6) - 1;
-      const x = v + d * dt / 850 * Math.max(1, Math.abs(falta) * .9) * (this.modelo.doble(d > 0 ? Math.floor(v) : Math.ceil(v) - 1) ? .5 : 1);
+      const x = v + d * dt / 850 * Math.max(1, Math.abs(falta) * .9) * (this.modelo.doble(d > 0 ? Math.floor(v) : Math.ceil(v) - 1) ? this.libro.unfold ? .36 : .5 : 1);
       return d > 0 ? (x >= llega - 1e-6 ? llega : x) : x <= llega + 1e-6 ? llega : x;
     }
     avanzar(dt) {

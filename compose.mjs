@@ -133,7 +133,7 @@ function caseDescription(p){
   }
   return text;
 }
-function bookViewer(block,p){const {source,spreads,foldouts,flaps,cuts,spine,boards,matte}=block;return `<book-viewer class="case-book${block.width>block.height*1.2?' is-wide':''}" role="group" aria-label="${esc(t('{title}, para pasar páginas',{title:p.title}))}" data-book="${esc(JSON.stringify({title:p.title,source:sitePath(source),spreads,foldouts,flaps,cuts,spine,boards,matte}))}"><div class="book-stage"><img class="book-cover" src="${esc(sitePath(source))}/tapa.webp" width="${block.width}" height="${block.height}" alt="${esc(t('{title}, tapa',{title:p.title}))}" decoding="async"></div><div class="book-controls" hidden></div></book-viewer>`;}
+function bookViewer(block,p){const {source,spreads,foldouts,flaps,cuts,spine,boards,matte,unfold}=block,title=block.title||p.title;return `<book-viewer class="case-book${block.width>block.height*1.2?' is-wide':''}${unfold?' is-unfold':''}" role="group" aria-label="${esc(t(unfold?'{title}, para desplegar':'{title}, para pasar páginas',{title}))}" data-book="${esc(JSON.stringify({title,source:sitePath(source),spreads,foldouts,flaps,cuts,spine,boards,matte,unfold}))}"><div class="book-stage"><img class="book-cover" src="${esc(sitePath(source))}/tapa.webp" width="${block.width}" height="${block.height}" alt="${esc(t('{title}, tapa',{title}))}" decoding="async"></div><div class="book-controls" hidden></div></book-viewer>`;}
 function caseGallery(p,embedded=false){
   let imageIndex=0;
   const blocks=p.blocks?.length?p.blocks:p.imagenes.map(image=>({type:'image',...image}));
