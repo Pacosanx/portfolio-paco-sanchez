@@ -3,7 +3,7 @@
 python tools/exportar-libro.py <id> [<id>…] [--originales="D:/BACK UP/FACULTAD"]
 
 Los originales solo se leen; no están en el repo. El tipográfico se baja de Behance, en su versión más grande. Genera tapa.webp, dorso.webp, una
-doble página por archivo (p0, p1…), las solapas de cada desplegable (s6…) y el desplegable abierto, para ampliar (a6…), y las dobles con las ventanas abiertas (v6…). Requiere Pillow y numpy.
+doble página por archivo (p0, p1…), las solapas de cada desplegable (s6…) y el desplegable abierto, para ampliar (a6…), y las dobles con los insertos abiertos (v6…). Requiere Pillow y numpy.
 """
 import io
 import json
@@ -75,7 +75,7 @@ def tipografico():
 
 def maradona():
     """Los escaneos completos (3491 × 4944) con el encuadre y los niveles de las páginas recortadas por Paco, que son más chicas (1160 × 826 la
-    doble). Las dobles con ventanas de papel (flaps en content.json) se exportan dos veces: cerradas, del escaneo, y abiertas, de su versión."""
+    doble). Las dobles con insertos (flaps en content.json) se exportan dos veces: cerrados, del escaneo, y abiertos, de su versión."""
     carpeta = ORIGINALES / 'TYPO LONGI 2/TP04/PROYECTO TERMINADO - FOTOS/BEHANCE'
     W, H = 952, 1350
 
@@ -124,7 +124,6 @@ def maradona():
         abierta, abiertas[i] = pegar(hoja(2 * i + 1, True), hoja(2 * i + 2, True)), paginas[i].copy()
         for v in ventanas:
             x0, y0, x1, y1 = v['area']
-            y0, y1 = min(y0, v.get('to', y0)), max(y1, v.get('to', y1))
             caja = tuple(round(n * m) for n, m in zip((x0, y0, x1, y1), (W * 2, H, W * 2, H)))
             abiertas[i].paste(abierta.crop(caja), caja[:2])
     return hoja(0), hoja(27), paginas, abiertas

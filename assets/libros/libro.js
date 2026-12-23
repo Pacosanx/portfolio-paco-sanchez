@@ -11,7 +11,7 @@
   const limitar = v => Math.max(0, Math.min(1, v)), vuelta = u => u < .5 ? 2 * u * u : 1 - 2 * (1 - u) ** 2;
 
   /* Escena con un solo libro. foto(nombre) da la textura de una imagen ya cargada; w es el ancho de una página de alto 1. */
-  function crearLibro(T, { total, solapas: SOLAPAS, ventanas: VENTANAS, cortes, lomo, tapas, w, foto }) {
+  function crearLibro(T, { total, solapas: SOLAPAS, insertos: INSERTOS, cortes, lomo, tapas, w, foto }) {
     const n = 28, h = 1, nom = i => i < 0 ? 'tapa' : i >= total ? 'dorso' : `p${i}`;
     const liso = (color, roughness = .6) => new T.MeshStandardMaterial({ color, roughness });
     const malla = (g, m, x = 0, y = 0, z = 0) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); return o; };
@@ -71,26 +71,28 @@
     };
     const entero = bloque(0, 1), mitades = cortes ? [bloque(0, .4985), bloque(.5015, 1)] : [];
 
-    /* Ventanas de papel de una doble página. area y to van de 0 a 1 sobre la doble. «rows» y «columns» son dos postigos, que se abren hacia arriba y
-       abajo o hacia los costados; «up» y «down», una tarjeta plegada al medio, que al desplegarse muestra en su reverso la otra mitad de la imagen. */
-    const vidrios = Object.fromEntries(Object.entries(VENTANAS).map(([i, lista]) => [i, lista.map(({ area: [x0, y0, x1, y1], opens, to }) => {
-      const lado = x0 < .5 ? -1 : 1, L = entero.lados[lado > 0 ? 1 : 0], o = new T.Group(), postigo = opens === 'rows' || opens === 'columns', acostada = opens !== 'columns', mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
-      L.m.add(o); o.visible = false;
+    /* Insertos: hojitas pegadas sobre una página, que se pasan como una hoja más. area va de 0 a 1 sobre la doble y es todo el inserto; fold, dónde
+       está el pliegue; opens, hacia dónde se da vuelta (up, down o left). Cerrado, la hojita tapa una mitad; abierto, su reverso tapa la otra. */
+    const insertos = Object.fromEntries(Object.entries(INSERTOS).map(([i, lista]) => [i, lista.map(({ area: [x0, y0, x1, y1], fold, opens }) => {
+      const L = entero.lados[x0 < .5 ? 0 : 1], o = new T.Group(), vertical = opens !== 'left', r = opens === 'up' ? [x0, fold, x1, y1] : opens === 'down' ? [x0, y0, x1, fold] : [fold, y0, x1, y1]; L.m.add(o); o.visible = false;
+      const largo = opens === 'up' ? y1 - fold : opens === 'down' ? fold - y0 : x1 - fold, k = (opens === 'up' ? fold - y0 : opens === 'down' ? y1 - fold : fold - x0) / largo, sentido = opens === 'down' ? -1 : 1, escala = vertical ? 1 : 2 * w; // k: cuánto mide la mitad de llegada respecto de la hojita
       const alzada = X => perfil(Math.min(1, Math.abs(X - .5) * 2)) * L.taco.scale.z, punto = (X, Y, z) => [(X - .5) * 2 * w, .5 - Y, z];
-      const plano = ([a, b, c, e], ...mats) => { const g = new T.PlaneGeometry(1, 1, 10, 6), uv = g.attributes.uv, xy = Array.from({ length: uv.count }, (_, k) => [a + uv.getX(k) * (c - a), b + (1 - uv.getY(k)) * (e - b)]); xy.forEach(([X, Y], k) => uv.setXY(k, X, 1 - Y)); const ms = mats.map((m, k) => { const q = new T.Mesh(k ? g.clone() : g, m); if (k) { q.geometry.setAttribute('position', g.attributes.position); q.geometry.setAttribute('normal', g.attributes.normal); } q.frustumCulled = false; o.add(q); return q; }); return { g, xy, ms }; };
-      const poner = (p, f) => { const q = p.g.attributes.position; p.xy.forEach(([X, Y], k) => q.setXYZ(k, ...f(X, Y))); q.needsUpdate = true; p.g.computeVertexNormals(); p.g.attributes.normal.needsUpdate = true; };
-      const fondo = plano([x0, y0, x1, y1], pagina()), partes = !postigo ? [[[x0, y0, x1, y1], opens === 'up' ? y0 : y1]] : acostada ? [[[x0, y0, x1, my], y0], [[x0, my, x1, y1], y1]] : [[[x0, y0, mx, y1], x0], [[mx, y0, x1, y1], x1]];
-      const hojas = partes.map(([r, eje]) => {
-        const p = plano(r, pagina(), postigo ? new T.MeshStandardMaterial({ color: '#e9e0d4', roughness: 1, side: 1, emissive: '#e9e0d4', emissiveIntensity: .18 }) : pagina({ side: 1 })), k = postigo ? 1 : Math.abs(to - eje) / (y1 - y0); // k: cuánto más larga es la mitad que se despliega
-        if (!postigo) p.xy.forEach(([X, Y], j) => p.ms[1].geometry.attributes.uv.setXY(j, X, 1 - (eje - (Y - eje) * k)));
-        const f = u => { const q = u * (postigo ? 1.72 : Math.PI), c = Math.cos(q), s = Math.sin(q), e = 1 + (k - 1) * u; return (X, Y) => { const v = acostada ? Y - eje : (X - eje) * 2 * w, NX = acostada ? X : eje + v * c / (2 * w), NY = acostada ? eje + v * c * e : Y; return punto(NX, NY, alzada(NX) + Math.abs(v) * s * e + .003); }; };
-        return { p, r, f };
-      });
+      const plano = (...mats) => {
+        const g = new T.PlaneGeometry(1, 1, 12, 12), uv = g.attributes.uv, xy = Array.from({ length: uv.count }, (_, j) => [r[0] + uv.getX(j) * (r[2] - r[0]), r[1] + (1 - uv.getY(j)) * (r[3] - r[1])]); xy.forEach(([X, Y], j) => uv.setXY(j, X, 1 - Y));
+        const ms = mats.map((m, j) => { const q = new T.Mesh(j ? g.clone() : g, m); if (j) { q.geometry.setAttribute('position', g.attributes.position); q.geometry.setAttribute('normal', g.attributes.normal); } q.frustumCulled = false; o.add(q); return q; }); return { g, xy, ms };
+      };
+      const poner = (p, f) => { const q = p.g.attributes.position; p.xy.forEach(([X, Y], j) => q.setXYZ(j, ...f(X, Y))); q.needsUpdate = true; p.g.computeVertexNormals(); p.g.attributes.normal.needsUpdate = true; };
+      const fondo = plano(pagina()), hoja = plano(pagina(), pagina({ side: 1 }));
+      hoja.xy.forEach(([X, Y], j) => { const v = fold - ((vertical ? Y : X) - fold) * k; hoja.ms[1].geometry.attributes.uv.setXY(j, vertical ? X : v, 1 - (vertical ? v : Y)); });
+      const arco = u => { // la hojita gira sobre el pliegue y se arquea, como las del libro
+        const q = Math.PI * u, c = Math.max(1e-4, .9 * Math.sin(q)), e = largo * (1 + (k - 1) * u);
+        return (X, Y) => { const s = Math.abs((vertical ? Y : X) - fold) / largo, a = q + c / 2, b = q + c * (.5 - s), v = fold + sentido * e * (Math.sin(a) - Math.sin(b)) / c, NX = vertical ? X : v; return punto(NX, vertical ? v : Y, alzada(NX) + escala * e * (Math.cos(b) - Math.cos(a)) / c + .003); };
+      };
       let u = 0; const esquinas = ([a, b, c, e], f) => [[a, b], [c, b], [c, e], [a, e]].map(([X, Y]) => new T.Vector3(...f(X, Y)).applyMatrix4(L.m.matrixWorld));
       return {
-        poner(v) { u = v; o.visible = v > 0; if (!o.visible) return; poner(fondo, (X, Y) => punto(X, Y, alzada(X) + .0015)); fondo.ms[0].material.map = foto(`v${i}`); hojas.forEach(({ p, f }) => { poner(p, f(v)); p.ms[0].material.map = foto(`p${i}`); if (!postigo) p.ms[1].material.map = foto(`v${i}`); }); },
+        poner(v) { u = v; o.visible = v > 0; if (!o.visible) return; poner(fondo, (X, Y) => punto(X, Y, alzada(X) + .0015)); poner(hoja, arco(v)); hoja.ms[0].material.map = foto(`p${i}`); fondo.ms[0].material.map = hoja.ms[1].material.map = foto(`v${i}`); },
         ver(si) { o.visible = si && u > 0; },
-        zonas: () => [...hojas.map(({ r, f }) => esquinas(r, f(u))), esquinas([x0, y0, x1, y1], (X, Y) => punto(X, Y, alzada(X)))]
+        zonas: () => [esquinas(r, arco(u)), esquinas([x0, y0, x1, y1], (X, Y) => punto(X, Y, alzada(X)))]
       };
     })]));
 
@@ -104,7 +106,7 @@
     function mover([pos, abajo]) {
       const F = cortes?.halves.map(m => m.length), suelto = !!F && pos >= 1 && pos <= F[0] && abajo >= 1 && abajo <= F[1]; if (F && !suelto && pos > 1) pos = total - 2 + pos - F[0];
       const a = suelto ? 1 : limitar(Math.min(pos + 1, total - pos)), final = !suelto && pos > (total - 1) / 2, giro = .13 * a;
-      for (const i in vidrios) vidrios[i].forEach(v => v.ver(pos === +i));
+      for (const i in insertos) insertos[i].forEach(v => v.ver(pos === +i));
       cerrado.visible = a <= 0; abierto.visible = a > 0; if (a <= 0 && final) dorso.map = foto('dorso'); cerrado.rotation.y = final ? Math.PI : 0; abierto.position.x = (final ? 1 : -1) * w / 2 * (1 - a);
       if (a <= 0) return { a, final, ancho: w };
       entero.todo.visible = !suelto; mitades.forEach(m => { m.todo.visible = suelto; });
@@ -122,13 +124,13 @@
       if (abre) { const e = vuelta(abre.u), ambas = SOLAPAS[abre.k] === 'ambas'; ancho += w * (ambas ? 2 : 1) * e; if (!ambas) abierto.position.x = -w / 2 * e; }
       return { a, final, ancho };
     }
-    return { g, mover, doble, vidrios };
+    return { g, mover, doble, insertos };
   }
 
   class BookViewer extends HTMLElement {
     connectedCallback() {
       if (this.armado) return; this.armado = true;
-      const b = this.libro = JSON.parse(this.dataset.book); b.foldouts ||= {}; b.flaps ||= {}; this.giros = {}; this.abiertas = {}; for (const i in b.flaps) { this.giros[i] = b.flaps[i].map(() => 0); this.abiertas[i] = b.flaps[i].map(() => 0); } this.pos = [-1, -1]; this.meta = [-1, -1]; this.fotos = {}; this.fines = b.cuts?.halves.map(m => m.length);
+      const b = this.libro = JSON.parse(this.dataset.book); b.foldouts ||= {}; b.flaps ||= {}; this.giros = {}; this.abiertos = {}; for (const i in b.flaps) { this.giros[i] = b.flaps[i].map(() => 0); this.abiertos[i] = b.flaps[i].map(() => 0); } this.pos = [-1, -1]; this.meta = [-1, -1]; this.fotos = {}; this.fines = b.cuts?.halves.map(m => m.length);
       this.caratula = this.querySelector('img'); this.quieto = matchMedia('(prefers-reduced-motion: reduce)');
       this.escenario = this.querySelector('.book-stage');
       const barra = this.querySelector('.book-controls');
@@ -142,7 +144,7 @@
       const filas = document.createElement('div'); filas.className = 'book-rows'; filas.append(...this.filas.map(f => f.e));
       this.amplia = document.createElement('a'); this.amplia.className = 'text-link book-zoom'; this.amplia.dataset.imageViewerTrigger = ''; this.amplia.append(t('Ampliar página'), this.plana = new Image()); this.plana.hidden = true; this.amplia.addEventListener('click', () => { const u = this.compuesta(); if (u) this.amplia.href = u; });
       this.todas = document.createElement('button'); this.todas.type = 'button'; this.todas.className = 'text-link book-flaps';
-      this.todas.addEventListener('click', () => { const i = this.meta[0], v = this.abiertas[i]?.some(x => !x) ? 1 : 0; this.abiertas[i]?.fill(v); this.usado = true; this.contar(); this.pedir(); });
+      this.todas.addEventListener('click', () => { const i = this.meta[0], v = this.abiertos[i]?.some(x => !x) ? 1 : 0; this.abiertos[i]?.fill(v); this.usado = true; this.contar(); this.pedir(); });
       if (Object.keys(b.flaps).length) barra.classList.add('has-flaps'), barra.append(this.todas);
       barra.replaceChildren(...(this.todas.isConnected || barra.contains(this.todas) ? [this.todas] : []), filas, this.amplia); barra.hidden = false;
       this.addEventListener('keydown', e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d && !e.altKey && !e.ctrlKey && !e.metaKey) { e.preventDefault(); this.pasar(d, Math.max(0, this.filas.findIndex(f => f.e.contains(document.activeElement)))); } });
@@ -152,12 +154,12 @@
       this.escenario.addEventListener('pointerup', e => { if (x0 === null) return; const dx = e.clientX - x0; if (Math.abs(dx) > 30 && Math.abs(dx) > Math.abs(e.clientY - y0)) { deslizo = true; this.pasar(dx < 0 ? 1 : -1, mitad(y0)); } x0 = null; });
       this.escenario.addEventListener('pointercancel', () => { x0 = null; });
       this.escenario.addEventListener('click', e => { // la derecha avanza y la izquierda vuelve; cerrado, cualquier lado lo abre
-        if (deslizo) { deslizo = false; return; } const v = this.ventanaEn(e.clientX, e.clientY); if (v >= 0) { const A = this.abiertas[this.meta[0]]; A[v] = +!A[v]; this.usado = true; this.contar(); this.pedir(); return; }
+        if (deslizo) { deslizo = false; return; } const v = this.insertoEn(e.clientX, e.clientY); if (v >= 0) { const A = this.abiertos[this.meta[0]]; A[v] = +!A[v]; this.usado = true; this.contar(); this.pedir(); return; }
         const r = this.escenario.getBoundingClientRect(), d = e.clientX < r.left + r.width / 2 ? -1 : 1; if (!this.pasar(d, mitad(e.clientY)) && this.cerrado) this.pasar(-d);
       });
-      /* Con el mouse, la ventana que está debajo se levanta apenas: avisa que se abre. */
+      /* Con el mouse, el inserto que está debajo se levanta apenas: avisa que se puede pasar. */
       const asomar = v => { if (v !== this.asoma) { this.asoma = v; this.pedir(); } }; this.asoma = -1;
-      this.escenario.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && this.abiertas[this.meta[0]]) asomar(this.ventanaEn(e.clientX, e.clientY)); }); this.escenario.addEventListener('pointerleave', () => asomar(-1));
+      this.escenario.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && this.abiertos[this.meta[0]]) asomar(this.insertoEn(e.clientX, e.clientY)); }); this.escenario.addEventListener('pointerleave', () => asomar(-1));
       this.contar();
       this.cerca = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { this.cerca.disconnect(); this.iniciar(); } }, { rootMargin: '600px' }); this.cerca.observe(this);
     }
@@ -202,7 +204,7 @@
         const s = this.escena = new T.Scene(), pm = new T.PMREMGenerator(r); s.environment = pm.fromScene(new T.RoomEnvironment(), .04).texture; s.environmentIntensity = .55; pm.dispose();
         for (const [i, x, y, z] of [[1.9, -3, 5, 6], [.5, 5, 2, 4]]) { const l = new T.DirectionalLight('#fff', i); l.position.set(x, y, z); s.add(l); }
         this.camara = new T.Camera(); const i = this.fotos.tapa.i;
-        this.modelo = crearLibro(T, { total: this.libro.spreads, solapas: this.libro.foldouts, ventanas: this.libro.flaps, cortes: this.libro.cuts, lomo: this.libro.spine || '#111111', tapas: this.libro.boards || this.libro.spine || '#111111', w: i.naturalWidth / i.naturalHeight, foto: n => this.foto(n) }); s.add(this.modelo.g);
+        this.modelo = crearLibro(T, { total: this.libro.spreads, solapas: this.libro.foldouts, insertos: this.libro.flaps, cortes: this.libro.cuts, lomo: this.libro.spine || '#111111', tapas: this.libro.boards || this.libro.spine || '#111111', w: i.naturalWidth / i.naturalHeight, foto: n => this.foto(n) }); s.add(this.modelo.g);
         const c = r.domElement; c.className = 'book-canvas'; c.setAttribute('aria-hidden', 'true');
         c.addEventListener('webglcontextlost', () => { if (!this.fuera) this.aPlano(); });
         this.escenario.append(c); this.medida = new ResizeObserver(() => this.medir()); this.medida.observe(this.escenario); this.medir(); this.classList.add('is-ready'); this.pedir();
@@ -223,24 +225,24 @@
       this.r.render(this.escena, this.camara);
     }
 
-    /* Qué ventana de la doble a la vista está en ese punto de la pantalla; -1 si ninguna. */
-    ventanaEn(cx, cy) {
+    /* Qué inserto de la doble a la vista está en ese punto de la pantalla; -1 si ninguno. */
+    insertoEn(cx, cy) {
       const i = this.meta[0], V = this.libro.flaps[i]; if (!V || (this.r && this.pos[0] !== i)) return -1;
       const dentro = (x, y, p) => { let s = false; for (let a = 0, b = p.length - 1; a < p.length; b = a++) if (p[a][1] > y !== p[b][1] > y && x < (p[b][0] - p[a][0]) * (y - p[a][1]) / (p[b][1] - p[a][1]) + p[a][0]) s = !s; return s; };
       if (this.r) {
-        const c = this.r.domElement.getBoundingClientRect(), x = (cx - c.left) / c.width * 2 - 1, y = 1 - (cy - c.top) / c.height * 2, Z = this.modelo.vidrios[i].map(v => v.zonas().map(z => z.map(p => { p.applyMatrix4(this.camara.projectionMatrix); return [p.x, p.y]; })));
+        const c = this.r.domElement.getBoundingClientRect(), x = (cx - c.left) / c.width * 2 - 1, y = 1 - (cy - c.top) / c.height * 2, Z = this.modelo.insertos[i].map(v => v.zonas().map(z => z.map(p => { p.applyMatrix4(this.camara.projectionMatrix); return [p.x, p.y]; })));
         const suelta = Z.findIndex(z => z.slice(0, -1).some(p => dentro(x, y, p))); return suelta >= 0 ? suelta : Z.findIndex(z => dentro(x, y, z.at(-1)));
       }
       const { naturalWidth: w, naturalHeight: h } = this.caratula, c = this.caratula.getBoundingClientRect(), k = Math.min(c.width / w, c.height / h), x = ((cx - c.left - c.width / 2) / k + w / 2) / w, y = ((cy - c.top - c.height / 2) / k + h / 2) / h;
       return V.findIndex(({ area: [a, b, d, e] }) => x >= a && x <= d && y >= b && y <= e);
     }
-    /* Acerca cada ventana a su lugar; para pasar la hoja, primero se cierran. Devuelve si alguna todavía se mueve. */
+    /* Acerca cada inserto a su lugar; para pasar la hoja, primero se cierran. Devuelve si alguno todavía se mueve. */
     mecer(dt) {
       const i = this.pos[0], G = this.giros[i]; if (!G) return false; const quieta = this.pos[0] === this.meta[0]; let sigue = false;
-      if (!this.fotos[`v${i}`]?.ok) { if (!quieta) return false; const pide = G.some((u, k) => this.abiertas[i][k] || this.asoma === k); if (pide) this.cargar(`v${i}`).then(() => this.pedir(), () => {}); return false; }
+      if (!this.fotos[`v${i}`]?.ok) { if (!quieta) return false; const pide = G.some((u, k) => this.abiertos[i][k] || this.asoma === k); if (pide) this.cargar(`v${i}`).then(() => this.pedir(), () => {}); return false; }
       G.forEach((u, k) => {
-        const va = quieta ? this.abiertas[i][k] || (this.asoma === k && !this.quieto.matches ? .07 : 0) : 0; if (u === va) return;
-        const paso = dt / (quieta ? 650 : 260), v = this.quieto.matches ? va : u < va ? Math.min(va, u + paso) : Math.max(va, u - paso); G[k] = v; this.modelo.vidrios[i][k].poner(vuelta(v)); if (v !== va) sigue = true;
+        const va = quieta ? this.abiertos[i][k] || (this.asoma === k && !this.quieto.matches ? .2 : 0) : 0; if (u === va) return;
+        const paso = dt / (quieta ? 750 : 260), v = this.quieto.matches ? va : u < va ? Math.min(va, u + paso) : Math.max(va, u - paso); G[k] = v; this.modelo.insertos[i][k].poner(vuelta(v)); if (v !== va) sigue = true;
       });
       return sigue;
     }
@@ -255,7 +257,7 @@
     }
     pasar(d, k = 0) {
       const m = this.destino(d, k); if (!m) return false;
-      this.abiertas[this.meta[0]]?.fill(0); this.meta = m; this.usado = true; this.contar(); this.pedir(); return true;
+      this.abiertos[this.meta[0]]?.fill(0); this.meta = m; this.usado = true; this.contar(); this.pedir(); return true;
     }
     contar() {
       const { spreads, foldouts, title } = this.libro, n = this.fin;
@@ -263,21 +265,21 @@
         const m = this.meta[k], texto = this.meta[0] < 0 ? t('Tapa') : this.meta[0] >= n ? t('Contratapa') : t('{n} de {total}', { n: m + 1, total: this.fines ? this.fines[k] + 2 : spreads });
         if (f.texto.textContent !== texto) f.texto.textContent = texto; f.antes.disabled = !this.destino(-1, k); f.sigue.disabled = !this.destino(1, k);
       });
-      const ventanas = this.abiertas[this.meta[0]]; this.todas.style.visibility = ventanas ? '' : 'hidden'; if (ventanas) this.todas.textContent = ventanas.some(x => !x) ? t('Abrir ventanas') : t('Cerrar ventanas');
+      const insertos = this.abiertos[this.meta[0]]; this.todas.style.visibility = insertos ? '' : 'hidden'; if (insertos) this.todas.textContent = insertos.some(x => !x) ? t('Abrir insertos') : t('Cerrar insertos');
       const [a, b] = this.vistas(); this.amplia.href = this.ruta(a in foldouts ? `a${a}` : this.nombre(a));
       this.plana.alt = `${title}, ${this.filas.map(f => f.texto.textContent).filter((x, i, l) => l.indexOf(x) === i).join(' / ')}`;
       if (this.classList.contains('is-flat')) {
         const poner = () => { this.caratula.src = this.compuesta() || this.amplia.href; this.caratula.alt = this.plana.alt; }; poner();
-        const ns = ventanas?.some(x => x) ? [`p${a}`, `v${a}`] : a !== b ? [a, b].map(i => this.nombre(i)) : []; if (ns.length) Promise.all(ns.map(n => this.cargar(n))).then(poner, () => {});
+        const ns = insertos?.some(x => x) ? [`p${a}`, `v${a}`] : a !== b ? [a, b].map(i => this.nombre(i)) : []; if (ns.length) Promise.all(ns.map(n => this.cargar(n))).then(poner, () => {});
       }
     }
     vistas() { return [0, 1].map(k => this.indice(this.meta[k], this.fines ? k : 0)); }
-    /* Con las mitades en páginas distintas, la imagen para ampliar se arma con las dos; con ventanas abiertas, con lo que dejan ver. */
+    /* Con las mitades en páginas distintas, la imagen para ampliar se arma con las dos; con insertos abiertos, como quedaron. */
     compuesta() {
-      const i = this.meta[0], abiertas = this.abiertas[i], P = this.fotos[`p${i}`], O = this.fotos[`v${i}`];
-      if (abiertas?.some(x => x)) {
+      const i = this.meta[0], abiertos = this.abiertos[i], P = this.fotos[`p${i}`], O = this.fotos[`v${i}`];
+      if (abiertos?.some(x => x)) {
         if (!P?.ok || !O?.ok) return null; const c = document.createElement('canvas'), w = c.width = P.i.naturalWidth, h = c.height = P.i.naturalHeight, x = c.getContext('2d'); x.drawImage(P.i, 0, 0);
-        this.libro.flaps[i].forEach(({ area: [a, b, d, e], to = b }, k) => { if (!abiertas[k]) return; const X = a * w, Y = Math.min(b, to) * h, W = (d - a) * w, H = (Math.max(e, to) - Math.min(b, to)) * h; x.drawImage(O.i, X, Y, W, H, X, Y, W, H); }); return c.toDataURL('image/webp', .9);
+        this.libro.flaps[i].forEach(({ area: [a, b, d, e] }, k) => { if (!abiertos[k]) return; const X = a * w, Y = b * h, W = (d - a) * w, H = (e - b) * h; x.drawImage(O.i, X, Y, W, H, X, Y, W, H); }); return c.toDataURL('image/webp', .9);
       }
       const [a, b] = this.vistas().map(i => this.nombre(i)), A = this.fotos[a], B = this.fotos[b]; if (a === b || !A?.ok || !B?.ok) return null;
       const c = document.createElement('canvas'), w = c.width = A.i.naturalWidth, h = c.height = A.i.naturalHeight, m = Math.round(h / 2), x = c.getContext('2d'); x.drawImage(A.i, 0, 0, w, m, 0, 0, w, m); x.drawImage(B.i, 0, m, w, h - m, 0, m, w, h - m); return c.toDataURL('image/webp', .9);
