@@ -60,6 +60,8 @@
     "TouchDesigner — DILLOM (Irreversible)"
   ],
   "interfaz": {
+    "{title}, para pasar páginas": "{title}, turn the pages",
+    "{title}, tapa": "{title}, front cover",
     "Ir al contenido": "Skip to content",
     "Imagen ampliada": "Enlarged image",
     "Cerrar imagen": "Close image",
@@ -163,6 +165,12 @@
     "Diseño": "Design"
   },
   "scripts": {
+    "Tapa": "Front cover",
+    "Contratapa": "Back cover",
+    "{n} de {total}": "{n} of {total}",
+    "Página anterior": "Previous page",
+    "Página siguiente": "Next page",
+    "Ampliar página": "Enlarge page",
     "Cerrar menú": "Close menu",
     "Email copiado: {email}": "Email copied: {email}",
     "Abrir menú": "Open menu",

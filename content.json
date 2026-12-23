@@ -2367,6 +2367,18 @@
       "previewHeight": 359,
       "blocks": [
         {
+          "type": "book",
+          "source": "/assets/libros/espacial",
+          "spreads": 13,
+          "foldouts": {
+            "6": "ambas",
+            "9": "derecha"
+          },
+          "spine": "#111111",
+          "width": 1080,
+          "height": 1080
+        },
+        {
           "type": "gallery",
           "columns": 1,
           "seamless": true,
