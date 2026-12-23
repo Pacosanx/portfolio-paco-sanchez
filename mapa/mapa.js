@@ -107,7 +107,9 @@ function simular() {
 const cam = { yaw: .5, pitch: .28, d: 2000, x: 0, y: 0, z: 0 };
 let vuelo = null, mudanza = 0, girando = !quieto, inercia = [0, 0], pendiente = false, ultimo = 0, foco = null, sobre = null, cy, sy, cp, sp, F, ox, oy, cerca = 1, lejos = 1;
 const suave = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-const libre = () => { const i = chico() ? 0 : 248, d = chico() || !sel ? 0 : 320; return [i, ancho() - i - d]; };
+let bordes = [0, 0]; // lo que ocupan la guía y la ficha, según la grilla de mapa.css
+const medir = () => { bordes = chico() ? [0, 0] : [$('#guia').offsetWidth, $('#panel').offsetWidth]; };
+const libre = () => { const [i, d] = bordes; return [i, ancho() - i - d]; };
 const foc = () => Math.min(alto(), libre()[1]) * 1.05;
 const entra = r => { const m = Math.min(alto(), libre()[1]) / 2 * .97; return r * Math.sqrt(1 + (foc() / m) ** 2) * .95; };
 function proyectar(x, y, z) {
@@ -393,15 +395,15 @@ const hayCambios = () => Object.keys(cambios).length;
 const botonesCambios = () => !hayCambios() ? '' : `<h3>Tus correcciones</h3><p class="nota">${hayCambios() === 1 ? '1 pieza corregida' : `${hayCambios()} piezas corregidas`}. Se guardan solo en este navegador; copialas para pasarlas a datos.js.</p>
   <div class="acciones" style="margin-top:0"><button type="button" data-copiar>Copiar correcciones</button><button type="button" data-original>Volver al original</button></div>`;
 function panel() {
-  const P = $('#panel'); P.hidden = !sel; if (!sel) return;
+  const P = $('#panel'); P.hidden = !sel; medir(); if (!sel) return;
   const v = '<button type="button" class="volver" data-nada>Cerrar</button>', lista = ids => `<ul>${ids.map(id => filaP(id, pro[id].parte || pro[id].anio)).join('')}</ul>`;
-  if (sel.tipo === 'h') { const h = HILOS.find(x => x.id === sel.id); P.innerHTML = `${v}<h2>${esc(h.nombre)}</h2><p>${esc(h.texto)}</p>${lista(piezasDe(h))}`; }
+  if (sel.tipo === 'h') { const h = HILOS.find(x => x.id === sel.id); P.innerHTML = `${v}<p class="dato">Hilo, ${plural(piezasDe(h).length)}</p><h2>${esc(h.nombre)}</h2><p>${esc(h.texto)}</p>${lista(piezasDe(h))}`; }
   else if (sel.tipo === 'g') { const g = grupos.find(g => !g.tag); P.innerHTML = `${v}<h2>Sin completar</h2><p>Les falta la etiqueta de ${cat[orden].nombre.toLowerCase()}. Entrá a cada una para agregarla.</p>${lista(g.ps.map(p => p.id))}${botonesCambios()}`; }
-  else if (sel.tipo === 't') { const t = idx[sel.id]; P.innerHTML = `${v}<h2>${esc(t.nombre)}</h2><p class="nota">${cat[t.cat].nombre}, ${plural(t.piezas.length)}</p>${lista(t.piezas)}`; }
+  else if (sel.tipo === 't') { const t = idx[sel.id]; P.innerHTML = `${v}<p class="dato">${cat[t.cat].nombre}, ${plural(t.piezas.length)}</p><h2>${esc(t.nombre)}</h2>${lista(t.piezas)}`; }
   else {
     const p = pro[sel.id], e = etiquetas[p.id], ps = p.imagenes, con = hermanas(p.id);
-    P.innerHTML = `${v}<img class="foto" src="${sel.imagen != null ? ps[sel.imagen] : retrato(p.id)}" alt="${esc(p.nombre)}"><h2>${esc(p.titulo)}</h2>${p.parte ? `<p>${esc(p.parte)}</p>` : ''}<p class="nota">${esc(p.texto)}</p>
-      <p class="nota">${p.anio}. <a href="${SITIO + p.ruta}" target="_blank" rel="noopener">Ver en el portfolio</a></p>` +
+    P.innerHTML = `${v}<img class="foto" src="${sel.imagen != null ? ps[sel.imagen] : retrato(p.id)}" alt="${esc(p.nombre)}"><p class="dato">${p.anio}</p><h2>${esc(p.titulo)}</h2>${p.parte ? `<p class="parte">${esc(p.parte)}</p>` : ''}<p>${esc(p.texto)}</p>
+      <p><a href="${SITIO + p.ruta}" target="_blank" rel="noopener">Ver en el portfolio</a></p>` +
       (editando ? `<p>Tocá una etiqueta para ponerla o sacarla. La primera que elijas es la principal y define su grupo.</p>` + CATEGORIAS.map(c => {
           const todas = [...new Set([...Object.values(idx).filter(t => t.cat === c.id).map(t => t.nombre), ...separarOriginales(c.id)])].sort((a, b) => a.localeCompare(b, 'es'));
           return `<h3>${c.nombre}${e[c.id][0] ? `. Principal: ${esc(e[c.id][0])}` : ''}</h3><div class="chips editar">${todas.map(t => `<button type="button" aria-pressed="${e[c.id].includes(t)}" class="${e[c.id].includes(t) ? 'si' : ''}" data-pon="${esc(claveTag(c.id, t))}">${esc(t)}</button>`).join('')}</div>
@@ -479,11 +481,11 @@ $('#buscar').addEventListener('submit', e => {
   if (p) elegir({ tipo: 'p', id: p.id }); else if (t) elegir({ tipo: 't', id: t[0] }); else $('#estado').textContent = `No hay piezas ni etiquetas con “${$('#q').value.trim()}”.`;
 });
 addEventListener('keydown', e => { if (e.key === 'Escape' && sel) elegir(null); });
-new ResizeObserver(() => { if (nodos.length) { ox = null; if (!foco && !vuelo) cam.d = entra(R); pedir(); } }).observe(lienzo);
+new ResizeObserver(() => { medir(); if (nodos.length) { ox = null; if (!foco && !vuelo) cam.d = entra(R); pedir(); } }).observe(lienzo);
 document.fonts?.ready.then(() => { for (const e of letreros.values()) e.w = e.offsetWidth; pedir(); });
 
 const h = window.claude?.hot;
 h?.snapshot?.(() => ({ orden, sel }));
-const iniciar = d => { if (d && cat[d.orden]) orden = d.orden; indexar(); armar(); Object.assign(cam, frente(), { d: entra(R) }); if (d?.sel) elegir(d.sel); };
+const iniciar = d => { if (d && cat[d.orden]) orden = d.orden; indexar(); medir(); armar(); Object.assign(cam, frente(), { d: entra(R) }); if (d?.sel) elegir(d.sel); };
 h?.ready ? h.ready(iniciar) : iniciar(h?.data);
 }
