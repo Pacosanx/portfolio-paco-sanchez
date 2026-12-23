@@ -25,13 +25,20 @@ function crearObjetos(listo) {
   escena.environment = new T.PMREMGenerator(r).fromScene(new T.RoomEnvironment(), .04).texture; escena.environmentIntensity = .55;
   const luz = (i, x, y, z) => { const l = new T.DirectionalLight('#fff', i); l.position.set(x, y, z); escena.add(l); }; luz(1.9, -3, 5, 6); luz(1.4, 5, 2, -4); luz(.8, -5, -2, -4);
 
-  const fotos = {}, cargas = [];
+  const fotos = {}, cargas = [], encuadernadas = new Set(Object.values(FORMAS).flatMap(f => f[0] === 'libro' ? f.slice(4, 6) : [])), impresa = id => /_p\d+$/.test(id) || encuadernadas.has(id);
   function foto(id) {
-    if (fotos[id]) return fotos[id]; const t = fotos[id] = new T.Texture(), i = t.image = new Image(); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8;
+    if (fotos[id]) return fotos[id]; const t = fotos[id] = new T.Texture(), i = t.image = new Image(); t.colorSpace = impresa(id) ? '' : T.SRGBColorSpace; t.anisotropy = 16;
     cargas.push(new Promise(ok => { i.onload = () => { t.needsUpdate = true; ok(); }; i.onerror = ok; i.src = 'data:image/webp;base64,' + TEXTURAS[id]; })); return t;
   }
   const prop = id => { const i = foto(id).image; return i.width / i.height || 1; };
   const papel = (id, o = {}) => new T.MeshStandardMaterial({ map: foto(id), roughness: .72, envMapIntensity: .7, ...o });
+  // Papel de los libros: más oscuro y mate, para que la luz no queme las hojas. La imagen se achica en sRGB (como en el navegador) y recién
+  // después pasa a lineal: si no, el texto fino se aclara.
+  const pagina = (id, o = {}) => {
+    const m = new T.MeshStandardMaterial({ map: foto(id), color: new T.Color().setScalar(.62), roughness: 1, envMapIntensity: .7, ...o });
+    m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', 'vec4 hoja = texture2D(map, vMapUv, -.6); diffuseColor *= vec4(mix(pow(hoja.rgb * .9478672986 + .0521327014, vec3(2.4)), hoja.rgb * .0773993808, vec3(lessThanEqual(hoja.rgb, vec3(.04045)))), hoja.a);'); };
+    return m;
+  };
   const brillo = id => new T.MeshBasicMaterial({ map: foto(id) });
   const liso = (color, roughness = .5, metalness = 0) => new T.MeshStandardMaterial({ color, roughness, metalness });
   const metal = liso('#8d9095', .32, .9), oscuro = liso('#1b1c1f', .38, .6), hojas = liso('#e8e3d8', .95), blanco = liso('#f1f0ec', .55), goma = liso('#0c0c0d', .9);
@@ -55,7 +62,7 @@ function crearObjetos(listo) {
     libro(id, tapa, inicio, portada, dorso, lomo) {
       const total = PAGINAS[id].length, h = 1, w = prop(`${id}_p${inicio}`) / 2, n = 28, limitar = v => Math.max(0, Math.min(1, v)), libro = new T.Group(), g = grupo(libro), perfil = t => .012 + .075 * (1 - Math.exp(-t * 11)) * (1 - .55 * t);
       const lados = [-1, 1].map(lado => {
-        const m = new T.Group(), taco = new T.Group(), mat = papel(`${id}_p${inicio}`), pag = hoja(w, h, u => perfil(lado > 0 ? u : 1 - u), mat, lado > 0 ? .5 : 0, lado > 0 ? 1 : .5); pag.position.x = lado * w / 2; taco.add(pag);
+        const m = new T.Group(), taco = new T.Group(), mat = pagina(`${id}_p${inicio}`), pag = hoja(w, h, u => perfil(lado > 0 ? u : 1 - u), mat, lado > 0 ? .5 : 0, lado > 0 ? 1 : .5); pag.position.x = lado * w / 2; taco.add(pag);
         const v = [], ix = []; // canto de las hojas: arriba, abajo y al costado
         const muro = pts => { const b = v.length / 3; pts.forEach(q => v.push(...q)); for (let i = 0; i < pts.length - 2; i += 2) ix.push(b + i, b + i + 1, b + i + 2, b + i + 1, b + i + 3, b + i + 2); };
         for (const y of [-h / 2, h / 2]) muro([...Array(n + 1)].flatMap((_, i) => { const t = i / n; return [[lado * w * t, y, 0], [lado * w * t, y, perfil(t)]]; }));
@@ -63,7 +70,7 @@ function crearObjetos(listo) {
         const c = new T.BufferGeometry(); c.setAttribute('position', new T.BufferAttribute(new Float32Array(v), 3)); c.setIndex(ix); c.computeVertexNormals(); taco.add(new T.Mesh(c, new T.MeshStandardMaterial({ color: '#cfc8ba', roughness: 1, side: T.DoubleSide })));
         m.add(taco, caja(w + .02, h + .03, .014, liso(tapa, .6), lado * (w / 2 + .008), 0, -.008)); libro.add(m); return { lado, m, taco, mat };
       });
-      const pos0 = new T.PlaneGeometry(1, h, n, 6), uv = pos0.attributes.uv, p = pos0.attributes.position, us = Array.from({ length: p.count }, (_, i) => uv.getX(i)), frente = new T.Mesh(pos0, papel(`${id}_p${inicio}`)), reves = new T.Mesh(pos0.clone(), papel(`${id}_p${inicio}`, { side: 1 }));
+      const pos0 = new T.PlaneGeometry(1, h, n, 6), uv = pos0.attributes.uv, p = pos0.attributes.position, us = Array.from({ length: p.count }, (_, i) => uv.getX(i)), frente = new T.Mesh(pos0, pagina(`${id}_p${inicio}`)), reves = new T.Mesh(pos0.clone(), pagina(`${id}_p${inicio}`, { side: 1 }));
       reves.geometry.setAttribute('position', p); reves.geometry.setAttribute('normal', pos0.attributes.normal); us.forEach((t, i) => reves.geometry.attributes.uv.setX(i, .5 - t / 2)); const aire = grupo(frente, reves); aire.frustumCulled = false; libro.add(aire);
       const cerrado = portada && hacer.cerrado(portada, dorso, lomo); if (cerrado) g.add(cerrado.g);
       const crece = cerrado ? Math.hypot(w, h / 2) / Math.hypot(w / 2, h / 2) * .95 : 1;
@@ -84,8 +91,8 @@ function crearObjetos(listo) {
     },
     cerrado(id, dorso, lomo) {
       const h = 1, w = prop(id), d = .085;
-      return { g: grupo(caja(w - .02, h - .025, d - .02, hojas, 0, 0, 0), malla(new T.PlaneGeometry(w, h), papel(id, { roughness: .4 }), 0, 0, d / 2 + .001), caja(w, h, .01, liso('#111'), 0, 0, d / 2 - .005), caja(w, h, .01, liso('#111'), 0, 0, -d / 2 + .005),
-        (() => { const a = malla(new T.PlaneGeometry(w, h), papel(dorso), 0, 0, -d / 2 - .001); a.rotation.y = Math.PI; return a; })(), caja(.008, h, d, liso(lomo, .6), -w / 2, 0, 0)), x: .14, y: .5, z: -.04 };
+      return { g: grupo(caja(w - .02, h - .025, d - .02, hojas, 0, 0, 0), malla(new T.PlaneGeometry(w, h), pagina(id, { roughness: .55 }), 0, 0, d / 2 + .001), caja(w, h, .01, liso('#111'), 0, 0, d / 2 - .005), caja(w, h, .01, liso('#111'), 0, 0, -d / 2 + .005),
+        (() => { const a = malla(new T.PlaneGeometry(w, h), pagina(dorso), 0, 0, -d / 2 - .001); a.rotation.y = Math.PI; return a; })(), caja(.008, h, d, liso(lomo, .6), -w / 2, 0, 0)), x: .14, y: .5, z: -.04 };
     },
     laminas(...ids) {
       const g = new T.Group(), n = ids.length;
