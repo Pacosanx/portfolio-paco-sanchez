@@ -71,13 +71,7 @@ const PROYECTOS = [
     diseno: 'Diseño de interacción · Experiencia inmersiva',
     formato: 'Realidad virtual · Instalación',
     tecnica: 'Sonido interactivo · Interacción corporal · Modelado y escena 3D',
-    herramienta: 'Unity · Código web · Web Audio',
-    piezas: [
-      { id: 'vr', nombre: 'Realidad virtual', imagenes: '0-4 6',
-        herramienta: 'Unity' },
-      { id: 'web', nombre: 'Dibujo sonoro web', imagenes: '5',
-        diseno: 'Diseño de interacción', formato: 'Web', tecnica: 'Sonido interactivo', herramienta: 'Código web · Web Audio' }
-    ] },
+    herramienta: 'Unity', imagenes: '0-4 6' },
   { id: 'esquematica', nombre: 'Esquemática', anio: '2023', ruta: 'proyectos/esquematica-microevento/',
     texto: 'Encender una hornalla, desarmado en relaciones visuales y capas de información.',
     diseno: 'Visualización de información',
@@ -246,12 +240,12 @@ const HILOS = [
     piezas: ['esquematica', 'fachada', 'espora', 'pericarion.web', 'espacial', 'micromundos'],
     texto: 'De una hornalla a una red de edificios: proyectos en los que el diseño consiste en volver visible cómo se conectan las cosas.' },
   { id: 'sonido', nombre: 'El sonido como material',
-    piezas: ['metaphex.video', 'sonidos.vr', 'sonidos.web', 'pesadilla', 'pericarion.vr'],
+    piezas: ['metaphex.video', 'sonidos', 'pesadilla', 'pericarion.vr'],
     texto: 'El sonido mueve la imagen, responde al cuerpo o guía el recorrido.' },
   { id: 'cuerpo', nombre: 'Entrar con el cuerpo',
-    piezas: ['sonidos.vr', 'maradona.vr', 'pesadilla', 'pericarion.vr', 'micromundos', 'filtros'],
+    piezas: ['sonidos', 'maradona.vr', 'pesadilla', 'pericarion.vr', 'micromundos', 'filtros'],
     texto: 'Gestos, manos, cara y desplazamiento como interfaz, del filtro de Instagram a la instalación.' },
   { id: 'soportes', nombre: 'Una idea, varios soportes',
-    piezas: ['maradona', 'metaphex', 'pericarion', 'sonidos', 'mutar1', 'mutar2', 'dillom', 'afiche'],
+    piezas: ['maradona', 'metaphex', 'pericarion', 'mutar1', 'mutar2', 'dillom', 'afiche'],
     texto: 'Proyectos que no terminan en una pieza: la misma idea se reparte entre impreso, pantalla, video o espacio.' }
 ];
