@@ -1198,6 +1198,112 @@
           "heading": "Publicación impresa / A4"
         },
         {
+          "type": "book",
+          "source": "/assets/libros/maradona",
+          "spreads": 13,
+          "flaps": {
+            "3": [
+              {
+                "area": [0.7527, 0.0773, 1.0, 0.3641],
+                "fold": 0.8694,
+                "opens": "left"
+              }
+            ],
+            "6": [
+              {
+                "area": [0.3028, 0.0871, 0.4963, 0.3611],
+                "fold": 0.2185,
+                "opens": "down"
+              },
+              {
+                "area": [0.3001, 0.3611, 0.4931, 0.6389],
+                "fold": 0.5098,
+                "opens": "up"
+              },
+              {
+                "area": [0.5085, 0.0593, 0.7004, 0.3626],
+                "fold": 0.2245,
+                "opens": "up"
+              },
+              {
+                "area": [0.6978, 0.5113, 0.8923, 0.8078],
+                "fold": 0.6689,
+                "opens": "down"
+              },
+              {
+                "area": [0.0975, 0.4309, 0.291, 0.6464],
+                "fold": 0.5386,
+                "opens": "up"
+              },
+              {
+                "area": [0.0325, 0.6547, 0.2271, 0.8453],
+                "fold": 0.75,
+                "opens": "up"
+              },
+              {
+                "area": [0.701, 0.0623, 0.8993, 0.22],
+                "fold": 0.1411,
+                "opens": "up"
+              },
+              {
+                "area": [0.7767, 0.235, 0.9728, 0.4077],
+                "fold": 0.3214,
+                "opens": "up"
+              },
+              {
+                "area": [0.5069, 0.7035, 0.7004, 0.8491],
+                "fold": 0.7763,
+                "opens": "up"
+              }
+            ],
+            "7": [
+              {
+                "area": [0.5517, 0.5556, 0.7015, 0.9287],
+                "fold": 0.7421,
+                "opens": "up"
+              }
+            ],
+            "8": [
+              {
+                "area": [0.3657, 0.1051, 0.4936, 0.2628],
+                "fold": 0.184,
+                "opens": "up"
+              },
+              {
+                "area": [0.2351, 0.2995, 0.3529, 0.4595],
+                "fold": 0.3795,
+                "opens": "up"
+              },
+              {
+                "area": [0.0949, 0.3791, 0.2239, 0.539],
+                "fold": 0.4591,
+                "opens": "up"
+              },
+              {
+                "area": [0.2351, 0.5938, 0.3561, 0.7523],
+                "fold": 0.673,
+                "opens": "up"
+              },
+              {
+                "area": [0.0949, 0.6727, 0.2239, 0.8318],
+                "fold": 0.7522,
+                "opens": "up"
+              }
+            ],
+            "11": [
+              {
+                "area": [0.1146, 0.0751, 0.4947, 0.9017],
+                "fold": 0.3065,
+                "opens": "left"
+              }
+            ]
+          },
+          "spine": "cover",
+          "boards": "#2a2a2a",
+          "width": 952,
+          "height": 1350
+        },
+        {
           "type": "gallery",
           "columns": 1,
           "seamless": true,
@@ -2248,9 +2354,9 @@
         },
         {
           "type": "image",
-          "url": "https://mir-s3-cdn-cf.behance.net/project_modules/1400/b1accf190740099.65c118e0d8a5a.gif",
-          "width": 1400,
-          "height": 438,
+          "url": "/assets/presentation/espacial-cartas.gif",
+          "width": 1920,
+          "height": 600,
           "alt": "3D fadu morfologia longinotti diseño gráfico Space  fanzine editorial design  diseño visual identity",
           "caption": "",
           "sourceModule": "Project Module 15",
@@ -2366,6 +2472,18 @@
       "previewWidth": 359,
       "previewHeight": 359,
       "blocks": [
+        {
+          "type": "book",
+          "source": "/assets/libros/espacial",
+          "spreads": 13,
+          "foldouts": {
+            "6": "ambas",
+            "9": "derecha"
+          },
+          "spine": "#111111",
+          "width": 1080,
+          "height": 1080
+        },
         {
           "type": "gallery",
           "columns": 1,
@@ -2526,9 +2644,9 @@
         },
         {
           "type": "image",
-          "url": "https://mir-s3-cdn-cf.behance.net/project_modules/1400/b1accf190740099.65c118e0d8a5a.gif",
-          "width": 1400,
-          "height": 438,
+          "url": "/assets/presentation/espacial-cartas.gif",
+          "width": 1920,
+          "height": 600,
           "alt": "3D fadu morfologia longinotti diseño gráfico Space  fanzine editorial design  diseño visual identity",
           "caption": "",
           "sourceModule": "Project Module 15",
@@ -2871,6 +2989,17 @@
       "previewWidth": 359,
       "previewHeight": 359,
       "blocks": [
+        {
+          "type": "book",
+          "source": "/assets/libros/tipografico",
+          "spreads": 10,
+          "foldouts": {
+            "5": "ambas"
+          },
+          "spine": "#33322e",
+          "width": 989,
+          "height": 1400
+        },
         {
           "type": "text",
           "text": "Proyecto introductorio centrado en la relación entre tipografía, grilla y lectura.",
@@ -3517,6 +3646,58 @@
       "previewHeight": 359,
       "blocks": [
         {
+          "type": "book",
+          "source": "/assets/libros/registros",
+          "spreads": 14,
+          "cuts": {
+            "halves": [
+              [
+                1,
+                2,
+                4,
+                5,
+                6,
+                8,
+                9,
+                10,
+                11,
+                12
+              ],
+              [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10,
+                12
+              ]
+            ],
+            "strips": {
+              "3": [
+                0.5,
+                0.75
+              ],
+              "7": [
+                0.5,
+                0.75
+              ],
+              "11": [
+                0.25,
+                0.5
+              ]
+            }
+          },
+          "spine": "#100b11",
+          "matte": true,
+          "width": 1080,
+          "height": 761
+        },
+        {
           "type": "text",
           "text": "Editorial experimental de dos semanas - Morfología Longinotti 2 - FADU - 2023\n\nEn este proyecto de dos semanas se buscó representar de manera gráfica movimientos, sonidos y sensaciones que se perciben al transitar un espacio en particular: la costanera de la Reserva Ecológica Ciudad Universitaria.\n\nLas fotografías fueron sacadas con la opción panorámica del celular forzando errores visuales al mover de manera particular el dispositivo.\n\nLos modelos 3d fueron creados con cascos de realidad virtual en la app Medium imitando formas y texturas vistas en el espacio. Algunas de estas imágenes 3d fueron intervenidas con un escáner para imitar el glitch de las fotografías.",
           "links": [
@@ -4133,6 +4314,29 @@
       "preview": "https://cdn.myportfolio.com/1f9a6229-5915-42a2-b3a2-c8a9263345e6/880852f3-e34e-4719-af77-ccc88c6be6a3_rwc_726x713x573x429x573.jpg?h=0f5a971099b76c161a0c68003a837ba1",
       "blocks": [
         {
+          "type": "book",
+          "source": "/assets/libros/vaiven",
+          "spreads": 5,
+          "flaps": {
+            "3": [
+              {
+                "area": [
+                  0.0962,
+                  0.0834,
+                  0.9035,
+                  0.9166
+                ],
+                "fold": 0.5,
+                "opens": "left"
+              }
+            ]
+          },
+          "spine": "#e9e4da",
+          "boards": "#111111",
+          "width": 990,
+          "height": 1400
+        },
+        {
           "type": "gallery",
           "columns": 1,
           "seamless": true,
@@ -4202,13 +4406,13 @@
               "surface": "#74685C"
             },
             {
-              "url": "https://cdn.myportfolio.com/1f9a6229-5915-42a2-b3a2-c8a9263345e6/53da99cb-4cb0-49b8-bc43-87c2bde392f1_rw_1920.jpg?h=71f32e1153ca950abd95dd7ed3e30227",
+              "url": "https://cdn.myportfolio.com/1f9a6229-5915-42a2-b3a2-c8a9263345e6/daa554df-298c-40f1-9775-ae80ec5010e7_rw_1920.jpg?h=dafb5246c0f0afeaa5d4e04bda80c484",
               "width": 1920,
               "height": 1376,
               "alt": "",
-              "srcset": "https://cdn.myportfolio.com/1f9a6229-5915-42a2-b3a2-c8a9263345e6/53da99cb-4cb0-49b8-bc43-87c2bde392f1_rw_600.jpg?h=f4f4ace85640bdd5d1af91f5146b76b8 600w,https://cdn.myportfolio.com/1f9a6229-5915-42a2-b3a2-c8a9263345e6/53da99cb-4cb0-49b8-bc43-87c2bde392f1_rw_1200.jpg?h=ded24837dd28f522879da238a74d0893 1200w,https://cdn.myportfolio.com/1f9a6229-5915-42a2-b3a2-c8a9263345e6/53da99cb-4cb0-49b8-bc43-87c2bde392f1_rw_1920.jpg?h=71f32e1153ca950abd95dd7ed3e30227 1920w,",
+              "srcset": "https://cdn.myportfolio.com/1f9a6229-5915-42a2-b3a2-c8a9263345e6/daa554df-298c-40f1-9775-ae80ec5010e7_rw_600.jpg?h=496a030810058e423be80f1e2f9db45c 600w,https://cdn.myportfolio.com/1f9a6229-5915-42a2-b3a2-c8a9263345e6/daa554df-298c-40f1-9775-ae80ec5010e7_rw_1200.jpg?h=9d2fc4cee903ca3ad072bd65a9323daa 1200w,https://cdn.myportfolio.com/1f9a6229-5915-42a2-b3a2-c8a9263345e6/daa554df-298c-40f1-9775-ae80ec5010e7_rw_1920.jpg?h=dafb5246c0f0afeaa5d4e04bda80c484 1920w,",
               "dimensionOrigin": "public-image-header",
-              "sourceModule": "Adobe module 6",
+              "sourceModule": "Adobe module 7",
               "surface": "#74685C"
             }
           ],
@@ -4220,13 +4424,13 @@
           "columns": 2,
           "images": [
             {
-              "url": "https://cdn.myportfolio.com/1f9a6229-5915-42a2-b3a2-c8a9263345e6/daa554df-298c-40f1-9775-ae80ec5010e7_rw_1920.jpg?h=dafb5246c0f0afeaa5d4e04bda80c484",
+              "url": "https://cdn.myportfolio.com/1f9a6229-5915-42a2-b3a2-c8a9263345e6/53da99cb-4cb0-49b8-bc43-87c2bde392f1_rw_1920.jpg?h=71f32e1153ca950abd95dd7ed3e30227",
               "width": 1920,
               "height": 1376,
               "alt": "",
-              "srcset": "https://cdn.myportfolio.com/1f9a6229-5915-42a2-b3a2-c8a9263345e6/daa554df-298c-40f1-9775-ae80ec5010e7_rw_600.jpg?h=496a030810058e423be80f1e2f9db45c 600w,https://cdn.myportfolio.com/1f9a6229-5915-42a2-b3a2-c8a9263345e6/daa554df-298c-40f1-9775-ae80ec5010e7_rw_1200.jpg?h=9d2fc4cee903ca3ad072bd65a9323daa 1200w,https://cdn.myportfolio.com/1f9a6229-5915-42a2-b3a2-c8a9263345e6/daa554df-298c-40f1-9775-ae80ec5010e7_rw_1920.jpg?h=dafb5246c0f0afeaa5d4e04bda80c484 1920w,",
+              "srcset": "https://cdn.myportfolio.com/1f9a6229-5915-42a2-b3a2-c8a9263345e6/53da99cb-4cb0-49b8-bc43-87c2bde392f1_rw_600.jpg?h=f4f4ace85640bdd5d1af91f5146b76b8 600w,https://cdn.myportfolio.com/1f9a6229-5915-42a2-b3a2-c8a9263345e6/53da99cb-4cb0-49b8-bc43-87c2bde392f1_rw_1200.jpg?h=ded24837dd28f522879da238a74d0893 1200w,https://cdn.myportfolio.com/1f9a6229-5915-42a2-b3a2-c8a9263345e6/53da99cb-4cb0-49b8-bc43-87c2bde392f1_rw_1920.jpg?h=71f32e1153ca950abd95dd7ed3e30227 1920w,",
               "dimensionOrigin": "public-image-header",
-              "sourceModule": "Adobe module 7",
+              "sourceModule": "Adobe module 6",
               "surface": "#74685C"
             },
             {
@@ -4306,16 +4510,6 @@
           "surface": "#74685C"
         },
         {
-          "url": "https://cdn.myportfolio.com/1f9a6229-5915-42a2-b3a2-c8a9263345e6/53da99cb-4cb0-49b8-bc43-87c2bde392f1_rw_1920.jpg?h=71f32e1153ca950abd95dd7ed3e30227",
-          "width": 1920,
-          "height": 1376,
-          "alt": "",
-          "srcset": "https://cdn.myportfolio.com/1f9a6229-5915-42a2-b3a2-c8a9263345e6/53da99cb-4cb0-49b8-bc43-87c2bde392f1_rw_600.jpg?h=f4f4ace85640bdd5d1af91f5146b76b8 600w,https://cdn.myportfolio.com/1f9a6229-5915-42a2-b3a2-c8a9263345e6/53da99cb-4cb0-49b8-bc43-87c2bde392f1_rw_1200.jpg?h=ded24837dd28f522879da238a74d0893 1200w,https://cdn.myportfolio.com/1f9a6229-5915-42a2-b3a2-c8a9263345e6/53da99cb-4cb0-49b8-bc43-87c2bde392f1_rw_1920.jpg?h=71f32e1153ca950abd95dd7ed3e30227 1920w,",
-          "dimensionOrigin": "public-image-header",
-          "sourceModule": "Adobe module 6",
-          "surface": "#74685C"
-        },
-        {
           "url": "https://cdn.myportfolio.com/1f9a6229-5915-42a2-b3a2-c8a9263345e6/daa554df-298c-40f1-9775-ae80ec5010e7_rw_1920.jpg?h=dafb5246c0f0afeaa5d4e04bda80c484",
           "width": 1920,
           "height": 1376,
@@ -4323,6 +4517,16 @@
           "srcset": "https://cdn.myportfolio.com/1f9a6229-5915-42a2-b3a2-c8a9263345e6/daa554df-298c-40f1-9775-ae80ec5010e7_rw_600.jpg?h=496a030810058e423be80f1e2f9db45c 600w,https://cdn.myportfolio.com/1f9a6229-5915-42a2-b3a2-c8a9263345e6/daa554df-298c-40f1-9775-ae80ec5010e7_rw_1200.jpg?h=9d2fc4cee903ca3ad072bd65a9323daa 1200w,https://cdn.myportfolio.com/1f9a6229-5915-42a2-b3a2-c8a9263345e6/daa554df-298c-40f1-9775-ae80ec5010e7_rw_1920.jpg?h=dafb5246c0f0afeaa5d4e04bda80c484 1920w,",
           "dimensionOrigin": "public-image-header",
           "sourceModule": "Adobe module 7",
+          "surface": "#74685C"
+        },
+        {
+          "url": "https://cdn.myportfolio.com/1f9a6229-5915-42a2-b3a2-c8a9263345e6/53da99cb-4cb0-49b8-bc43-87c2bde392f1_rw_1920.jpg?h=71f32e1153ca950abd95dd7ed3e30227",
+          "width": 1920,
+          "height": 1376,
+          "alt": "",
+          "srcset": "https://cdn.myportfolio.com/1f9a6229-5915-42a2-b3a2-c8a9263345e6/53da99cb-4cb0-49b8-bc43-87c2bde392f1_rw_600.jpg?h=f4f4ace85640bdd5d1af91f5146b76b8 600w,https://cdn.myportfolio.com/1f9a6229-5915-42a2-b3a2-c8a9263345e6/53da99cb-4cb0-49b8-bc43-87c2bde392f1_rw_1200.jpg?h=ded24837dd28f522879da238a74d0893 1200w,https://cdn.myportfolio.com/1f9a6229-5915-42a2-b3a2-c8a9263345e6/53da99cb-4cb0-49b8-bc43-87c2bde392f1_rw_1920.jpg?h=71f32e1153ca950abd95dd7ed3e30227 1920w,",
+          "dimensionOrigin": "public-image-header",
+          "sourceModule": "Adobe module 6",
           "surface": "#74685C"
         },
         {
@@ -4734,6 +4938,16 @@
           "layout": "portrait"
         },
         {
+          "type": "book",
+          "title": "Afiche plegable MUTAR V1",
+          "source": "/assets/libros/mutar_v1",
+          "spreads": 2,
+          "unfold": "top",
+          "spine": "#3a3a38",
+          "width": 990,
+          "height": 1400
+        },
+        {
           "type": "gallery",
           "columns": 1,
           "seamless": true,
@@ -4977,6 +5191,16 @@
           "title": "MUTAR — pieza audiovisual para el festival",
           "aspectRatio": 1.7777777777777777,
           "sourceModule": "Canvas Module 7"
+        },
+        {
+          "type": "book",
+          "title": "Afiche plegable MUTAR",
+          "source": "/assets/libros/mutar",
+          "spreads": 2,
+          "unfold": "top",
+          "spine": "#dcdcda",
+          "width": 990,
+          "height": 1400
         },
         {
           "type": "gallery",
@@ -6178,6 +6402,14 @@
       "previewHeight": 359,
       "blocks": [
         {
+          "type": "book",
+          "source": "/assets/libros/dillom",
+          "spreads": 5,
+          "spine": "#c9561c",
+          "width": 1080,
+          "height": 1375
+        },
+        {
           "type": "text",
           "text": "Sistema de baja complejidad desarrollado para el trabajo práctico 5.\n\nProyecto expuesto por la cátedra",
           "links": [
@@ -6381,6 +6613,16 @@
           "columns": 4,
           "gap": 12,
           "surface": "#050609"
+        },
+        {
+          "type": "book",
+          "title": "Afiche plegable LIMBO",
+          "source": "/assets/libros/limbo",
+          "spreads": 2,
+          "unfold": "left",
+          "spine": "#e9e6e1",
+          "width": 840,
+          "height": 1400
         },
         {
           "type": "gallery",
@@ -6624,6 +6866,15 @@
       "previewWidth": 359,
       "previewHeight": 359,
       "blocks": [
+        {
+          "type": "book",
+          "source": "/assets/libros/brochure",
+          "spreads": 2,
+          "unfold": "top",
+          "spine": "#e6cf1c",
+          "width": 984,
+          "height": 1400
+        },
         {
           "type": "text",
           "text": "Trabajo práctico 4: afiche, tapa, contratapa y doble editorial.\n\nEnsayo original:\nAlfabetismos aumentados para convivir con robots",
