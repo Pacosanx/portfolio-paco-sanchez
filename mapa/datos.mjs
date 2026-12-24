@@ -5,11 +5,12 @@
 // Para reclasificar, cambiá las etiquetas (separadas por «·»). La primera de cada categoría es la principal: define el grupo.
 // Una etiqueta existe porque alguna pieza la usa: si dos piezas la escriben igual, quedan conectadas. Las nuevas se traducen en locales/en.json.
 
+// Escala de la portada, de azul a verde; alternan claro y oscuro para que se distingan también en puntos chicos.
 export const CATEGORIAS = [
-  { id: 'diseno',      nombre: 'Tipo de diseño', color: '#ff6f4e' },
-  { id: 'formato',     nombre: 'Formato', color: '#5a8dff' },
-  { id: 'tecnica',     nombre: 'Técnica', color: '#f7c948' },
-  { id: 'herramienta', nombre: 'Herramienta', color: '#3fcf9b' }
+  { id: 'diseno',      nombre: 'Tipo de diseño', color: '#4a78ff' },
+  { id: 'formato',     nombre: 'Formato', color: '#7ad7ff' },
+  { id: 'tecnica',     nombre: 'Técnica', color: '#0fa88f' },
+  { id: 'herramienta', nombre: 'Herramienta', color: '#a8ee6c' }
 ];
 
 // De más a menos importante: define el tamaño en el mapa. Sigue el orden del portfolio.

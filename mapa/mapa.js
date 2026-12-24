@@ -162,7 +162,7 @@ const COBALTO = [58, 104, 255], CIAN = [0, 178, 255], VERDE = [52, 224, 150], me
 function tono(x) { const u = (x - onda.z[0]) / (onda.z[1] - onda.z[0]); return u < .5 ? mezcla(CIAN, COBALTO, Math.max(0, u) * 2) : u < .78 ? mezcla(COBALTO, VERDE, (u - .5) / .28) : mezcla(VERDE, CIAN, Math.min(1, (u - .78) / .22)); }
 function iluminar(x, fuerza, grosor) { // vuelve a trazar el camino actual
   const k = Math.round(x / 60) + '|' + fuerza; let g = onda.trazos[k];
-  if (!g) { const c = tono(x), a = Math.max(0, onda.r - onda.w * 2.2), b = onda.r + onda.w * 1.1; g = onda.trazos[k] = cx.createRadialGradient(onda.x, onda.y, a, onda.x, onda.y, b); for (const [p, v] of [[0, 0], [.25, .35], [.6, 1], [.72, 1], [.85, .6], [1, 0]]) g.addColorStop(p, color(p > .6 && p < .8 ? mezcla(c, [255, 255, 255], .35) : c, v * fuerza * onda.f)); }
+  if (!g) { const c = tono(x), a = Math.max(0, onda.r - onda.w * 2.2), b = onda.r + onda.w * 1.1; g = onda.trazos[k] = cx.createRadialGradient(onda.x, onda.y, a, onda.x, onda.y, b); for (const [p, v] of [[0, 0], [.25, .35], [.6, 1], [.72, 1], [.85, .6], [1, 0]]) g.addColorStop(p, color(p > .6 && p < .8 ? mezcla(c, [255, 255, 255], .7) : mezcla(c, [255, 255, 255], .2), v * fuerza * onda.f)); }
   cx.strokeStyle = g; cx.lineWidth = grosor; cx.stroke();
 }
 const alcanzo = n => !onda || !n.q.k || Math.hypot(n.q.x - onda.x, n.q.y - onda.y) < onda.r;
