@@ -133,17 +133,18 @@ function proyectar(x, y, z, de) {
 const niebla = h => { const t = Math.max(0, Math.min(1, (h - cerca) / (lejos - cerca))); return 1 - .86 * Math.pow(t, .8); };
 const color = (c, a) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a.toFixed(3)})`;
 
-// Entrada: la franja de luz de la portada (onda.js) sube por la pantalla y el esquema aparece detrás, mientras gira y se acerca; cada objeto se funde cuando llega su imagen
-const ENTRA = 2300; let entrada = null; // { u: avance, luz: lámina o null, linea, comba }
+// Entrada: la luz de la portada (onda.js) nace en el centro, por debajo del esquema, y se abre hacia los bordes; el esquema aparece por donde ya pasó, mientras gira y se acerca; cada objeto se funde cuando llega su imagen
+const ENTRA = 2300; let entrada = null; // { ms: avance, luz: lámina o null, x, y, radio }
 function entrar() { document.body.classList.add('entrando'); entrada = { ms: 0, luz: crearAparicion(tela) }; const { d, yaw } = cam; cam.d *= 1.2; cam.yaw += .55; volar({ d, yaw }, ENTRA); }
 function terminarEntrada() { entrada?.luz?.quitar(); if (entrada) { lienzo.style.opacity = ''; document.body.classList.remove('entrando'); } entrada = null; }
 function avanzarEntrada(dt) { // avanza por cuadro y no por reloj: si la carga traba un momento, la luz sigue desde donde estaba
   entrada.ms += Math.min(dt, 34); const u = entrada.ms / ENTRA; if (u >= 1) return terminarEntrada();
   if (!entrada.luz) { lienzo.style.opacity = Math.min(1, u * 3); return; }
-  // arranca entera por debajo de la pantalla y sin fundido: se la ve entrar por el borde
-  const H = alto(), s = u * (.55 + .45 * u * (2 - u)), a = .17; Object.assign(entrada, { W: ancho(), H, ancho: a, comba: H * .16, linea: H * (1 + a * 1.7 - s * (1.16 + a * 4.2)), fuerza: 1, borde: chico() ? 1 : 0 });
+  const H = alto(), s = u * (.55 + .45 * u * (2 - u)), W = ancho(), a = chico() ? .13 : .17, [izq, util] = libre(), x = ox ?? izq + util / 2, y = oy ?? techo + altura() / 2, lejos = Math.hypot(Math.max(x, W - x), Math.max(y, H - y)); // en el primer cuadro todavía no hay centro calculado
+  // el radio arranca negativo: la luz crece desde un punto en vez de encenderse
+  Object.assign(entrada, { W, H, x, y, ancho: a, radio: -H * a * 1.6 + s * (lejos + H * a * 4.1), borde: chico() ? 1 : 0 });
 }
-const aparecio = n => !entrada?.luz || n.q.y > entrada.linea + entrada.comba * (n.q.x / entrada.W * 2 - 1) ** 2 + entrada.H * .06;
+const aparecio = n => !entrada?.luz || Math.hypot(n.q.x - entrada.x, n.q.y - entrada.y) < entrada.radio - entrada.H * .06;
 const asoma = (n, t) => { if (quieto) return 1; n.llega ??= t; return 1 - (1 - Math.min(1, (t - n.llega) / 450)) ** 3; };
 function volar(a, dur = 1100) {
   if (a.yaw != null) a.yaw = cam.yaw + Math.atan2(Math.sin(a.yaw - cam.yaw), Math.cos(a.yaw - cam.yaw));

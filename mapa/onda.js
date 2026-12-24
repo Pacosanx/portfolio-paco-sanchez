@@ -48,45 +48,45 @@ function crearOnda(tela) {
   };
 }
 
-// La aparición del esquema: la franja de luz de la portada (dist/hero.js: curva, lente, degradé y trama de cruces) sube una vez por la pantalla y el grafo va quedando detrás.
+// La aparición del esquema: la franja de luz de la portada (dist/hero.js: curva, lente, degradé y trama de cruces) nace en el centro, por debajo de las piezas, y se abre una vez hacia los bordes; el grafo queda por donde ya pasó.
 // Mientras pasa, esta lámina reemplaza al grafo; al terminar se descarta y queda el dibujo de siempre. Sin WebGL devuelve null.
 function crearAparicion(tela) {
   const c = document.createElement('canvas'), gl = c.getContext('webgl', { alpha: true, antialias: false, depth: false, powerPreference: 'low-power' }); if (!gl) return null;
   const u = armarLamina(gl, `
     precision highp float;
-    uniform sampler2D grafo; uniform vec2 medida; uniform float pixel, linea, comba, ancho, fuerza, borde;
+    uniform sampler2D grafo; uniform vec2 medida, centro; uniform float pixel, radio, ancho, borde;
     float perfil(float d, float w) { d /= w; return exp(-d * d * 1.35); }
     vec4 ver(vec2 q) { return texture2D(grafo, vec2(q.x, medida.y - q.y) / medida); }
     float bayer(vec2 p) { p = mod(floor(p), 2.); return mod(2. * p.x + 3. * p.y, 4.); }
     void main() {
       vec2 q = vec2(gl_FragCoord.x, medida.y * pixel - gl_FragCoord.y) / pixel; float x = q.x / medida.x, rx = x * 2. - 1.;
-      // d: distancia al frente, positiva por encima (lo que todavía no apareció)
-      float d = (linea + comba * rx * rx - q.y) / medida.y, halo = perfil(d, d > 0. ? ancho * .8 : ancho * 1.25), orilla = pow(abs(rx), .85);
-      float luzA = clamp(halo * 1.7, 0., .98) * fuerza * mix(1., smoothstep(0., 90., q.y) * smoothstep(0., 90., medida.y - q.y), borde) * mix(smoothstep(0., 160., medida.x - q.x), 1., borde); // sin cortes contra los bordes de la lámina
+      // d: distancia al frente, positiva por fuera (lo que todavía no apareció)
+      vec2 desde = q - centro, dir = desde / max(length(desde), 1.); float d = (length(desde) - radio) / medida.y, halo = perfil(d, d > 0. ? ancho * .8 : ancho * 1.25), orilla = pow(abs(rx), .85);
+      float luzA = clamp(halo * 1.7, 0., .98) * mix(1., smoothstep(0., 90., q.y) * smoothstep(0., 90., medida.y - q.y), borde) * mix(smoothstep(0., 160., medida.x - q.x), 1., borde); // sin cortes contra los bordes de la lámina
       // El grafo, visto por la lente: se estira hacia la luz, separa los colores y brilla mientras la franja le pasa por encima
-      float ver_ = smoothstep(ancho * .35, -ancho * .75, d), tira = d / ancho * halo * fuerza; vec2 s = q + vec2(rx * halo * fuerza * -14., tira * 46.), abre = vec2(0., (1.5 + 3. * orilla) * halo * fuerza);
-      vec4 a = ver(s + abre), b = ver(s), e = ver(s - abre); vec4 g = vec4(a.r, b.g, e.b, max(b.a, max(a.a, e.a))) * ver_; g.rgb *= 1. + 1.4 * halo * fuerza;
+      float ver_ = smoothstep(ancho * .35, -ancho * .75, d), tira = d / ancho * halo; vec2 s = q - dir * tira * 46., abre = dir * (1.5 + 3. * orilla) * halo;
+      vec4 a = ver(s + abre), b = ver(s), e = ver(s - abre); vec4 g = vec4(a.r, b.g, e.b, max(b.a, max(a.a, e.a))) * ver_; g.rgb *= 1. + .5 * halo;
       vec3 luz = vec3(0.);
       if (luzA > .0015) {
         float gx = x + rx * halo * .04, v = (gx - .76) / .12;
         vec3 tinta = mix(vec3(.012, .085, .84), vec3(0., .47, .76), clamp(orilla * .76 + smoothstep(.52, .97, gx) * .16, 0., 1.)); tinta = mix(tinta, vec3(.005, .64, .24), exp(-v * v) * .30);
         float corre = .002 + orilla * .004; luz = tinta * (.45 + .55 * vec3(perfil(d + corre, ancho), perfil(d, ancho), perfil(d - corre, ancho)));
         // La trama viaja con la franja
-        vec2 r = vec2((x - .5) * medida.x / (1. + .22 * d / ancho), d * medida.y) / 10., celda = floor(r), l = abs((fract(r) - .5) * 10.), brazo = 1. - smoothstep(vec2(1.1), vec2(2.), l), trazo = 1. - smoothstep(vec2(0.), vec2(.8), l);
+        vec2 r = (desde - dir * d / ancho * 14.) / 10., celda = floor(r), l = abs((fract(r) - .5) * 10.), brazo = 1. - smoothstep(vec2(1.1), vec2(2.), l), trazo = 1. - smoothstep(vec2(0.), vec2(.8), l);
         float cruz = max(brazo.x * trazo.y, brazo.y * trazo.x) * (.65 + .35 * sin(celda.x * .17 + celda.y * .11)) * perfil(d, ancho * 1.15);
         luz = 1. - (1. - luz) * (1. - mix(vec3(.30, .55, 1.), vec3(.24, .86, .65), smoothstep(.5, .9, x)) * cruz * .42);
         vec2 px = floor(gl_FragCoord.xy / pixel); luz = max(vec3(0.), floor(luz * 64. + (4. * bayer(px) + bayer(px / 2.) + .5) / 16.) / 64.);
       }
-      gl_FragColor = vec4(1. - (1. - min(g.rgb, 1.)) * (1. - luz * luzA), max(min(g.a, 1.), luzA));
-    }`, ['medida', 'pixel', 'linea', 'comba', 'ancho', 'fuerza', 'borde']); if (!u) return null;
+      float tapa = min(g.a, 1.); gl_FragColor = vec4(min(g.rgb, 1.) + luz * luzA * (1. - tapa), tapa + luzA * (1. - tapa)); // la luz va por debajo de las piezas
+    }`, ['medida', 'centro', 'pixel', 'radio', 'ancho', 'borde']); if (!u) return null;
   c.className = 'onda'; c.setAttribute('aria-hidden', 'true'); tela.after(c); tela.style.visibility = 'hidden';
   return {
     quitar() { tela.style.visibility = ''; c.remove(); gl.getExtension('WEBGL_lose_context')?.loseContext(); },
-    pintar({ W, H, linea, comba, ancho, fuerza, borde }) {
+    pintar({ W, H, x, y, radio, ancho, borde }) {
       if (gl.isContextLost()) return false;
       const k = tela.width / W; if (c.width !== tela.width || c.height !== tela.height) { c.width = tela.width; c.height = tela.height; gl.viewport(0, 0, c.width, c.height); }
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, tela);
-      gl.uniform2f(u.medida, W, H); gl.uniform1f(u.pixel, k); for (const [n, v] of Object.entries({ linea, comba, ancho, fuerza, borde })) gl.uniform1f(u[n], v);
+      gl.uniform2f(u.medida, W, H); gl.uniform1f(u.pixel, k); for (const [n, v] of Object.entries({ radio, ancho, borde })) gl.uniform1f(u[n], v); gl.uniform2f(u.centro, x, y);
       gl.drawArrays(gl.TRIANGLES, 0, 3); return true;
     }
   };
