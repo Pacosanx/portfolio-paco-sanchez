@@ -90,6 +90,7 @@ export function mapPage({projects,development,sourceProjects,language,sitePath,p
   <p class="clave">${t('Cada objeto es una pieza; las líneas blancas unen las de un mismo proyecto. Los puntos son sus etiquetas.')}</p>
 </nav>
 <aside id="panel" aria-live="polite" hidden></aside>
+<p id="carga" role="status"></p>
 <div id="zoom"><button type="button" id="giro"></button><button type="button" data-z=".75" aria-label="${t('Acercar')}">+</button><button type="button" data-z="1.33" aria-label="${t('Alejar')}">−</button><button type="button" data-z="0">${t('Ver todo')}</button></div>
 <noscript><p class="sin-js">${t('El mapa necesita JavaScript.')} <a class="text-link" href="${homePath}#proyectos">${t('Ver todos los proyectos')}</a></p></noscript>
 </main>`

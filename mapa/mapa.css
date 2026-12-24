@@ -10,7 +10,7 @@
 .mapa :where(h1,h2,h3,p,ul){margin:0;font-size:14px;font-weight:400}.mapa :where(ul){list-style:none;padding:0}
 .mapa :where(button,input){font:inherit;color:inherit;background:none;border:0;border-radius:0;padding:0}.mapa :where(button){cursor:pointer;text-align:left}
 .mapa :focus-visible{outline:1px solid var(--ink);outline-offset:3px}
-#vista h1,#guia h2,#guia em,#panel h3,#panel .dato,#hojas span,#hojas b,#zoom,#estado{font:400 12px/1.6 var(--mono);color:var(--soft)}
+#vista h1,#guia h2,#guia em,#panel h3,#panel .dato,#hojas span,#hojas b,#zoom,#estado,#carga{font:400 12px/1.6 var(--mono);color:var(--soft)}
 /* El encabezado del sitio, sobre el grafo */
 .map-page .site-header{position:fixed;inset:0 0 auto;z-index:5;height:112px;pointer-events:none;background:linear-gradient(180deg,rgba(10,10,10,.94) 70%,rgba(10,10,10,0))}
 .map-page.entrando .site-header{background:none}
@@ -44,6 +44,8 @@ canvas,#nombres{position:absolute;inset:0;width:100%;height:100%}.onda{pointer-e
 #guia .clave{color:var(--soft);font-size:12px;line-height:1.75;margin-top:24px;text-wrap:pretty}
 .imagenes{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}.imagenes img{display:block;width:100%;aspect-ratio:1;object-fit:cover}.imagenes button:hover img{opacity:.75}.imagenes [aria-pressed=true]{outline:1.5px solid var(--ink)}
 #zoom{position:fixed;left:calc(var(--margen) + var(--guia) + var(--sep));bottom:24px;display:flex;gap:4px;margin-left:-8px}#zoom button{font:inherit}
+/* Aviso de carga: abajo a la derecha, fuera de la guía para que no corra nada al aparecer o irse */
+#carga{position:fixed;right:var(--margen);bottom:24px;line-height:32px;margin:0;pointer-events:none;transition:opacity .4s ease-out,visibility .4s}#carga.fin{opacity:0;visibility:hidden}.elegido #carga{display:none}
 #zoom button{min-width:32px;min-height:32px;padding:0 8px;text-align:center}#zoom button:hover{color:var(--ink)}
 /* Ficha de lo elegido */
 #panel{position:fixed;right:0;top:var(--cab);bottom:0;width:calc(var(--margen) + var(--ficha) + var(--sep));padding:0 var(--margen) 32px var(--sep);overflow-y:auto;background:linear-gradient(270deg,rgba(10,10,10,.94) calc(100% - var(--sep)),rgba(10,10,10,0));scrollbar-width:thin}
@@ -65,6 +67,7 @@ canvas,#nombres{position:absolute;inset:0;width:100%;height:100%}.onda{pointer-e
   #lienzo{position:relative;height:72svh;min-height:380px}
   #guia,#panel{position:static;width:auto;overflow:visible;padding:24px var(--gutter) 40px;background:none}
   .elegido #guia{display:none}#zoom{position:absolute;left:auto;right:16px;margin:0;top:calc(44px + max(72svh,380px) - 48px);bottom:auto}
+  #carga{position:absolute;right:var(--gutter);top:calc(44px + max(72svh,380px) - 80px);bottom:auto}
   #q,.sumar input{font-size:16px;height:44px}#orden{grid-template-columns:1fr 1fr}
   #orden button,#guia li button,#zoom button,.chips button,.acciones button,.sumar button,#panel .volver,#vista .view-switch>*{min-height:44px}#zoom button{min-width:44px}#hojas button{width:48px;height:44px}
 }

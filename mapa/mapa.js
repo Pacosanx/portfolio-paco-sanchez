@@ -58,7 +58,7 @@ function parecidos(id, cs) {
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), GRIS = [128, 128, 128], CLARO = [225, 225, 225];
 const COLOR = Object.fromEntries(CATEGORIAS.map(c => [c.id, rgb(c.color)]));
 const lienzo = $('#lienzo'), tela = $('#grafo'), cx = tela.getContext('2d'), globo = $('#globo');
-const fotos = {}, objetos = crearObjetos(fin => { if (fin) $('#estado').textContent = ''; pedir(); }); if (objetos) $('#estado').textContent = tr('Cargando piezas');
+const fotos = {}, objetos = crearObjetos(fin => { if (fin) $('#carga').classList.add('fin'); pedir(); }); if (objetos) $('#carga').textContent = tr('Cargando piezas');
 function foto(id) { if (!fotos[id]) { const i = fotos[id] = new Image(); i.onload = () => pedir(); i.src = retrato(id); } return fotos[id]; } // solo sin WebGL
 const chico = () => innerWidth <= 860, ancho = () => lienzo.clientWidth, alto = () => lienzo.clientHeight;
 const largo = (x, y, z) => Math.hypot(x, y, z) || 1e-6;
