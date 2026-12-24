@@ -118,7 +118,7 @@ for(const route of ['mapa','en/map']){
   }
   if(route==='mapa')for(const p of projects)assert(map.proyectos.some(m=>m.url===basePath+p.ruta+'/'),`Mapa: falta ${p.title}`);
 }
-for(const file of ['mapa.js','objetos.js','libros.js','mapa.css','pirana.js'])assert(fs.existsSync('dist/mapa/'+file),file);
+for(const file of ['mapa.js','objetos.js','onda.js','libros.js','mapa.css','pirana.js'])assert(fs.existsSync('dist/mapa/'+file),file);
 /* Versión en inglés: mismas páginas, misma estructura, sin textos pendientes. */
 const pending=JSON.parse(fs.readFileSync('.qa/traducciones-pendientes.json','utf8'));
 assert.deepEqual(pending,{},'Faltan traducciones en locales/: '+JSON.stringify(pending));

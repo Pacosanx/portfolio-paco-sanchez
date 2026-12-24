@@ -148,6 +148,16 @@ function encuadrar() {
 }
 function mudar(t) { const s = suave(t); for (const n of nodos) { const v = n.de.map((d, i) => d + (n.a[i] - d) * s); [n.x, n.y, n.z] = v; n.c = v.slice(3); } }
 
+/* onda: al elegir algo sale de ahí un frente de luz (onda.js) y cada pieza cambia recién cuando la alcanza: lo relacionado queda encendido y el resto se apaga */
+const luzOnda = quieto ? null : crearOnda(tela), DURA = 1500; let onda = null;
+function lanzar() { onda = luzOnda && sel && nodos[0].q ? { t0: performance.now(), n: nodos.find(n => n.id === sel.id), r: 0 } : null; if (!onda) luzOnda?.apagar(); }
+function avanzarOnda(t) {
+  const u = Math.max(0, (t - onda.t0) / DURA); if (u >= 1) { onda = null; return; }
+  const q = onda.n?.q, W = ancho(), H = alto(), [izq, util] = libre(); onda.z = [izq, izq + util, techo]; [onda.x, onda.y] = q?.k ? [q.x, q.y] : [ox, oy]; onda.w = Math.max(70, Math.min(W, H) * .15);
+  onda.r = (Math.hypot(Math.max(onda.x - izq, izq + util - onda.x), Math.max(onda.y - techo, H - onda.y)) + onda.w) * (.35 * u + .65 * u * u); onda.f = Math.min(1, u / .12) * Math.min(1, (1 - u) / .35);
+}
+const alcanzo = n => !onda || !n.q.k || Math.hypot(n.q.x - onda.x, n.q.y - onda.y) < onda.r;
+
 function pedir() { if (!pendiente) { pendiente = true; requestAnimationFrame(cuadro); } }
 function cuadro(t) {
   pendiente = false; const dt = Math.min(50, t - ultimo); ultimo = t; let sigue = false; if (lentos <= 40) lentos = dt > 34 ? lentos + 1 : Math.max(0, lentos - .5);
@@ -159,9 +169,10 @@ function cuadro(t) {
   }
   const s = quieto ? 1 : 1 - Math.exp(-dt / 130);
   const luz = sobre && !sel ? vecinos(sobre) : foco;
-  for (const n of nodos) { const a = !luz || luz.has(n.id) ? 1 : .07; if (Math.abs(a - n.v) > .01) { n.v += (a - n.v) * s; sigue = true; } else n.v = a; }
+  if (onda) { avanzarOnda(t); sigue = true; }
+  for (const n of nodos) { if (!alcanzo(n)) continue; const a = !luz || luz.has(n.id) ? 1 : .07; if (Math.abs(a - n.v) > .01) { n.v += (a - n.v) * s; sigue = true; } else n.v = a; }
   if (hojear(dt)) sigue = true;
-  dibujar(luz); ubicarHojas(); if (sigue && !document.hidden) pedir();
+  dibujar(luz); if (onda) luzOnda.pintar({ W: ancho(), H: alto(), x: onda.x, y: onda.y, radio: onda.r, ancho: onda.w, fuerza: onda.f, zona: onda.z }); else luzOnda?.apagar(); ubicarHojas(); if (sigue && !document.hidden) pedir();
 }
 
 /* editoriales: al elegir uno, o al acercarse, se hojea entero, de la tapa a la contratapa */
@@ -401,7 +412,7 @@ function elegir(s, conservar) {
   sel = s; if (!conservar) editando = false; globo.style.opacity = 0; sobre = null; document.body.classList.toggle('elegido', !!sel);
   const f = document.activeElement?.closest?.('#guia button'), k = f && Object.entries(f.dataset)[0];
   history.replaceState(history.state, '', location.pathname + location.search + (sel?.tipo === 'p' ? '#' + sel.id : sel?.tipo === 'h' ? '#hilo-' + sel.id : ''));
-  resaltar(); guia(); panel(); if (!conservar) { encuadrar(); $('#panel').scrollTop = 0; }
+  resaltar(); guia(); panel(); if (!conservar) { lanzar(); encuadrar(); $('#panel').scrollTop = 0; }
   if (k) [...document.querySelectorAll('#guia button')].find(b => b.dataset[k[0]] === k[1])?.focus({ preventScroll: true });
 }
 const filaP = (id, extra) => `<li><button type="button" class="fila" data-p="${id}"><img src="${retrato(id)}" alt=""><span><b>${esc(pro[id].titulo)}</b><span>${esc(extra)}</span></span></button></li>`;

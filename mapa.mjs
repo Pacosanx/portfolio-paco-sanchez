@@ -8,7 +8,7 @@ import { CATEGORIAS, IMPORTANCIA, PROYECTOS, HILOS } from './mapa/datos.mjs';
 export const mapRoute='/mapa/';
 const out='dist/mapa';
 const booksDir='assets/libros';
-const scripts=['three.js','libros.js','objetos.js','mapa.js'];
+const scripts=['three.js','libros.js','objetos.js','onda.js','mapa.js'];
 const revision=files=>createHash('sha256').update(files.map(f=>fs.readFileSync(f)).join('')).digest('hex').slice(0,10);
 const labels=(text,t)=>text.split('·').map(x=>x.trim()).filter(Boolean).map(x=>t(x)).join(' · ');
 
@@ -25,7 +25,7 @@ function bookCode(){
 export function buildMapAssets(){
   fs.rmSync(out,{recursive:true,force:true,maxRetries:5});fs.mkdirSync(out,{recursive:true});
   for(const dir of ['texturas','miniaturas','img'])fs.cpSync(path.join('mapa',dir),path.join(out,dir),{recursive:true});
-  for(const file of ['objetos.js','mapa.js','mapa.css','pirana.js'])fs.copyFileSync(path.join('mapa',file),path.join(out,file));
+  for(const file of ['objetos.js','onda.js','mapa.js','mapa.css','pirana.js'])fs.copyFileSync(path.join('mapa',file),path.join(out,file));
   fs.writeFileSync(path.join(out,'libros.js'),bookCode());
 }
 
