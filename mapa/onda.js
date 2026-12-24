@@ -99,30 +99,31 @@ function crearTrama(tela) {
   const fina = gl.getExtension('OES_standard_derivatives'), u = armarLamina(gl, `
     ${fina ? '#extension GL_OES_standard_derivatives : enable' : ''}
     precision highp float;
-    uniform vec2 medida; uniform float pixel, izq, funde; uniform vec3 mouse, abierto;
+    uniform vec2 medida; uniform vec4 ovalo; uniform float pixel; uniform vec3 mouse, abierto;
     void main() {
       vec2 q = vec2(gl_FragCoord.x, medida.y * pixel - gl_FragCoord.y) / pixel, v = q - mouse.xy, e = v / min(medida.y, 900.);
       float toque = exp(-dot(e, e) * 18.) * mouse.z;
       vec2 r = (q + v * toque * .3) / 10., celda = floor(r), l = abs((fract(r) - .5) * 10.), aa = ${fina ? 'max(vec2(.18), fwidth(r) * 7.)' : 'vec2(.6)'};
-      vec2 brazo = 1. - smoothstep(vec2(1.55) - aa, vec2(1.55) + aa, l), trazo = 1. - smoothstep(max(vec2(0.), vec2(.32) - aa), vec2(.32) + aa, l);
+      vec2 brazo = 1. - smoothstep(vec2(1.05) - aa, vec2(1.05) + aa, l), trazo = 1. - smoothstep(max(vec2(0.), vec2(.24) - aa), vec2(.24) + aa, l);
       float cruz = max(brazo.x * trazo.y, brazo.y * trazo.x) * (.65 + .35 * sin(celda.x * .17 + celda.y * .11));
-      cruz *= mix(.45, 1., smoothstep(izq - 60., izq + 60., q.x)) * smoothstep(0., 90., medida.x - q.x); // más tenue detrás de la guía; a la derecha se apaga antes del lugar de la barra de desplazamiento
-      cruz *= mix(1., smoothstep(0., 90., q.y) * smoothstep(0., 90., medida.y - q.y), funde); // en el celular el lienzo no llega a los bordes de la pantalla
+      float o = length((q - ovalo.xy) / ovalo.zw); cruz *= 1. - smoothstep(.3, 1.04, o); // se desvanece en óvalo alrededor del esquema, sin llegar a los bordes
       cruz *= 1. - smoothstep(abierto.z - 140., abierto.z, length(q - abierto.xy)); // aparece por donde ya pasó la luz de la entrada
       vec3 tinta = mix(vec3(.62, .66, .70), mix(vec3(.42, .60, .92), vec3(.36, .82, .68), smoothstep(.35, .8, q.x / medida.x)), toque * .55);
-      float a = cruz * (.17 + .30 * toque); gl_FragColor = vec4(tinta * a, a);
-    }`, ['medida', 'pixel', 'izq', 'funde', 'mouse', 'abierto']); if (!u) return null;
+      float a = cruz * (.21 + .25 * toque); gl_FragColor = vec4(tinta * a, a);
+    }`, ['medida', 'pixel', 'ovalo', 'mouse', 'abierto']); if (!u) return null;
   c.className = 'trama'; c.setAttribute('aria-hidden', 'true'); tela.before(c);
-  const m = { x: 0, y: 0, z: 0 }, va = { x: 0, y: 0, z: 0 }; let antes = '';
+  const m = { x: 0, y: 0, z: 0 }, va = { x: 0, y: 0, z: 0 }; let antes = '', ov = null;
   return {
     seguir(x, y) { if (m.z < .01) { m.x = x; m.y = y; } Object.assign(va, { x, y, z: 1 }); }, soltar() { va.z = 0; },
     // Devuelve si todavía se está moviendo
-    pintar({ W, H, dt, izq, funde, abierto }) {
+    pintar({ W, H, dt, ovalo, abierto }) {
       if (gl.isContextLost()) { c.hidden = true; return false; }
       const s = 1 - Math.exp(-dt / 110); let mueve = false; for (const k in m) { const f = va[k] - m[k]; if (Math.abs(f) > (k === 'z' ? .004 : .2)) { m[k] += f * s; mueve = true; } else m[k] = va[k]; }
-      const k = Math.min(1.5, tela.width / W), w = Math.round(W * k), h = Math.round(H * k), a = abierto || [0, 0, 1e6], clave = [w, h, izq, m.x, m.y, m.z, ...a].join(); if (clave === antes) return mueve; antes = clave;
+      if (!ov || c.width !== Math.round(W * Math.min(1.5, tela.width / W))) ov = [...ovalo]; // al abrir o cerrar la ficha, el óvalo se acomoda de a poco
+      const s2 = 1 - Math.exp(-dt / 220); ov = ov.map((v, i) => { const f = ovalo[i] - v; if (Math.abs(f) < .5) return ovalo[i]; mueve = true; return v + f * s2; });
+      const k = Math.min(1.5, tela.width / W), w = Math.round(W * k), h = Math.round(H * k), a = abierto || [0, 0, 1e6], clave = [w, h, ...ov, m.x, m.y, m.z, ...a].join(); if (clave === antes) return mueve; antes = clave;
       if (c.width !== w || c.height !== h) { c.width = w; c.height = h; gl.viewport(0, 0, w, h); }
-      gl.uniform2f(u.medida, W, H); gl.uniform1f(u.pixel, k); gl.uniform1f(u.izq, izq); gl.uniform1f(u.funde, funde); gl.uniform3f(u.mouse, m.x, m.y, m.z); gl.uniform3f(u.abierto, ...a);
+      gl.uniform2f(u.medida, W, H); gl.uniform1f(u.pixel, k); gl.uniform4f(u.ovalo, ...ov); gl.uniform3f(u.mouse, m.x, m.y, m.z); gl.uniform3f(u.abierto, ...a);
       gl.drawArrays(gl.TRIANGLES, 0, 3); return mueve;
     }
   };

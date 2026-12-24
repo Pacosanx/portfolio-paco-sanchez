@@ -205,7 +205,7 @@ function cuadro(t) {
   for (const n of nodos) { if (!alcanzo(n)) continue; const a = !luz || luz.has(n.id) ? 1 : .07; if (Math.abs(a - n.v) > .01) { n.v += (a - n.v) * s; sigue = true; } else n.v = a; }
   if (hojear(dt)) sigue = true;
   dibujar(luz); if (entrada?.luz && !entrada.luz.pintar(entrada)) terminarEntrada();
-  if (trama?.pintar({ W: ancho(), H: alto(), dt, izq: bordes[0], funde: chico() ? 1 : 0, abierto: entrada?.luz && [entrada.x, entrada.y, entrada.radio] })) sigue = true;
+  if (trama?.pintar({ W: ancho(), H: alto(), dt, ovalo: [libre()[0] + libre()[1] / 2, techo + altura() / 2, libre()[1] * .52, altura() * .54], abierto: entrada?.luz && [entrada.x, entrada.y, entrada.radio] })) sigue = true;
   if (onda) luzOnda.pintar({ W: ancho(), H: alto(), x: onda.x, y: onda.y, radio: onda.r, ancho: onda.w, fuerza: onda.f, zona: onda.z }); else luzOnda?.apagar(); ubicarHojas(); if (sigue && !document.hidden) pedir();
 }
 
