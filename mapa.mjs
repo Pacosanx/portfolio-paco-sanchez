@@ -13,6 +13,28 @@ const revision=files=>createHash('sha256').update(files.map(f=>fs.readFileSync(f
 const labels=(text,t)=>text.split('·').map(x=>x.trim()).filter(Boolean).map(x=>t(x)).join(' · ');
 
 /* Selector Lista / Mapa: el mismo en el índice y en el mapa. */
+/* El paso entre Lista y Mapa: el selector queda como punto fijo y el resto se funde (view transitions entre páginas; sin soporte, el cambio es directo).
+   Va solo en el inicio y en el mapa, y se saltea en cualquier otra navegación. La lista abre ya en su lugar, sin deslizarse desde la portada. */
+export const viewTransition=`<style>@media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}</style><script>(()=>{
+const raiz=document.documentElement,mapa=u=>/\\/(mapa|map)\\/$/.test(new URL(u,location.href).pathname),aca=mapa(location.href);
+addEventListener('pageswap',e=>{const a=e.activation?.entry?.url;if(!e.viewTransition)return;e.viewTransition.ready.catch(()=>{});if(!(a&&mapa(a)!==aca&&a.split(/[?#]/)[0].replace(/(mapa|map)\\/$/,'')===location.href.split(/[?#]/)[0].replace(/(mapa|map)\\/$/,'')))e.viewTransition.skipTransition()});
+if(aca)return;
+let y=null;try{y=sessionStorage.getItem('lista:y');sessionStorage.removeItem('lista:y')}catch{}
+document.addEventListener('click',e=>{if(e.target.closest?.('.view-switch a'))try{sessionStorage.setItem('lista:y',scrollY)}catch{}});
+/* Al acercarse al enlace se van trayendo los archivos del mapa */
+const traer=e=>{const a=e.target.closest?.('.view-switch a');if(!a)return;for(const t of ['pointerover','focusin','touchstart'])document.removeEventListener(t,traer);
+fetch(a.href).then(r=>r.text()).then(s=>{for(const [,u] of s.matchAll(/<script src="([^"]+)" defer/g))if(/\\/(mapa|libros)\\//.test(u))document.head.append(Object.assign(document.createElement('link'),{rel:'prefetch',as:'script',href:u}))}).catch(()=>{})};
+for(const t of ['pointerover','focusin','touchstart'])document.addEventListener(t,traer,{passive:true});
+if(!location.hash)return;
+raiz.style.scrollBehavior='auto';
+if(location.hash==='#proyectos')document.head.append(Object.assign(document.createElement('link'),{rel:'expect',href:'#proyectos',blocking:'render'}));
+/* Con la altura guardada, el ancla se quita mientras carga: si no, el navegador vuelve a ubicarse por su cuenta */
+const guardada=y!==null&&location.hash==='#proyectos',ancla=location.href;if(guardada)history.replaceState(history.state,'',location.pathname+location.search);
+const ubicar=()=>{if(guardada&&document.getElementById('proyectos'))scrollTo(0,Math.max(+y,0))};
+addEventListener('pagereveal',ubicar);document.addEventListener('DOMContentLoaded',ubicar);
+addEventListener('load',()=>{if(guardada&&!location.hash)history.replaceState(history.state,'',ancla);requestAnimationFrame(()=>requestAnimationFrame(()=>{raiz.style.scrollBehavior=''}))});
+})()</script>`;
+
 export const viewSwitch=(t,current,hrefs)=>`<div class="view-switch" role="group" aria-label="${t('Ver los proyectos como')}">${[['lista',t('Lista')],['mapa',t('Mapa')]].map(([id,label])=>id===current?`<span aria-current="page">${label}</span>`:`<a href="${hrefs[id]}">${label}</a>`).join('')}</div>`;
 
 /* El libro y el plegable son los del visor (assets/libros/libro.js), sin la parte de la página. */
@@ -53,7 +75,7 @@ export function mapPage({projects,development,sourceProjects,language,sitePath,p
   const arrow=d=>`<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${d<0?'M19 12H5m6-6-6 6 6 6':'M5 12h14m-6-6 6 6-6 6'}"/></svg>`;
   const row=(name,before,after)=>`<div role="group" aria-label="${name}"><b>${name}</b><button type="button" data-paso="-1" aria-label="${before}">${arrow(-1)}</button><span aria-live="polite"></span><button type="button" data-paso="1" aria-label="${after}">${arrow(1)}</button></div>`;
   return {
-    head:`<link rel="stylesheet" href="${base}mapa.css?v=${revision(['mapa/mapa.css'])}"><script>window.MAPA=${JSON.stringify(data).replaceAll('<','\\u003c')}</script>${scripts.map(f=>`<script src="${src(f)}" defer></script>`).join('')}`,
+    head:`${viewTransition}<link rel="stylesheet" href="${base}mapa.css?v=${revision(['mapa/mapa.css'])}"><script>window.MAPA=${JSON.stringify(data).replaceAll('<','\\u003c')}</script>${scripts.map(f=>`<script src="${src(f)}" defer></script>`).join('')}`,
     body:`<main id="contenido" class="mapa">
 <div id="vista"><h1>${t('Proyectos')}</h1>${viewSwitch(t,'mapa',{lista:homePath+'#proyectos'})}</div>
 <section id="lienzo" tabindex="0" aria-label="${t('Mapa en 3D de los proyectos. Flechas para girar, más y menos para acercar. Los mismos grupos y piezas están en la lista.')}">

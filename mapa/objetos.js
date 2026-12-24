@@ -157,10 +157,11 @@ function crearObjetos(listo) {
     const [forma, ...args] = FORMAS[id], o = hacer[forma](...args), s = o.radio ? new T.Sphere(new T.Vector3(), o.radio * 1.03) : new T.Box3().setFromObject(o.g).getBoundingSphere(new T.Sphere()); o.g.position.sub(s.center); o.mover?.(...o.reposo);
     const raiz = grupo(grupo(o.g)); raiz.scale.setScalar(1 / s.radius); raiz.children[0].rotation.order = 'XYZ'; const fin = grupo(raiz); fin.visible = false; escena.add(fin); objetos[id] = Object.assign(o, { fin, giro: raiz.children[0] });
   };
-  // Cada pieza aparece apenas llegan sus imágenes, sin esperar a las demás
+  // Cada pieza aparece apenas llegan sus imágenes, sin esperar a las demás; se arma una por cuadro, para no trabar la entrada
+  let fila = Promise.resolve(); const turno = () => fila = fila.then(() => new Promise(ok => document.hidden ? setTimeout(ok) : requestAnimationFrame(() => setTimeout(ok))));
   const todas = Object.entries(FORMAS).map(([id, [forma, ...a]]) => Promise.all([
     ...forma === 'libro' ? ['tapa', 'dorso', ...LIBROS[a[0]].unfold ? ['p0', 'p1'] : [a[1] - 1, a[1]].filter(i => i >= 0).map(i => 'p' + i)].map(q => chica(`${a[0]}_${q}`)) : a.map(chica),
-    ...forma === 'modelo' ? [codigo('pirana.js')] : []]).then(() => { armar(id); listo(); }, e => console.warn('Sin imagen:', e.message)));
+    ...forma === 'modelo' ? [codigo('pirana.js')] : []]).then(() => turno()).then(() => { armar(id); listo(); }, e => console.warn('Sin imagen:', e.message)));
   Promise.all(todas).then(() => listo(true));
 
   return {

@@ -85,22 +85,22 @@ function armar() {
   R = Math.max(...nodos.map(n => largo(n.x, n.y, n.z) + (n.tipo === 'p' ? n.r : 0)));
   puntos = [];
   for (const p of P) { const ts = TODAS.flatMap(c => etiquetas[p.id][c].map(t => idx[claveTag(c, t)])); ts.forEach((t, i) => { const e = fib(i, ts.length, p.r), r = p.r * 1.04; puntos.push({ p, t, id: p.id + t.id, nombre: t.nombre, dx: e[0] * r, dy: e[1] * r * .92, dz: e[2] * r, s: (1.1 + .5 * Math.sqrt(t.piezas.length)) * (.85 + .3 * p.t) }); }); }
-  for (const n of nodos) { const v = antes.get(n.id); n.a = [n.x, n.y, n.z, ...n.color]; n.de = v ? [v.x, v.y, v.z, ...v.c] : quieto || !antes.size ? n.a : [0, 0, 0, ...n.color]; n.c = [...n.color]; n.v = v ? v.v : 1;  }
+  for (const n of nodos) { const v = antes.get(n.id); n.llega = v?.llega; n.a = [n.x, n.y, n.z, ...n.color]; n.de = v ? [v.x, v.y, v.z, ...v.c] : quieto || !antes.size ? n.a : [0, 0, 0, ...n.color]; n.c = [...n.color]; n.v = v ? v.v : 1;  }
   mudanza = antes.size && !quieto ? performance.now() : 0; if (mudanza) mudar(0);
   resaltar(); guia(); pedir();
 }
-function simular() {
+function simular() { // eje por eje y sin bucles internos: corre al abrir la página y tiene que ser corto
   for (const n of nodos) n.vx = n.vy = n.vz = 0;
   for (let paso = 0; paso < 420; paso++) {
     const f = 1 - paso / 420;
     for (const l of lazos) {
-      const { a, b } = l, d = largo(b.x - a.x, b.y - a.y, b.z - a.z), k = (l.propio ? .16 : l.hermanas ? .012 : .006) * (d - (a.r + (l.propio ? 55 : l.hermanas ? b.r + 60 : 110))) / d, ma = .5;
-      for (const e of ['x', 'y', 'z']) { const v = (b[e] - a[e]) * k * f; a['v' + e] += v * ma; b['v' + e] -= v * (1 - ma) * (l.propio ? .5 : 1); }
+      const { a, b } = l, d = largo(b.x - a.x, b.y - a.y, b.z - a.z), k = (l.propio ? .16 : l.hermanas ? .012 : .006) * (d - (a.r + (l.propio ? 55 : l.hermanas ? b.r + 60 : 110))) / d * f, mb = l.propio ? .25 : .5, x = (b.x - a.x) * k, y = (b.y - a.y) * k, z = (b.z - a.z) * k;
+      a.vx += x * .5; a.vy += y * .5; a.vz += z * .5; b.vx -= x * mb; b.vy -= y * mb; b.vz -= z * mb;
     }
     for (let i = 0; i < nodos.length; i++) for (let j = i + 1; j < nodos.length; j++) {
-      const a = nodos[i], b = nodos[j], d = largo(b.x - a.x, b.y - a.y, b.z - a.z), libre = a.tipo === 'p' && b.tipo === 'p', toca = a.r + b.r + (libre ? 34 : 26);
+      const a = nodos[i], b = nodos[j], x = b.x - a.x, y = b.y - a.y, z = b.z - a.z, d = Math.sqrt(x * x + y * y + z * z) || 1e-6, libre = a.tipo === 'p' && b.tipo === 'p', toca = a.r + b.r + (libre ? 34 : 26);
       let k = (libre && a.grupo !== b.grupo ? 90000 : a.jefe && b.jefe ? 160000 : 5000) / (d * d) * f; if (d < toca) k += (toca - d) * .35;
-      for (const e of ['x', 'y', 'z']) { const v = (b[e] - a[e]) / d * k; a['v' + e] -= v; b['v' + e] += v; }
+      k /= d; a.vx -= x * k; a.vy -= y * k; a.vz -= z * k; b.vx += x * k; b.vy += y * k; b.vz += z * k;
     }
     for (const n of nodos) for (const e of ['x', 'y', 'z']) { n['v' + e] = (n['v' + e] - n[e] * .011 * f) * .55; n[e] += Math.max(-40, Math.min(40, n['v' + e])); }
   }
@@ -133,6 +133,9 @@ function proyectar(x, y, z, de) {
 const niebla = h => { const t = Math.max(0, Math.min(1, (h - cerca) / (lejos - cerca))); return 1 - .86 * Math.pow(t, .8); };
 const color = (c, a) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a.toFixed(3)})`;
 
+// Entrada: el grafo se abre desde un poco más lejos y cada objeto se funde cuando llega su imagen
+const ENTRA = 1100; let entrada = null;
+const asoma = (n, t) => { if (quieto) return 1; n.llega ??= t; return 1 - (1 - Math.min(1, (t - n.llega) / 450)) ** 3; };
 function volar(a, dur = 1100) {
   if (a.yaw != null) a.yaw = cam.yaw + Math.atan2(Math.sin(a.yaw - cam.yaw), Math.cos(a.yaw - cam.yaw));
   inercia = [0, 0]; if (quieto) Object.assign(cam, a); else vuelo = { t0: performance.now(), dur, de: { ...cam }, a }; pedir();
@@ -149,8 +152,8 @@ function encuadrar() {
 function mudar(t) { const s = suave(t); for (const n of nodos) { const v = n.de.map((d, i) => d + (n.a[i] - d) * s); [n.x, n.y, n.z] = v; n.c = v.slice(3); } }
 
 /* onda: al elegir algo sale de ahí un frente de luz (onda.js) y cada pieza cambia recién cuando la alcanza: lo relacionado queda encendido y el resto se apaga */
-const luzOnda = quieto ? null : crearOnda(tela), DURA = 1500; let onda = null;
-function lanzar() { onda = luzOnda && sel && nodos[0].q ? { t0: performance.now(), n: nodos.find(n => n.id === sel.id), r: 0 } : null; if (!onda) luzOnda?.apagar(); }
+let luzOnda, onda = null; const DURA = 1500, prepararOnda = () => luzOnda ??= crearOnda(tela); if (!quieto) setTimeout(prepararOnda, 2500);
+function lanzar() { onda = !quieto && prepararOnda() && sel && nodos[0].q ? { t0: performance.now(), n: nodos.find(n => n.id === sel.id), r: 0 } : null; if (!onda) luzOnda?.apagar(); }
 function avanzarOnda(t) {
   const u = Math.max(0, (t - onda.t0) / DURA); if (u >= 1) { onda = null; return; }
   const q = onda.n?.q, W = ancho(), H = alto(), [izq, util] = libre(); onda.z = [izq, izq + util, techo]; onda.trazos = {}; [onda.x, onda.y] = q?.k ? [q.x, q.y] : [ox, oy]; onda.w = Math.max(70, Math.min(W, H) * .15);
@@ -176,6 +179,7 @@ function cuadro(t) {
     if (Math.abs(inercia[0]) + Math.abs(inercia[1]) > .00002) { cam.yaw += inercia[0] * dt; cam.pitch = tope(cam.pitch + inercia[1] * dt); const e = Math.exp(-dt / 320); inercia = inercia.map(v => v * e); sigue = true; }
     if (girando && !sel && !sobre && !vuelo) { cam.yaw -= dt * .00009; sigue = true; } else if (girando && !sel) sigue = sigue || !!vuelo;
   }
+  if (entrada != null) { entrada ||= t; const u = Math.min(1, (t - entrada) / ENTRA); lienzo.style.opacity = Math.min(1, u * 2); if (u < 1) sigue = true; else entrada = null; }
   const s = quieto ? 1 : 1 - Math.exp(-dt / 130);
   const luz = sobre && !sel ? vecinos(sobre) : foco;
   if (onda) { avanzarOnda(t); sigue = true; }
@@ -329,7 +333,7 @@ function dibujar(luz) {
       const r = Math.max(1, (4.5 + o.n * .2) * q.k); cx.fillStyle = color(o.c, f * o.v); cx.beginPath(); cx.arc(q.x, q.y, r, 0, 7); cx.fill(); o.rp = r;
     } else {
       const t = laminas[o.id], s = o.foto * q.k; const L = o.id === lector && libro(o.id), cw = L ? L.mide[0] * .92 * s : s * 1.24, ch = L ? L.mide[1] * .92 * s : cw; o.caja = [q.x - cw / 2, q.y - ch / 2, cw, ch];
-      if (t) { cx.globalAlpha = o.v; cx.drawImage(objetos.lienzo, t.px, t.py, t.pw, t.ph, t.x, t.y, t.pw / t.e, t.ph / t.e); cx.globalAlpha = 1; continue; }
+      if (t) { const as = asoma(o, ultimo); if (as < 1) pedir(); cx.globalAlpha = o.v * as; cx.drawImage(objetos.lienzo, t.px, t.py, t.pw, t.ph, t.x, t.y, t.pw / t.e, t.ph / t.e); cx.globalAlpha = 1; continue; }
       if (objetos) continue; // todavía no llegó
       const i = foto(o.id); if (!i.naturalWidth) continue; const a = Math.sqrt(i.naturalWidth / i.naturalHeight), w = s * a, h = s / a; o.caja = [q.x - w / 2, q.y - h / 2, w, h];
       cx.fillStyle = '#0a0a0a'; cx.globalAlpha = Math.min(1, o.v * 1.5); cx.fillRect(...o.caja); cx.globalAlpha = o.v * Math.min(1, .16 + .4 * o.t + f); cx.drawImage(i, ...o.caja); cx.globalAlpha = 1;
@@ -532,4 +536,6 @@ if (antes && cat[antes.orden]) orden = antes.orden;
 indexar(); medir(); armar(); Object.assign(cam, frente(), { d: entra(R) });
 if (antes) { girando = antes.girando; if (antes.sel) elegir(antes.sel); vuelo = null; Object.assign(cam, antes.cam); guia(); pedir(); }
 else if (deHash()) elegir(deHash());
+else if (!quieto) { entrada = 0; lienzo.style.opacity = 0; const d = cam.d; cam.d *= 1.18; volar({ d }, ENTRA); }
+$('.mapa').classList.add('listo');
 }

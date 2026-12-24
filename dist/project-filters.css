@@ -13,7 +13,15 @@
 .work-section{overflow-anchor:none}
 /* Lista / Mapa: las dos vistas de los proyectos */
 .view-switch{display:flex;gap:var(--s4);margin-top:var(--s2);font-size:.875rem;line-height:1.4;color:var(--muted)}
+.work-heading h2,#vista h1{view-transition-name:vista-titulo;width:max-content}
+.view-switch{view-transition-name:vista-selector;width:max-content}
+::view-transition-group(*){animation-duration:.36s;animation-timing-function:cubic-bezier(.3,0,.1,1)}
+::view-transition-old(root){animation:vista-sale .18s ease-out both}
+::view-transition-new(root){animation:vista-entra .3s .06s ease-out both}
+@keyframes vista-sale{to{opacity:0}}
+@keyframes vista-entra{from{opacity:0}}
 .view-switch>*{display:inline-flex;align-items:center;min-height:40px}
+@media(max-width:860px){.view-switch>*{min-height:44px}}
 .view-switch a:hover{color:var(--text)}
 .view-switch [aria-current]{color:var(--text);text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1px}
 .project-row{align-items:baseline}

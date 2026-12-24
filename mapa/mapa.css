@@ -14,6 +14,8 @@
 /* El encabezado del sitio, sobre el grafo */
 .map-page .site-header{position:fixed;inset:0 0 auto;z-index:5;height:112px;pointer-events:none;background:linear-gradient(180deg,rgba(10,10,10,.94) 70%,rgba(10,10,10,0))}
 .map-page .site-header>*{pointer-events:auto}
+/* Título y selector miden igual que en la lista: así el paso de una vista a otra solo los traslada */
+#vista h1{line-height:1.5}
 #vista{position:fixed;z-index:1;left:0;top:var(--cab);width:calc(var(--margen) + var(--guia) + var(--sep));height:var(--titulo);padding:0 var(--sep) 0 var(--margen);pointer-events:none}#vista a{pointer-events:auto}
 .sin-js{position:fixed;left:calc(var(--margen) + var(--guia) + var(--sep));top:var(--cab)}
 #lienzo{position:fixed;inset:0;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
@@ -65,4 +67,6 @@ canvas,#nombres{position:absolute;inset:0;width:100%;height:100%}.onda{pointer-e
   #q,.sumar input{font-size:16px;height:44px}#orden{grid-template-columns:1fr 1fr}
   #orden button,#guia li button,#zoom button,.chips button,.acciones button,.sumar button,#panel .volver,#vista .view-switch>*{min-height:44px}#zoom button{min-width:44px}#hojas button{width:48px;height:44px}
 }
+/* Al entrar, la guía y los controles aparecen juntos y completos */
+@media(scripting:enabled){#guia,#zoom{transition:opacity .4s ease-out}.mapa:not(.listo) :is(#guia,#zoom){opacity:0}}
 @media(prefers-reduced-motion:reduce){.mapa *{transition:none!important}}
