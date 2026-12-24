@@ -13,6 +13,7 @@
 #vista h1,#guia h2,#guia em,#panel h3,#panel .dato,#hojas span,#hojas b,#zoom,#estado{font:400 12px/1.6 var(--mono);color:var(--soft)}
 /* El encabezado del sitio, sobre el grafo */
 .map-page .site-header{position:fixed;inset:0 0 auto;z-index:5;height:112px;pointer-events:none;background:linear-gradient(180deg,rgba(10,10,10,.94) 70%,rgba(10,10,10,0))}
+.map-page.entrando .site-header{background:none}
 .map-page .site-header>*{pointer-events:auto}
 /* Título y selector miden igual que en la lista: así el paso de una vista a otra solo los traslada */
 #vista h1{line-height:1.5}

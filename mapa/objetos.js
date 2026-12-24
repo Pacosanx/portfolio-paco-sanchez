@@ -145,9 +145,10 @@ function crearObjetos(listo) {
     // El modelo de Blender, con sus materiales metálicos (pirana.py)
     modelo(color, orm) {
       const { v, n, i } = PIRANA;
-      const bytes = t => Uint8Array.from(atob(t), c => c.charCodeAt(0)).buffer, q = new Int16Array(bytes(v)), g = new T.BufferGeometry(), uv = new Float32Array(q.length / 3 * 2);
+      // con bucles simples: son cientos de miles de valores y se arma en medio de la entrada
+      const bytes = t => { const s = atob(t), b = new Uint8Array(s.length); for (let k = 0; k < b.length; k++) b[k] = s.charCodeAt(k); return b.buffer; }, por = (a, m) => { const f = new Float32Array(a.length); for (let k = 0; k < f.length; k++) f[k] = a[k] / m; return f; }, q = new Int16Array(bytes(v)), g = new T.BufferGeometry(), uv = new Float32Array(q.length / 3 * 2);
       for (let k = 0; k < q.length / 3; k++) { uv[k * 2] = q[k * 3] / 65000 + .5; uv[k * 2 + 1] = q[k * 3 + 1] / 65000 + .5; }
-      g.setAttribute('position', new T.BufferAttribute(Float32Array.from(q, a => a / 65000), 3)); g.setAttribute('normal', new T.BufferAttribute(Float32Array.from(new Int8Array(bytes(n)), a => a / 40), 3)); g.setAttribute('uv', new T.BufferAttribute(uv, 2)); g.setIndex(new T.BufferAttribute(new Uint32Array(bytes(i)), 1));
+      g.setAttribute('position', new T.BufferAttribute(por(q, 65000), 3)); g.setAttribute('normal', new T.BufferAttribute(por(new Int8Array(bytes(n)), 40), 3)); g.setAttribute('uv', new T.BufferAttribute(uv, 2)); g.setIndex(new T.BufferAttribute(new Uint32Array(bytes(i)), 1));
       const o = foto(orm); o.colorSpace = ''; return { g: grupo(new T.Mesh(g, new T.MeshStandardMaterial({ map: foto(color), roughnessMap: o, metalnessMap: o, metalness: 1, roughness: 1, envMapIntensity: 2.6 }))), x: .08, y: .5, z: 0 };
     }
   };

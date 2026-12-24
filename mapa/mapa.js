@@ -133,8 +133,16 @@ function proyectar(x, y, z, de) {
 const niebla = h => { const t = Math.max(0, Math.min(1, (h - cerca) / (lejos - cerca))); return 1 - .86 * Math.pow(t, .8); };
 const color = (c, a) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a.toFixed(3)})`;
 
-// Entrada: el grafo se abre desde un poco más lejos y cada objeto se funde cuando llega su imagen
-const ENTRA = 1100; let entrada = null;
+// Entrada: la franja de luz de la portada (onda.js) sube por la pantalla y el esquema aparece detrás, mientras gira y se acerca; cada objeto se funde cuando llega su imagen
+const ENTRA = 2100; let entrada = null; // { u: avance, luz: lámina o null, linea, comba }
+function entrar() { document.body.classList.add('entrando'); entrada = { ms: 0, luz: crearAparicion(tela) }; const { d, yaw } = cam; cam.d *= 1.2; cam.yaw += .55; volar({ d, yaw }, ENTRA); }
+function terminarEntrada() { entrada?.luz?.quitar(); if (entrada) { lienzo.style.opacity = ''; document.body.classList.remove('entrando'); } entrada = null; }
+function avanzarEntrada(dt) { // avanza por cuadro y no por reloj: si la carga traba un momento, la luz sigue desde donde estaba
+  entrada.ms += Math.min(dt, 34); const u = entrada.ms / ENTRA; if (u >= 1) return terminarEntrada();
+  if (!entrada.luz) { lienzo.style.opacity = Math.min(1, u * 3); return; }
+  const H = alto(), s = u * (.55 + .45 * u * (2 - u)), a = .17; Object.assign(entrada, { W: ancho(), H, ancho: a, comba: H * .16, linea: H * (1 + a * .9 - s * (1.16 + a * 3.4)), fuerza: Math.min(1, u / .1), borde: chico() ? 1 : 0 });
+}
+const aparecio = n => !entrada?.luz || n.q.y > entrada.linea + entrada.comba * (n.q.x / entrada.W * 2 - 1) ** 2 + entrada.H * .06;
 const asoma = (n, t) => { if (quieto) return 1; n.llega ??= t; return 1 - (1 - Math.min(1, (t - n.llega) / 450)) ** 3; };
 function volar(a, dur = 1100) {
   if (a.yaw != null) a.yaw = cam.yaw + Math.atan2(Math.sin(a.yaw - cam.yaw), Math.cos(a.yaw - cam.yaw));
@@ -152,8 +160,8 @@ function encuadrar() {
 function mudar(t) { const s = suave(t); for (const n of nodos) { const v = n.de.map((d, i) => d + (n.a[i] - d) * s); [n.x, n.y, n.z] = v; n.c = v.slice(3); } }
 
 /* onda: al elegir algo sale de ahí un frente de luz (onda.js) y cada pieza cambia recién cuando la alcanza: lo relacionado queda encendido y el resto se apaga */
-let luzOnda, onda = null; const DURA = 1500, prepararOnda = () => luzOnda ??= crearOnda(tela); if (!quieto) setTimeout(prepararOnda, 2500);
-function lanzar() { onda = !quieto && prepararOnda() && sel && nodos[0].q ? { t0: performance.now(), n: nodos.find(n => n.id === sel.id), r: 0 } : null; if (!onda) luzOnda?.apagar(); }
+let luzOnda, onda = null; const DURA = 1500, prepararOnda = () => luzOnda ??= crearOnda(tela); if (!quieto) setTimeout(prepararOnda, 4000);
+function lanzar() { terminarEntrada(); onda = !quieto && prepararOnda() && sel && nodos[0].q ? { t0: performance.now(), n: nodos.find(n => n.id === sel.id), r: 0 } : null; if (!onda) luzOnda?.apagar(); }
 function avanzarOnda(t) {
   const u = Math.max(0, (t - onda.t0) / DURA); if (u >= 1) { onda = null; return; }
   const q = onda.n?.q, W = ancho(), H = alto(), [izq, util] = libre(); onda.z = [izq, izq + util, techo]; onda.trazos = {}; [onda.x, onda.y] = q?.k ? [q.x, q.y] : [ox, oy]; onda.w = Math.max(70, Math.min(W, H) * .15);
@@ -179,13 +187,13 @@ function cuadro(t) {
     if (Math.abs(inercia[0]) + Math.abs(inercia[1]) > .00002) { cam.yaw += inercia[0] * dt; cam.pitch = tope(cam.pitch + inercia[1] * dt); const e = Math.exp(-dt / 320); inercia = inercia.map(v => v * e); sigue = true; }
     if (girando && !sel && !sobre && !vuelo) { cam.yaw -= dt * .00009; sigue = true; } else if (girando && !sel) sigue = sigue || !!vuelo;
   }
-  if (entrada != null) { entrada ||= t; const u = Math.min(1, (t - entrada) / ENTRA); lienzo.style.opacity = Math.min(1, u * 2); if (u < 1) sigue = true; else entrada = null; }
+  if (entrada) { avanzarEntrada(dt); sigue = true; }
   const s = quieto ? 1 : 1 - Math.exp(-dt / 130);
   const luz = sobre && !sel ? vecinos(sobre) : foco;
   if (onda) { avanzarOnda(t); sigue = true; }
   for (const n of nodos) { if (!alcanzo(n)) continue; const a = !luz || luz.has(n.id) ? 1 : .07; if (Math.abs(a - n.v) > .01) { n.v += (a - n.v) * s; sigue = true; } else n.v = a; }
   if (hojear(dt)) sigue = true;
-  dibujar(luz); if (onda) luzOnda.pintar({ W: ancho(), H: alto(), x: onda.x, y: onda.y, radio: onda.r, ancho: onda.w, fuerza: onda.f, zona: onda.z }); else luzOnda?.apagar(); ubicarHojas(); if (sigue && !document.hidden) pedir();
+  dibujar(luz); if (entrada?.luz && !entrada.luz.pintar(entrada)) terminarEntrada(); if (onda) luzOnda.pintar({ W: ancho(), H: alto(), x: onda.x, y: onda.y, radio: onda.r, ancho: onda.w, fuerza: onda.f, zona: onda.z }); else luzOnda?.apagar(); ubicarHojas(); if (sigue && !document.hidden) pedir();
 }
 
 /* editoriales: al elegir uno, o al acercarse, se hojea entero, de la tapa a la contratapa */
@@ -345,7 +353,7 @@ let visibles = [], eje = null, lentos = 0; // con muchos cuadros lentos, los obj
 // Nombres: un solo tamaño, al lado de su punto y solo donde hay lugar.
 const letreros = new Map();
 function nombrar(luz, W, H) {
-  const quiero = [...nodos.filter(n => n.tipo === 't' && n.q.k && sel?.tipo !== 'p' && (!luz || n.v > .5 && luz.has(n.id))), ...(eje?.q.k ? [eje] : []), ...(sel?.tipo === 'p' ? puntos.filter(o => o.p.id === sel.id && o.q.k) : [])].sort((a, b) => !!b.jefe - !!a.jefe || a.q.h - b.q.h), ocupado = [], van = new Set();
+  const quiero = [...nodos.filter(n => n.tipo === 't' && n.q.k && aparecio(n) && sel?.tipo !== 'p' && (!luz || n.v > .5 && luz.has(n.id))), ...(eje?.q.k ? [eje] : []), ...(sel?.tipo === 'p' ? puntos.filter(o => o.p.id === sel.id && o.q.k) : [])].sort((a, b) => !!b.jefe - !!a.jefe || a.q.h - b.q.h), ocupado = [], van = new Set();
   const fotosQ = nodos.filter(n => n.caja && n.q.k && n.v > .5), izq = libre()[0], der = izq + libre()[1];
   const hoja = $('#hojas'), h0 = lector && !hoja.hidden && hoja.style.transform.match(/[\d.]+/g)?.map(Number), caja = (a, b, w) => h0 && a < h0[0] + hoja.offsetWidth + 6 && a + w + 6 > h0[0] && b < h0[1] + hoja.offsetHeight + 6 && b + 22 > h0[1]; // los nombres no pisan el control de páginas
   for (const n of quiero) {
@@ -536,6 +544,6 @@ if (antes && cat[antes.orden]) orden = antes.orden;
 indexar(); medir(); armar(); Object.assign(cam, frente(), { d: entra(R) });
 if (antes) { girando = antes.girando; if (antes.sel) elegir(antes.sel); vuelo = null; Object.assign(cam, antes.cam); guia(); pedir(); }
 else if (deHash()) elegir(deHash());
-else if (!quieto) { entrada = 0; lienzo.style.opacity = 0; const d = cam.d; cam.d *= 1.18; volar({ d }, ENTRA); }
+else if (!quieto) entrar();
 $('.mapa').classList.add('listo');
 }

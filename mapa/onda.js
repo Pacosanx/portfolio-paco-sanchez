@@ -1,8 +1,19 @@
+// Lo común a las dos láminas: el programa, un triángulo que cubre todo y el dibujo del grafo como textura
+function armarLamina(gl, fs, nombres) {
+  const vs = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
+  const pr = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); gl.attachShader(pr, h); }
+  gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null; gl.useProgram(pr);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); const p = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(p); gl.vertexAttribPointer(p, 2, gl.FLOAT, false, 0, 0);
+  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+  return Object.fromEntries(nombres.map(k => [k, gl.getUniformLocation(pr, k)]));
+}
+
 // La onda que sale de lo elegido: la lente de la portada (dist/hero.js: desvío, separación de colores y trama de cruces), en anillo. No pinta el fondo:
 // la luz va por las conexiones, que dibuja mapa.js con el degradé cobalto, cian y verde. Es una lámina encima del grafo que está solo mientras pasa; sin WebGL devuelve null y el mapa sigue igual, sin onda.
 function crearOnda(tela) {
   const c = document.createElement('canvas'), gl = c.getContext('webgl', { alpha: true, antialias: false, depth: false, powerPreference: 'low-power' }); if (!gl) return null;
-  const vs = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}', fs = `
+  const fs = `
     precision highp float;
     uniform sampler2D grafo; uniform vec2 medida; uniform float pixel; uniform vec2 centro; uniform float radio, ancho, fuerza; uniform vec3 zona;
     float perfil(float d, float w) { d /= w; return exp(-d * d * 1.35); }
@@ -23,12 +34,7 @@ function crearOnda(tela) {
       vec3 luz = mix(vec3(.30, .55, 1.), vec3(.24, .86, .65), smoothstep(.5, .9, x)) * max(brazo.x * trazo.y, brazo.y * trazo.x) * halo * .16;
       float alfa = smoothstep(.004, .12, halo); gl_FragColor = vec4((1. - (1. - base) * (1. - luz)) * alfa, alfa);
     }`;
-  const pr = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); gl.attachShader(pr, h); }
-  gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null; gl.useProgram(pr);
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); const p = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(p); gl.vertexAttribPointer(p, 2, gl.FLOAT, false, 0, 0);
-  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
-  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-  const u = Object.fromEntries(['medida', 'pixel', 'centro', 'radio', 'ancho', 'fuerza', 'zona'].map(k => [k, gl.getUniformLocation(pr, k)]));
+  const u = armarLamina(gl, fs, ['medida', 'pixel', 'centro', 'radio', 'ancho', 'fuerza', 'zona']); if (!u) return null;
   c.className = 'onda'; c.hidden = true; c.setAttribute('aria-hidden', 'true'); tela.after(c);
   return {
     apagar() { c.hidden = true; },
@@ -38,6 +44,50 @@ function crearOnda(tela) {
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, tela);
       gl.uniform2f(u.medida, W, H); gl.uniform1f(u.pixel, k); gl.uniform2f(u.centro, x, y); gl.uniform1f(u.radio, radio); gl.uniform1f(u.ancho, ancho); gl.uniform1f(u.fuerza, fuerza); gl.uniform3f(u.zona, ...zona);
       gl.drawArrays(gl.TRIANGLES, 0, 3); c.hidden = false;
+    }
+  };
+}
+
+// La aparición del esquema: la franja de luz de la portada (dist/hero.js: curva, lente, degradé y trama de cruces) sube una vez por la pantalla y el grafo va quedando detrás.
+// Mientras pasa, esta lámina reemplaza al grafo; al terminar se descarta y queda el dibujo de siempre. Sin WebGL devuelve null.
+function crearAparicion(tela) {
+  const c = document.createElement('canvas'), gl = c.getContext('webgl', { alpha: true, antialias: false, depth: false, powerPreference: 'low-power' }); if (!gl) return null;
+  const u = armarLamina(gl, `
+    precision highp float;
+    uniform sampler2D grafo; uniform vec2 medida; uniform float pixel, linea, comba, ancho, fuerza, borde;
+    float perfil(float d, float w) { d /= w; return exp(-d * d * 1.35); }
+    vec4 ver(vec2 q) { return texture2D(grafo, vec2(q.x, medida.y - q.y) / medida); }
+    float bayer(vec2 p) { p = mod(floor(p), 2.); return mod(2. * p.x + 3. * p.y, 4.); }
+    void main() {
+      vec2 q = vec2(gl_FragCoord.x, medida.y * pixel - gl_FragCoord.y) / pixel; float x = q.x / medida.x, rx = x * 2. - 1.;
+      // d: distancia al frente, positiva por encima (lo que todavía no apareció)
+      float d = (linea + comba * rx * rx - q.y) / medida.y, halo = perfil(d, d > 0. ? ancho * .8 : ancho * 1.25), orilla = pow(abs(rx), .85);
+      float luzA = clamp(halo * 1.7, 0., .98) * fuerza * mix(1., smoothstep(0., 90., q.y) * smoothstep(0., 90., medida.y - q.y), borde) * mix(smoothstep(0., 160., medida.x - q.x), 1., borde); // sin cortes contra los bordes de la lámina
+      // El grafo, visto por la lente: se estira hacia la luz, separa los colores y brilla mientras la franja le pasa por encima
+      float ver_ = smoothstep(ancho * .35, -ancho * .75, d), tira = d / ancho * halo * fuerza; vec2 s = q + vec2(rx * halo * fuerza * -14., tira * 46.), abre = vec2(0., (1.5 + 3. * orilla) * halo * fuerza);
+      vec4 a = ver(s + abre), b = ver(s), e = ver(s - abre); vec4 g = vec4(a.r, b.g, e.b, max(b.a, max(a.a, e.a))) * ver_; g.rgb *= 1. + 1.4 * halo * fuerza;
+      vec3 luz = vec3(0.);
+      if (luzA > .0015) {
+        float gx = x + rx * halo * .04, v = (gx - .76) / .12;
+        vec3 tinta = mix(vec3(.012, .085, .84), vec3(0., .47, .76), clamp(orilla * .76 + smoothstep(.52, .97, gx) * .16, 0., 1.)); tinta = mix(tinta, vec3(.005, .64, .24), exp(-v * v) * .30);
+        float corre = .002 + orilla * .004; luz = tinta * (.45 + .55 * vec3(perfil(d + corre, ancho), perfil(d, ancho), perfil(d - corre, ancho)));
+        // La trama viaja con la franja
+        vec2 r = vec2((x - .5) * medida.x / (1. + .22 * d / ancho), d * medida.y) / 10., celda = floor(r), l = abs((fract(r) - .5) * 10.), brazo = 1. - smoothstep(vec2(1.1), vec2(2.), l), trazo = 1. - smoothstep(vec2(0.), vec2(.8), l);
+        float cruz = max(brazo.x * trazo.y, brazo.y * trazo.x) * (.65 + .35 * sin(celda.x * .17 + celda.y * .11)) * perfil(d, ancho * 1.15);
+        luz = 1. - (1. - luz) * (1. - mix(vec3(.30, .55, 1.), vec3(.24, .86, .65), smoothstep(.5, .9, x)) * cruz * .42);
+        vec2 px = floor(gl_FragCoord.xy / pixel); luz = max(vec3(0.), floor(luz * 64. + (4. * bayer(px) + bayer(px / 2.) + .5) / 16.) / 64.);
+      }
+      gl_FragColor = vec4(1. - (1. - min(g.rgb, 1.)) * (1. - luz * luzA), max(min(g.a, 1.), luzA));
+    }`, ['medida', 'pixel', 'linea', 'comba', 'ancho', 'fuerza', 'borde']); if (!u) return null;
+  c.className = 'onda'; c.setAttribute('aria-hidden', 'true'); tela.after(c); tela.style.visibility = 'hidden';
+  return {
+    quitar() { tela.style.visibility = ''; c.remove(); gl.getExtension('WEBGL_lose_context')?.loseContext(); },
+    pintar({ W, H, linea, comba, ancho, fuerza, borde }) {
+      if (gl.isContextLost()) return false;
+      const k = tela.width / W; if (c.width !== tela.width || c.height !== tela.height) { c.width = tela.width; c.height = tela.height; gl.viewport(0, 0, c.width, c.height); }
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, tela);
+      gl.uniform2f(u.medida, W, H); gl.uniform1f(u.pixel, k); for (const [n, v] of Object.entries({ linea, comba, ancho, fuerza, borde })) gl.uniform1f(u[n], v);
+      gl.drawArrays(gl.TRIANGLES, 0, 3); return true;
     }
   };
 }
