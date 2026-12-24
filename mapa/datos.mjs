@@ -210,7 +210,7 @@ export const PROYECTOS = [
         diseno: 'Tipografía · Motion', tecnica: 'Modelado y escena 3D · Animación · Tipografía como imagen' },
       { id: 'tienda', nombre: 'Tienda de plantas', imagenes: '1', foto: 'lab-tienda', escena: 'https://app.spline.design/file/27394b5f-0f8b-42c0-bfb3-672198ee0fee',
         diseno: 'Tipografía · Motion', tecnica: 'Modelado y escena 3D · Animación · Tipografía como imagen' },
-      { id: 'metaverso', nombre: 'Metaverso', imagenes: '2', foto: 'lab-metaverso', escena: 'https://app.spline.design/file/d3705c2c-6885-4ee1-9dd6-52e10fcfdfcc',
+      { id: 'metaverso', nombre: 'Metaverse', imagenes: '2', foto: 'lab-metaverso', escena: 'https://app.spline.design/file/d3705c2c-6885-4ee1-9dd6-52e10fcfdfcc',
         diseno: 'Tipografía · Motion', tecnica: 'Modelado y escena 3D · Animación · Tipografía como imagen' },
       { id: 'warp', nombre: 'Prepare for warp speed', imagenes: '3', foto: 'lab-warp', escena: 'https://app.spline.design/file/717e0ceb-4e8e-4ab3-84c2-0e928f4d3943',
         diseno: 'Tipografía · Motion', tecnica: 'Modelado y escena 3D · Animación · Tipografía como imagen' },

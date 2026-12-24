@@ -1,5 +1,5 @@
 // Cada pieza como objeto 3D: libro, afiche, celular, notebook, visor, etc. Los modelos se arman acá con three.js (three.js)
-// y las imágenes de texturas/; el de Piraña es el original de Blender (pirana.js). Los libros descansan con copias chicas de sus páginas
+// y las imágenes de texturas/; el de Piraña es el original de Blender (pirana.js) y los de las exploraciones, los de sus escenas de Spline (spline-*.js). Los libros descansan con copias chicas de sus páginas
 // y, al abrirlos, piden las del visor del portfolio (assets/libros). crearObjetos() devuelve null si el navegador no tiene WebGL 2.
 const LIBROS = MAPA.libro;
 const FORMAS = {
@@ -13,7 +13,7 @@ const FORMAS = {
   'mutar2.afiches': ['libro', 'mutar', 1], 'mutar2.redes': ['celulares', 'mutar2_t1', 'mutar2_t2', 'mutar2_t3'], 'mutar2.objetos': ['objetos', 'mutar2_remeras', 'mutar2_bolsa', 'mutar2_pin', 'mutar2_pin2'],
   lenguajes: ['laminas', 'lenguajes_d', 'lenguajes_c', 'lenguajes_b', 'lenguajes_a'], ilustracion: ['laminas', 'ilustracion_c', 'ilustracion_b', 'ilustracion_a'],
   historias: ['celulares', 'historias_a', 'historias_c', 'historias_b'], nexo: ['celulares', 'nexo_a', 'nexo_b'], filtros: ['celulares', 'filtros'],
-  'exploraciones.plantas': ['bloque', 'lab_plantas'], 'exploraciones.tienda': ['bloque', 'lab_tienda'], 'exploraciones.metaverso': ['bloque', 'lab_metaverso'], 'exploraciones.warp': ['bloque', 'lab_warp'], 'exploraciones.gates': ['bloque', 'lab_gates'], 'exploraciones.touch': ['pantalla', 'lab_touch'],
+  'exploraciones.plantas': ['spline', 'plantas'], 'exploraciones.tienda': ['spline', 'tienda'], 'exploraciones.metaverso': ['spline', 'metaverso'], 'exploraciones.warp': ['spline', 'warp'], 'exploraciones.gates': ['spline', 'gates'], 'exploraciones.touch': ['pantalla', 'lab_touch'],
   motion: ['pantalla', 'motion'], cinetica: ['pantalla', 'cinetica'], darkside: ['pantalla', 'darkside'], pirana: ['modelo', 'pirana', 'pirana_orm']
 };
 
@@ -135,13 +135,14 @@ function crearObjetos(listo) {
     },
     totem(id) { const w = 1.15, h = w / prop(id), p = grupo(suave(w + .06, h + .06, .06, .02, blanco), cara(w, h, .02, id, brillo(id), .0306)); p.position.set(0, .45, .06); p.rotation.x = -.5; return { g: grupo(p, suave(.24, .95, .1, .02, blanco, 0, -.08, -.02), suave(.62, .04, .44, .015, blanco, 0, -.57, 0)), x: .22, y: .5, z: 0 }; },
     pantalla(id) { const a = prop(id), w = Math.sqrt(1.25 * a), h = w / a; return { g: grupo(suave(w + .05, h + .05, .05, .02, oscuro), malla(new T.PlaneGeometry(w, h), brillo(id), 0, 0, .0255), suave(w * .5, h * .5, .07, .03, oscuro, 0, 0, -.05), caja(.09, .3, .04, metal, 0, -h / 2 - .1, -.06), suave(.5, .025, .3, .01, metal, 0, -h / 2 - .25, -.02)), x: .1, y: .5, z: 0 }; },
-    // Exploraciones: la figura flota en un bloque de vidrio. Son varias capas de su imagen recortada, más oscuras hacia atrás, para que tenga volumen
-    bloque(id) {
-      const a = prop(id), w = Math.sqrt(1.2 * a), h = w / a, d = .5, n = 12, g = new T.Group(), capa = new T.PlaneGeometry(w * .84, h * .84);
-      const vidrio = (o, lado) => { const m = suave(w, h, d, .035, new T.MeshStandardMaterial({ color: '#8fa3b8', roughness: .06, metalness: .1, transparent: true, opacity: o, side: lado, depthWrite: false, envMapIntensity: 1.6 })); return m; };
-      const atras = vidrio(.16, 1), frente = vidrio(.1, 0); atras.renderOrder = 0; frente.renderOrder = n + 1; g.add(atras);
-      for (let i = 0; i < n; i++) { const t = i / (n - 1), m = malla(capa, new T.MeshBasicMaterial({ map: foto(id), transparent: true, depthWrite: false, side: T.DoubleSide }), 0, 0, (t - .5) * .2); m.material.color.setScalar(i === n - 1 ? 1 : .18 + .3 * t); m.renderOrder = i + 1; g.add(m); }
-      g.add(frente); return { g, x: .16, y: .5, z: 0 };
+    // Los objetos de las escenas de Spline, con materiales parecidos a los suyos
+    spline(id) {
+      const de = { plantas: { letras: new T.MeshBasicMaterial({ color: '#00f01c', toneMapped: false }), metal: cromo('#e6edf5') }, tienda: { cromo: cromo('#e4e6ee') },
+        metaverso: { letras: new T.MeshStandardMaterial({ color: '#0fc4ac', roughness: .45, emissive: '#0a8f80', emissiveIntensity: .2 }) },
+        warp: { letras: new T.MeshBasicMaterial({ color: '#ff4d0a', toneMapped: false, transparent: true, opacity: .46, side: T.DoubleSide, depthWrite: false }) },
+        gates: { luz: new T.MeshBasicMaterial({ color: '#f4f6f8', side: T.DoubleSide }) } }[id], g = new T.Group();
+      for (const k in SPLINE[id]) g.add(new T.Mesh(geometria(SPLINE[id][k], 65000, 120), de[k]));
+      return { g, x: .08, y: id === 'plantas' ? .85 : .7, z: 0 };
     },
     escritorio(id) { // pantalla con teclado y mouse
       const g = hacer.pantalla(id).g, a = prop(id), alto = Math.sqrt(1.25 * a) / a, y = -alto / 2 - .262, c = document.createElement('canvas'); c.width = 640; c.height = 220; const k = c.getContext('2d'); k.fillStyle = '#1b1c1f'; k.fillRect(0, 0, 640, 220); k.fillStyle = '#54575e';
@@ -153,14 +154,27 @@ function crearObjetos(listo) {
     },
     // El modelo de Blender, con sus materiales metálicos (pirana.py)
     modelo(color, orm) {
-      const { v, n, i } = PIRANA;
-      // con bucles simples: son cientos de miles de valores y se arma en medio de la entrada
-      const bytes = t => { const s = atob(t), b = new Uint8Array(s.length); for (let k = 0; k < b.length; k++) b[k] = s.charCodeAt(k); return b.buffer; }, por = (a, m) => { const f = new Float32Array(a.length); for (let k = 0; k < f.length; k++) f[k] = a[k] / m; return f; }, q = new Int16Array(bytes(v)), g = new T.BufferGeometry(), uv = new Float32Array(q.length / 3 * 2);
-      for (let k = 0; k < q.length / 3; k++) { uv[k * 2] = q[k * 3] / 65000 + .5; uv[k * 2 + 1] = q[k * 3 + 1] / 65000 + .5; }
-      g.setAttribute('position', new T.BufferAttribute(por(q, 65000), 3)); g.setAttribute('normal', new T.BufferAttribute(por(new Int8Array(bytes(n)), 40), 3)); g.setAttribute('uv', new T.BufferAttribute(uv, 2)); g.setIndex(new T.BufferAttribute(new Uint32Array(bytes(i)), 1));
+      const g = geometria(PIRANA, 65000, 40), q = g.attributes.position.array, uv = new Float32Array(q.length / 3 * 2);
+      for (let k = 0; k < q.length / 3; k++) { uv[k * 2] = q[k * 3] + .5; uv[k * 2 + 1] = q[k * 3 + 1] + .5; }
+      g.setAttribute('uv', new T.BufferAttribute(uv, 2));
       const o = foto(orm); o.colorSpace = ''; return { g: grupo(new T.Mesh(g, new T.MeshStandardMaterial({ map: foto(color), roughnessMap: o, metalnessMap: o, metalness: 1, roughness: 1, envMapIntensity: 2.6 }))), x: .08, y: .5, z: 0 };
     }
   };
+
+  // Metal líquido: refleja un estudio negro con pocas luces largas, apenas teñidas, para que tenga contraste
+  let estudio = null; const cromo = color => {
+    if (!estudio) {
+      const e = new T.Scene(), panel = (c, w, h, x, y, z) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ color: new T.Color(c).multiplyScalar(7), side: T.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); e.add(m); };
+      panel('#ffffff', 9, 1.6, 0, 6, 3); panel('#dfe8ff', 1.4, 8, -6, 1, 3); panel('#fff1ea', 1, 7, 5.5, 0, 4.5); panel('#5f7cff', 6, 1.2, 2, -6, 2); panel('#ff7a9a', 1.2, 4, 6, -2, -3); panel('#6fe0c0', 4, .8, -4, -4, 5); panel('#ffffff', 6, 2, 0, 3, -7);
+      estudio = new T.PMREMGenerator(r).fromScene(e, .01, .1, 50).texture;
+    }
+    const m = liso(color, .1, 1); m.envMap = estudio; m.envMapIntensity = 1; return m;
+  };
+  // Mallas empaquetadas en base64 por pirana.py y spline.py. Con bucles simples: son cientos de miles de valores y se arman en medio de la entrada
+  function geometria({ v, n, i }, lado, normal) {
+    const bytes = t => { const s = atob(t), b = new Uint8Array(s.length); for (let k = 0; k < b.length; k++) b[k] = s.charCodeAt(k); return b.buffer; }, por = (a, m) => { const f = new Float32Array(a.length); for (let k = 0; k < f.length; k++) f[k] = a[k] / m; return f; }, g = new T.BufferGeometry();
+    g.setAttribute('position', new T.BufferAttribute(por(new Int16Array(bytes(v)), lado), 3)); g.setAttribute('normal', new T.BufferAttribute(por(new Int8Array(bytes(n)), normal), 3)); g.setIndex(new T.BufferAttribute(new Uint32Array(bytes(i)), 1)); return g;
+  }
 
   let mira = null; const objetos = {}, P = new T.Matrix4();
   const armar = id => { // cuando se conocen las proporciones; el centro y el tamaño quedan normalizados (los de un libro, abierto)
@@ -170,8 +184,8 @@ function crearObjetos(listo) {
   // Cada pieza aparece apenas llegan sus imágenes, sin esperar a las demás; se arma una por cuadro, para no trabar la entrada
   let fila = Promise.resolve(); const turno = () => fila = fila.then(() => new Promise(ok => document.hidden ? setTimeout(ok) : requestAnimationFrame(() => setTimeout(ok))));
   const todas = Object.entries(FORMAS).map(([id, [forma, ...a]]) => Promise.all([
-    ...forma === 'libro' ? ['tapa', 'dorso', ...LIBROS[a[0]].unfold ? ['p0', 'p1'] : [a[1] - 1, a[1]].filter(i => i >= 0).map(i => 'p' + i)].map(q => chica(`${a[0]}_${q}`)) : a.map(chica),
-    ...forma === 'modelo' ? [codigo('pirana.js')] : []]).then(() => turno()).then(() => { armar(id); listo(); }, e => console.warn('Sin imagen:', e.message)));
+    ...forma === 'libro' ? ['tapa', 'dorso', ...LIBROS[a[0]].unfold ? ['p0', 'p1'] : [a[1] - 1, a[1]].filter(i => i >= 0).map(i => 'p' + i)].map(q => chica(`${a[0]}_${q}`)) : forma === 'spline' ? [] : a.map(chica),
+    ...forma === 'modelo' ? [codigo('pirana.js')] : forma === 'spline' ? [codigo(`spline-${a[0]}.js`)] : []]).then(() => turno()).then(() => { armar(id); listo(); }, e => console.warn('Sin imagen:', e.message)));
   Promise.all(todas).then(() => listo(true));
 
   return {

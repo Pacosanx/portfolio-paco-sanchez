@@ -58,11 +58,6 @@ def vacia(im): return ImageStat.Stat(im.convert('L')).stddev[0] < 3
 # Exploraciones del inicio que están en el mapa, en el orden de sus miniaturas
 LAB = {'plantas': '7f12c271-74f7-4edb-ae97-8b707b80e30d.jpg', 'tienda': '27394b5f-0f8b-42c0-bfb3-672198ee0fee.jpg', 'metaverso': 'd3705c2c-6885-4ee1-9dd6-52e10fcfdfcc.jpg', 'warp': '717e0ceb-4e8e-4ab3-84c2-0e928f4d3943.jpg', 'gates': '277ff95f-aa50-4fee-b238-9f14700d61b4.jpg', 'touch': 'touchdesigner-movieout-011111.mp4'}
 vistas['exploraciones'] = [f'spline/{f}' for f in LAB.values()]
-# Una figura luminosa sobre negro, recortada: la transparencia sale de su brillo
-def luminosa(im):
-    a = np.asarray(im.convert('RGB').filter(ImageFilter.MedianFilter(3))).astype(np.float32); v = a.max(2); alfa = np.clip((v - 16) / 44, 0, 1)
-    y, x = [np.flatnonzero((v > 60).sum(e) > 3) for e in (1, 0)]; c = (x[0], y[0], x[-1] + 1, y[-1] + 1); m = int(max(c[2] - c[0], c[3] - c[1]) * .04)
-    r = Image.fromarray(np.dstack([np.clip(a / np.maximum(alfa, .35)[..., None], 0, 255), alfa * 255]).astype(np.uint8), 'RGBA'); return r.crop((c[0] - m, c[1] - m, c[2] + m, c[3] + m))
 
 # Texturas: proyecto, pieza (número, o ruta en el repo) y recorte: 'borde' quita el fondo liso, 4 fracciones recortan, 8 enderezan
 G = 'mapa/img/'
@@ -80,7 +75,7 @@ TEXTURAS = {
     'historias_a': ('historias', 0, None), 'historias_b': ('historias', 2, None), 'historias_c': ('historias', 3, None), 'nexo_a': ('nexo', 1, None), 'nexo_b': ('nexo', 3, None), 'filtros': G + 'filtros.webp',
     'metaphex': G + 'metaphex.webp', 'fachada': G + 'fachada.webp', 'espora': G + 'espora.webp', 'pericarion': 'assets/development/pericarion/web-cerca.jpg', 'pericarion_vr': 'assets/previews/pericarion/vr-1.jpg',
     'sonidos': G + 'sonidos.webp', 'pesadilla': ('pesadilla', 1, 'claro'), 'micromundos': ('micromundos', 2, None), 'motion': G + 'motion.webp', 'cinetica': G + 'cinetica.webp', 'darkside': G + 'darkside.webp',
-    **{f'lab_{k}': ('assets/spline/' + f, 0, None if f.endswith('.mp4') else 'luz') for k, f in LAB.items()},
+    'lab_touch': 'assets/spline/' + LAB['touch'],
 }
 # Recorta una pieza del fondo verde lima. El fondo es lo verde que llega hasta el borde, así no se pierde el verde impreso; la sombra se va con él.
 # Las telas y el metal son grises: el verde que se cuela en el contorno se cambia por el color de adentro.
@@ -108,7 +103,6 @@ def textura(t, medida=(640, 640), calidad=78):
         d = ImageChops.difference(im, Image.new('RGB', im.size, im.getpixel((5, 5)))).convert('L').point(lambda v: 255 if v > 26 else 0)
         fila = [x for x in range(w) if d.crop((x, 0, x + 1, h)).histogram()[255] > h * .2]; col = [y for y in range(h) if d.crop((0, y, w, y + 1)).histogram()[255] > w * .12]
         im = im.crop((fila[0] + 2, col[0] + 2, fila[-1] - 1, col[-1] - 1))
-    elif corte == 'luz': im = luminosa(im)
     elif corte == 'claro': im = im.point(lambda v: min(255, int(255 * (v / 255) ** .55)))
     elif corte and len(corte) == 4: im = im.crop([int(v * (w, h)[k % 2]) for k, v in enumerate(corte)])
     elif corte:

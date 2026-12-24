@@ -47,10 +47,11 @@ function bookCode(){
   return `const VISOR = (() => {\n${s.slice(from,to).trimEnd()}\n\n  return { crearLibro, crearPlegable, cosido };\n})();\n`;
 }
 
+const splines=fs.readdirSync('mapa').filter(f=>/^spline-.*\.js$/.test(f));
 export function buildMapAssets(){
   fs.rmSync(out,{recursive:true,force:true,maxRetries:5});fs.mkdirSync(out,{recursive:true});
   for(const dir of ['texturas','miniaturas','img'])fs.cpSync(path.join('mapa',dir),path.join(out,dir),{recursive:true});
-  for(const file of ['objetos.js','onda.js','mapa.js','mapa.css','pirana.js'])fs.copyFileSync(path.join('mapa',file),path.join(out,file));
+  for(const file of ['objetos.js','onda.js','mapa.js','mapa.css','pirana.js',...splines])fs.copyFileSync(path.join('mapa',file),path.join(out,file));
   fs.writeFileSync(path.join(out,'libros.js'),bookCode());
 }
 
@@ -71,7 +72,7 @@ export function mapPage({projects,development,sourceProjects,language,sitePath,p
     if(!site)throw new Error(`mapa/datos.mjs: «${p.id}» apunta a ${p.ruta}, que no está en el portfolio`);
     return {...own,nombre:site.title,anio:dev?String(site.context).split(' · ')[0]:site.anio,texto:dev?site.summary:firstSentence(site.descripcion),url:pagePath(route)};
   });
-  const data={base,libros:sitePath('/assets/libros/'),rev:revision(['mapa/objetos.js','mapa/pirana.js']),
+  const data={base,libros:sitePath('/assets/libros/'),rev:revision(['mapa/objetos.js','mapa/pirana.js',...splines.map(f=>'mapa/'+f)]),
     categorias:CATEGORIAS.map(c=>({...c,nombre:t(c.nombre)})),importancia:IMPORTANCIA,proyectos:list,
     hilos:HILOS.map(h=>({...h,nombre:t(h.nombre),texto:t(h.texto)})),imagenes:thumbs,libro:books};
   const src=f=>f==='three.js'?`${sitePath('/assets/libros/three.js')}?v=${revision(['assets/libros/three.js'])}`:`${base}${f}?v=${f==='libros.js'?revision([path.join(booksDir,'libro.js')]):revision(['mapa/'+f])}`;
