@@ -134,11 +134,13 @@ const niebla = h => { const t = Math.max(0, Math.min(1, (h - cerca) / (lejos - c
 const color = (c, a) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a.toFixed(3)})`;
 
 // Entrada: la luz de la portada (onda.js) nace en el centro, por debajo del esquema, y se abre hacia los bordes; el esquema aparece por donde ya pasó, mientras gira y se acerca; cada objeto se funde cuando llega su imagen
-const ENTRA = 2300; let entrada = null; // { ms: avance, luz: lámina o null, x, y, radio }
-function entrar() { document.body.classList.add('entrando'); entrada = { ms: 0, luz: crearAparicion(tela) }; const { d, yaw } = cam; cam.d *= 1.2; cam.yaw += .55; volar({ d, yaw }, ENTRA); }
+const ENTRA = 2300, GIRO = .55; let entrada = null; // { ms: avance, luz: lámina o null, x, y, radio }
+function entrar() { document.body.classList.add('entrando'); entrada = { ms: 0, luz: crearAparicion(tela) }; const { d } = cam; cam.d *= 1.2; cam.yaw += GIRO; volar({ d }, ENTRA); }
 function terminarEntrada() { entrada?.luz?.quitar(); if (entrada) { lienzo.style.opacity = ''; document.body.classList.remove('entrando'); } entrada = null; }
 function avanzarEntrada(dt) { // avanza por cuadro y no por reloj: si la carga traba un momento, la luz sigue desde donde estaba
-  entrada.ms += Math.min(dt, 34); const u = entrada.ms / ENTRA; if (u >= 1) return terminarEntrada();
+  const falta = 1 - entrada.ms / ENTRA; entrada.ms += Math.min(dt, 34); const u = entrada.ms / ENTRA;
+  if (!dedos.size) cam.yaw -= GIRO * (falta ** 3 - Math.max(0, 1 - u) ** 3); // se suma al giro de siempre y se apaga de a poco, así no se frena al terminar
+  if (u >= 1) return terminarEntrada();
   if (!entrada.luz) { lienzo.style.opacity = Math.min(1, u * 3); return; }
   const H = alto(), s = u * (.55 + .45 * u * (2 - u)), W = ancho(), a = chico() ? .13 : .17, [izq, util] = libre(), x = ox ?? izq + util / 2, y = oy ?? techo + altura() / 2, lejos = Math.hypot(Math.max(x, W - x), Math.max(y, H - y)); // en el primer cuadro todavía no hay centro calculado
   // el radio arranca negativo: la luz crece desde un punto en vez de encenderse
@@ -187,7 +189,7 @@ function cuadro(t) {
   if (vuelo) { const u = Math.max(0, Math.min(1, (t - vuelo.t0) / vuelo.dur)), s = suave(u); for (const e in vuelo.a) cam[e] = vuelo.de[e] + (vuelo.a[e] - vuelo.de[e]) * s; if (u < 1) sigue = true; else vuelo = null; }
   if (!dedos.size) {
     if (Math.abs(inercia[0]) + Math.abs(inercia[1]) > .00002) { cam.yaw += inercia[0] * dt; cam.pitch = tope(cam.pitch + inercia[1] * dt); const e = Math.exp(-dt / 320); inercia = inercia.map(v => v * e); sigue = true; }
-    if (girando && !sel && !sobre && !vuelo) { cam.yaw -= dt * .00009; sigue = true; } else if (girando && !sel) sigue = sigue || !!vuelo;
+    if (girando && !sel && !sobre && (!vuelo || entrada)) { cam.yaw -= dt * .00009; sigue = true; } else if (girando && !sel) sigue = sigue || !!vuelo;
   }
   if (entrada) { avanzarEntrada(dt); sigue = true; }
   const s = quieto ? 1 : 1 - Math.exp(-dt / 130);
