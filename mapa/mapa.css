@@ -21,7 +21,8 @@
 .sin-js{position:fixed;left:calc(var(--margen) + var(--guia) + var(--sep));top:var(--cab)}
 #lienzo{position:fixed;inset:0;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
 #lienzo:focus-visible{outline-offset:-3px}#lienzo.girando{cursor:grabbing}#lienzo.sobre{cursor:pointer}
-canvas,#nombres{position:absolute;inset:0;width:100%;height:100%}.onda{pointer-events:none}#nombres{pointer-events:none;overflow:hidden}
+/* .trama: el fondo de cruces, debajo del grafo (onda.js) */
+canvas,#nombres{position:absolute;inset:0;width:100%;height:100%}.onda,.trama{pointer-events:none}#nombres{pointer-events:none;overflow:hidden}
 #nombres span{position:absolute;left:0;top:0;white-space:nowrap;opacity:0;transition:opacity .25s;font-size:13px;line-height:19px;text-shadow:0 0 3px var(--bg),0 0 8px var(--bg)}
 #globo{position:absolute;left:0;top:0;padding:3px 7px;background:var(--ink);color:var(--bg);font-size:13px;white-space:nowrap;opacity:0;pointer-events:none}
 #hojas{position:absolute;left:0;top:0;background:rgba(10,10,10,.85);cursor:default}
@@ -31,7 +32,10 @@ canvas,#nombres{position:absolute;inset:0;width:100%;height:100%}.onda{pointer-e
 /* Guía: leyenda y navegación a la vez */
 #guia{position:fixed;left:0;top:calc(var(--cab) + var(--titulo));bottom:0;width:calc(var(--margen) + var(--guia) + var(--sep));padding:0 var(--sep) 32px var(--margen);overflow-y:auto;scrollbar-width:none;pointer-events:none}
 #guia>*{pointer-events:auto}
-.elegido :is(#guia,#vista){background:linear-gradient(90deg,rgba(10,10,10,.94) calc(100% - var(--sep)),rgba(10,10,10,0))}
+/* Con algo elegido, el esquema se oscurece detrás de la guía y de la ficha. Es una sola sombra de arriba a abajo, también detrás del encabezado: así ninguna pieza queda cortada contra un borde */
+#lienzo::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;opacity:0;transition:opacity .4s ease-out;--a:calc(var(--margen) + var(--guia));--b:calc(var(--margen) + var(--ficha));
+  background:linear-gradient(90deg,rgba(10,10,10,.95) var(--a),rgba(10,10,10,.6) calc(var(--a) + 40px),rgba(10,10,10,0) calc(var(--a) + 110px)),linear-gradient(270deg,rgba(10,10,10,.95) var(--b),rgba(10,10,10,.6) calc(var(--b) + 40px),rgba(10,10,10,0) calc(var(--b) + 110px))}
+.elegido #lienzo::before{opacity:1}#globo,#hojas{z-index:2}
 #guia h2{margin:24px 0 6px}
 #q{width:100%;height:36px;border-bottom:1px solid var(--line)}#q::placeholder{color:var(--soft)}#q:focus{outline:0;border-color:var(--ink)}
 #estado{margin-top:8px}#estado:empty{display:none}
@@ -49,7 +53,7 @@ canvas,#nombres{position:absolute;inset:0;width:100%;height:100%}.onda{pointer-e
 #carga{position:fixed;right:var(--margen);bottom:24px;line-height:32px;margin:0;pointer-events:none;transition:opacity .4s ease-out,visibility .4s}#carga.fin{opacity:0;visibility:hidden}.elegido #carga{display:none}
 #zoom button{min-width:32px;min-height:32px;padding:0 8px;text-align:center}#zoom button:hover{color:var(--ink)}
 /* Ficha de lo elegido */
-#panel{position:fixed;right:0;top:var(--cab);bottom:0;width:calc(var(--margen) + var(--ficha) + var(--sep));padding:0 var(--margen) 32px var(--sep);overflow-y:auto;background:linear-gradient(270deg,rgba(10,10,10,.94) calc(100% - var(--sep)),rgba(10,10,10,0));scrollbar-width:thin}
+#panel{position:fixed;right:0;top:var(--cab);bottom:0;width:calc(var(--margen) + var(--ficha) + var(--sep));padding:0 var(--margen) 32px var(--sep);overflow-y:auto;scrollbar-width:thin}
 #panel .volver{display:block;color:var(--soft);min-height:28px;margin:-4px 0 14px}#panel .volver:hover{color:var(--ink)}
 #panel h2{font-size:clamp(22px,1.65vw,28px);line-height:1.25;letter-spacing:-.025em;margin-bottom:12px;text-wrap:balance}#panel .dato{margin-bottom:6px}#panel .parte{color:var(--ink)}
 #panel h3{margin:28px 0 6px}
@@ -67,7 +71,7 @@ canvas,#nombres{position:absolute;inset:0;width:100%;height:100%}.onda{pointer-e
   #vista{position:static;width:auto;height:auto;background:none!important;display:flex;justify-content:space-between;align-items:center;padding:0 var(--gutter)}#vista .view-switch{margin:0}
   #lienzo{position:relative;height:72svh;min-height:380px}
   #guia,#panel{position:static;width:auto;overflow:visible;padding:24px var(--gutter) 40px;background:none}
-  .elegido #guia{display:none}#zoom,.elegido #zoom{position:absolute;left:0;right:0;top:calc(44px + max(72svh,380px) - 48px);bottom:auto}
+  #lienzo::before{display:none}.elegido #guia{display:none}#zoom,.elegido #zoom{position:absolute;left:0;right:0;top:calc(44px + max(72svh,380px) - 48px);bottom:auto}
   #carga{position:absolute;right:var(--gutter);top:calc(44px + max(72svh,380px) - 80px);bottom:auto}
   #q,.sumar input{font-size:16px;height:44px}#orden{grid-template-columns:1fr 1fr}
   #orden button,#guia li button,#zoom button,.chips button,.acciones button,.sumar button,#panel .volver,#vista .view-switch>*{min-height:44px}#zoom button{min-width:44px}#hojas button{width:48px;height:44px}

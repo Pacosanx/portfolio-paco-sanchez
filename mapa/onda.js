@@ -1,4 +1,4 @@
-// Lo común a las dos láminas: el programa, un triángulo que cubre todo y el dibujo del grafo como textura
+// Lo común a las láminas: el programa, un triángulo que cubre todo y el dibujo del grafo como textura
 function armarLamina(gl, fs, nombres) {
   const vs = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
   const pr = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); gl.attachShader(pr, h); }
@@ -88,6 +88,42 @@ function crearAparicion(tela) {
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, tela);
       gl.uniform2f(u.medida, W, H); gl.uniform1f(u.pixel, k); for (const [n, v] of Object.entries({ radio, ancho, borde })) gl.uniform1f(u[n], v); gl.uniform2f(u.centro, x, y);
       gl.drawArrays(gl.TRIANGLES, 0, 3); return true;
+    }
+  };
+}
+
+// El fondo del mapa: la trama de cruces de la portada, tenue y casi gris para que no compita con los puntos del esquema. El mouse la mueve con la misma lente
+// (dist/hero.js: touch) y la aclara apenas alrededor, con un resto de su color. Se dibuja solo cuando algo cambia. Sin WebGL devuelve null y el fondo queda liso.
+function crearTrama(tela) {
+  const c = document.createElement('canvas'), gl = c.getContext('webgl', { alpha: true, antialias: false, depth: false, powerPreference: 'low-power' }); if (!gl) return null;
+  const fina = gl.getExtension('OES_standard_derivatives'), u = armarLamina(gl, `
+    ${fina ? '#extension GL_OES_standard_derivatives : enable' : ''}
+    precision highp float;
+    uniform vec2 medida; uniform float pixel, izq, funde; uniform vec3 mouse, abierto;
+    void main() {
+      vec2 q = vec2(gl_FragCoord.x, medida.y * pixel - gl_FragCoord.y) / pixel, v = q - mouse.xy, e = v / min(medida.y, 900.);
+      float toque = exp(-dot(e, e) * 18.) * mouse.z;
+      vec2 r = (q + v * toque * .3) / 10., celda = floor(r), l = abs((fract(r) - .5) * 10.), aa = ${fina ? 'max(vec2(.18), fwidth(r) * 7.)' : 'vec2(.6)'};
+      vec2 brazo = 1. - smoothstep(vec2(1.55) - aa, vec2(1.55) + aa, l), trazo = 1. - smoothstep(max(vec2(0.), vec2(.32) - aa), vec2(.32) + aa, l);
+      float cruz = max(brazo.x * trazo.y, brazo.y * trazo.x) * (.65 + .35 * sin(celda.x * .17 + celda.y * .11));
+      cruz *= mix(.45, 1., smoothstep(izq - 60., izq + 60., q.x)) * smoothstep(0., 90., medida.x - q.x); // más tenue detrás de la guía; a la derecha se apaga antes del lugar de la barra de desplazamiento
+      cruz *= mix(1., smoothstep(0., 90., q.y) * smoothstep(0., 90., medida.y - q.y), funde); // en el celular el lienzo no llega a los bordes de la pantalla
+      cruz *= 1. - smoothstep(abierto.z - 140., abierto.z, length(q - abierto.xy)); // aparece por donde ya pasó la luz de la entrada
+      vec3 tinta = mix(vec3(.62, .66, .70), mix(vec3(.42, .60, .92), vec3(.36, .82, .68), smoothstep(.35, .8, q.x / medida.x)), toque * .55);
+      float a = cruz * (.17 + .30 * toque); gl_FragColor = vec4(tinta * a, a);
+    }`, ['medida', 'pixel', 'izq', 'funde', 'mouse', 'abierto']); if (!u) return null;
+  c.className = 'trama'; c.setAttribute('aria-hidden', 'true'); tela.before(c);
+  const m = { x: 0, y: 0, z: 0 }, va = { x: 0, y: 0, z: 0 }; let antes = '';
+  return {
+    seguir(x, y) { if (m.z < .01) { m.x = x; m.y = y; } Object.assign(va, { x, y, z: 1 }); }, soltar() { va.z = 0; },
+    // Devuelve si todavía se está moviendo
+    pintar({ W, H, dt, izq, funde, abierto }) {
+      if (gl.isContextLost()) { c.hidden = true; return false; }
+      const s = 1 - Math.exp(-dt / 110); let mueve = false; for (const k in m) { const f = va[k] - m[k]; if (Math.abs(f) > (k === 'z' ? .004 : .2)) { m[k] += f * s; mueve = true; } else m[k] = va[k]; }
+      const k = Math.min(1.5, tela.width / W), w = Math.round(W * k), h = Math.round(H * k), a = abierto || [0, 0, 1e6], clave = [w, h, izq, m.x, m.y, m.z, ...a].join(); if (clave === antes) return mueve; antes = clave;
+      if (c.width !== w || c.height !== h) { c.width = w; c.height = h; gl.viewport(0, 0, w, h); }
+      gl.uniform2f(u.medida, W, H); gl.uniform1f(u.pixel, k); gl.uniform1f(u.izq, izq); gl.uniform1f(u.funde, funde); gl.uniform3f(u.mouse, m.x, m.y, m.z); gl.uniform3f(u.abierto, ...a);
+      gl.drawArrays(gl.TRIANGLES, 0, 3); return mueve;
     }
   };
 }

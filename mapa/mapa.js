@@ -182,6 +182,13 @@ function iluminar(x, fuerza, grosor) { // vuelve a trazar el camino actual
 }
 const alcanzo = n => !onda || !n.q.k || Math.hypot(n.q.x - onda.x, n.q.y - onda.y) < onda.r;
 
+// El fondo de cruces acompaña al mouse, o al dedo mientras toca
+const trama = crearTrama(tela);
+if (trama && !quieto) {
+  const seguir = e => { const b = lienzo.getBoundingClientRect(); trama.seguir(e.clientX - b.left, e.clientY - b.top); pedir(); }, soltar = () => { trama.soltar(); pedir(); };
+  addEventListener('pointermove', seguir, { passive: true }); document.documentElement.addEventListener('pointerleave', soltar);
+  for (const t of ['pointerup', 'pointercancel']) addEventListener(t, e => { if (e.pointerType !== 'mouse') soltar(); });
+}
 function pedir() { if (!pendiente) { pendiente = true; requestAnimationFrame(cuadro); } }
 function cuadro(t) {
   pendiente = false; const dt = Math.min(50, t - ultimo); ultimo = t; let sigue = false; if (lentos <= 40) lentos = dt > 34 ? lentos + 1 : Math.max(0, lentos - .5);
@@ -197,7 +204,9 @@ function cuadro(t) {
   if (onda) { avanzarOnda(t); sigue = true; }
   for (const n of nodos) { if (!alcanzo(n)) continue; const a = !luz || luz.has(n.id) ? 1 : .07; if (Math.abs(a - n.v) > .01) { n.v += (a - n.v) * s; sigue = true; } else n.v = a; }
   if (hojear(dt)) sigue = true;
-  dibujar(luz); if (entrada?.luz && !entrada.luz.pintar(entrada)) terminarEntrada(); if (onda) luzOnda.pintar({ W: ancho(), H: alto(), x: onda.x, y: onda.y, radio: onda.r, ancho: onda.w, fuerza: onda.f, zona: onda.z }); else luzOnda?.apagar(); ubicarHojas(); if (sigue && !document.hidden) pedir();
+  dibujar(luz); if (entrada?.luz && !entrada.luz.pintar(entrada)) terminarEntrada();
+  if (trama?.pintar({ W: ancho(), H: alto(), dt, izq: bordes[0], funde: chico() ? 1 : 0, abierto: entrada?.luz && [entrada.x, entrada.y, entrada.radio] })) sigue = true;
+  if (onda) luzOnda.pintar({ W: ancho(), H: alto(), x: onda.x, y: onda.y, radio: onda.r, ancho: onda.w, fuerza: onda.f, zona: onda.z }); else luzOnda?.apagar(); ubicarHojas(); if (sigue && !document.hidden) pedir();
 }
 
 /* editoriales: al elegir uno, o al acercarse, se hojea entero, de la tapa a la contratapa */
