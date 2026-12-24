@@ -153,8 +153,17 @@ const luzOnda = quieto ? null : crearOnda(tela), DURA = 1500; let onda = null;
 function lanzar() { onda = luzOnda && sel && nodos[0].q ? { t0: performance.now(), n: nodos.find(n => n.id === sel.id), r: 0 } : null; if (!onda) luzOnda?.apagar(); }
 function avanzarOnda(t) {
   const u = Math.max(0, (t - onda.t0) / DURA); if (u >= 1) { onda = null; return; }
-  const q = onda.n?.q, W = ancho(), H = alto(), [izq, util] = libre(); onda.z = [izq, izq + util, techo]; [onda.x, onda.y] = q?.k ? [q.x, q.y] : [ox, oy]; onda.w = Math.max(70, Math.min(W, H) * .15);
+  const q = onda.n?.q, W = ancho(), H = alto(), [izq, util] = libre(); onda.z = [izq, izq + util, techo]; onda.trazos = {}; [onda.x, onda.y] = q?.k ? [q.x, q.y] : [ox, oy]; onda.w = Math.max(70, Math.min(W, H) * .15);
   onda.r = (Math.hypot(Math.max(onda.x - izq, izq + util - onda.x), Math.max(onda.y - techo, H - onda.y)) + onda.w) * (.35 * u + .65 * u * u); onda.f = Math.min(1, u / .12) * Math.min(1, (1 - u) / .35);
+}
+// Cuánta luz hay en un punto, de 0 a 1, y el trazo que ilumina una línea solo donde pasa el frente, con el color de la portada según su lugar en la pantalla
+const luzEn = (x, y) => { if (!onda) return 0; const d = (Math.hypot(x - onda.x, y - onda.y) - onda.r) / (onda.w * 1.1); return Math.exp(-d * d * 1.35) * onda.f; };
+const COBALTO = [58, 104, 255], CIAN = [0, 178, 255], VERDE = [52, 224, 150], mezcla = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+function tono(x) { const u = (x - onda.z[0]) / (onda.z[1] - onda.z[0]); return u < .5 ? mezcla(CIAN, COBALTO, Math.max(0, u) * 2) : u < .78 ? mezcla(COBALTO, VERDE, (u - .5) / .28) : mezcla(VERDE, CIAN, Math.min(1, (u - .78) / .22)); }
+function iluminar(x, fuerza, grosor) { // vuelve a trazar el camino actual
+  const k = Math.round(x / 60) + '|' + fuerza; let g = onda.trazos[k];
+  if (!g) { const c = tono(x), a = Math.max(0, onda.r - onda.w * 2.2), b = onda.r + onda.w * 1.1; g = onda.trazos[k] = cx.createRadialGradient(onda.x, onda.y, a, onda.x, onda.y, b); for (const [p, v] of [[0, 0], [.25, .35], [.6, 1], [.72, 1], [.85, .6], [1, 0]]) g.addColorStop(p, color(p > .6 && p < .8 ? mezcla(c, [255, 255, 255], .35) : c, v * fuerza * onda.f)); }
+  cx.strokeStyle = g; cx.lineWidth = grosor; cx.stroke();
 }
 const alcanzo = n => !onda || !n.q.k || Math.hypot(n.q.x - onda.x, n.q.y - onda.y) < onda.r;
 
@@ -292,10 +301,11 @@ function dibujar(luz) {
   for (const l of lazos) {
     const { a, b } = l; if (!a.q.k || !b.q.k) continue;
     const e = l.propio ? 1.02 : 1.14, m = proyectar((a.x + b.x) / 2 * e, (a.y + b.y) / 2 * e, (a.z + b.z) / 2 * e); if (!m.k) continue;
-    const viva = luz ? Math.min(a.v, b.v) : 1, f = niebla(m.h), junto = l.hermanas && luz && viva > .5, al = (l.propio ? .6 : junto ? .85 : l.hermanas ? .3 : .13) * f * viva;
-    if (al < .008) continue;
+    const suya = onda && luz?.has(a.id) && luz.has(b.id), viva = luz ? Math.min(a.v, b.v) : 1, f = niebla(m.h), junto = l.hermanas && luz && viva > .5, al = (l.propio ? .6 : junto ? .85 : l.hermanas ? .3 : .13) * f * viva;
+    if (al < .008 && !onda) continue;
     cx.strokeStyle = color(l.hermanas ? CLARO : b.c, al); cx.lineWidth = Math.max(.5, Math.min(1.6, m.k * (l.propio ? 1.5 : junto ? 1.6 : .9)));
     cx.beginPath(); cx.moveTo(a.q.x, a.q.y); cx.quadraticCurveTo(2 * m.x - (a.q.x + b.q.x) / 2, 2 * m.y - (a.q.y + b.q.y) / 2, b.q.x, b.q.y); cx.stroke();
+    if (onda) iluminar(m.x, suya ? 1 : l.propio ? .9 : .5, suya ? 2.6 : l.propio ? 1.7 : 1.1);
   }
   for (const o of puntos) { const { p } = o; o.q = proyectar(p.x + o.dx, p.y + o.dy, p.z + o.dz, p.q); if (o.q.k) cosas.push(o); }
   // una etiqueta encendida une todos sus puntos en su grupo o, si no tiene, en el centro de sus piezas
@@ -308,13 +318,13 @@ function dibujar(luz) {
   cosas.sort((a, b) => b.q.h - a.q.h); visibles = cosas;
   const laminas = objetos ? objetos.pintar(nodos.filter(n => n.tipo === 'p' && n.q.k && n.v > .02).map(n => ({ id: n.id, x: n.q.x, y: n.q.y, ox: ox + n.q.lx, oy: oy + n.q.ly, h: n.q.h, r: n.foto * .92, rs: n.foto * .92 * n.q.k * (n.id === lector ? 1.5 : 1.12), frente: hojas[n.id]?.frente, luz: Math.min(1.05, .2 + .45 * n.t + niebla(n.q.h)),
     giro: .5 * Math.sin(cam.yaw + n.foto * 7) - .5, inclina: cam.pitch * .45 })), { W, H, F, dpr: lentos > 40 ? 1 : dpr }) : {};
-  const hilo = o => { const v = o.p.v, al = (tag && tag !== o.t.id ? .3 : 1) * niebla(o.q.h) * v; if (al < .01) return; cx.strokeStyle = color(COLOR[o.t.cat], al * .34); cx.lineWidth = Math.max(.4, Math.min(1, o.q.k * .8)); cx.beginPath(); cx.moveTo(o.p.q.x, o.p.q.y); cx.lineTo(o.q.x, o.q.y); cx.stroke(); };
+  const hilo = o => { const v = o.p.v, al = (tag && tag !== o.t.id ? .3 : 1) * niebla(o.q.h) * v; if (al < .01) return; cx.strokeStyle = color(COLOR[o.t.cat], al * .34); cx.lineWidth = Math.max(.4, Math.min(1, o.q.k * .8)); cx.beginPath(); cx.moveTo(o.p.q.x, o.p.q.y); cx.lineTo(o.q.x, o.q.y); cx.stroke(); if (onda) iluminar(o.q.x, o.p.id === sel?.id ? 1 : .6, o.p.id === sel?.id ? 1.6 : 1); };
   for (const o of cosas) if (o.p?.id === lector) hilo(o); // por detrás del libro que se está leyendo
   for (const o of cosas) {
     const q = o.q, f = niebla(q.h);
     if (o.p) { // una etiqueta, unida a su pieza
       const v = o.p.v, si = tag === o.t.id, al = (tag && !si ? .3 : 1) * f * v; if (al < .01) continue; const c = COLOR[o.t.cat]; if (o.p.id !== lector) hilo(o);
-      o.rp = Math.max(1, Math.min(9, o.s * q.k * 1.25)) * (si ? 1.6 : 1); cx.fillStyle = color(si ? c.map(x => x + (255 - x) * .35) : c, Math.min(1, al * 1.15)); cx.beginPath(); cx.arc(q.x, q.y, o.rp, 0, 7); cx.fill();
+      o.rp = Math.max(1, Math.min(9, o.s * q.k * 1.25)) * (si ? 1.6 : 1); const pasa = luzEn(q.x, q.y); o.rp *= 1 + .7 * pasa; cx.fillStyle = color(si || pasa > .02 ? mezcla(c, [255, 255, 255], Math.max(si ? .35 : 0, pasa * .5)) : c, Math.min(1, al * 1.15 + pasa * .6)); cx.beginPath(); cx.arc(q.x, q.y, o.rp, 0, 7); cx.fill();
     } else if (o.tipo === 't') {
       const r = Math.max(1, (4.5 + o.n * .2) * q.k); cx.fillStyle = color(o.c, f * o.v); cx.beginPath(); cx.arc(q.x, q.y, r, 0, 7); cx.fill(); o.rp = r;
     } else {
