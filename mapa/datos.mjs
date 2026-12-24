@@ -7,10 +7,10 @@
 
 // Escala de la portada, de azul a verde; alternan claro y oscuro para que se distingan también en puntos chicos.
 export const CATEGORIAS = [
-  { id: 'diseno',      nombre: 'Tipo de diseño', color: '#2a55ff' },
-  { id: 'formato',     nombre: 'Formato', color: '#00e5ff' },
-  { id: 'tecnica',     nombre: 'Técnica', color: '#00998a' },
-  { id: 'herramienta', nombre: 'Herramienta', color: '#00ff2a' }
+  { id: 'diseno',      nombre: 'Tipo de diseño', color: '#3a66ff' },
+  { id: 'formato',     nombre: 'Formato', color: '#40dcff' },
+  { id: 'tecnica',     nombre: 'Técnica', color: '#08a08c' },
+  { id: 'herramienta', nombre: 'Herramienta', color: '#2eee58' }
 ];
 
 // De más a menos importante: define el tamaño en el mapa. Sigue el orden del portfolio.
