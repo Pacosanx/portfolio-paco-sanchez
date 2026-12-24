@@ -25,9 +25,12 @@ document.addEventListener('click',e=>{if(e.target.closest?.('.view-switch a'))tr
 const traer=e=>{const a=e.target.closest?.('.view-switch a');if(!a)return;for(const t of ['pointerover','focusin','touchstart'])document.removeEventListener(t,traer);
 fetch(a.href).then(r=>r.text()).then(s=>{for(const [,u] of s.matchAll(/<script src="([^"]+)" defer/g))if(/\\/(mapa|libros)\\//.test(u))document.head.append(Object.assign(document.createElement('link'),{rel:'prefetch',as:'script',href:u}))}).catch(()=>{})};
 for(const t of ['pointerover','focusin','touchstart'])document.addEventListener(t,traer,{passive:true});
+/* Al recargar o volver atrás, la página se muestra recién completa: así aparece directamente a la altura en la que estaba */
+const esperar=id=>document.head.append(Object.assign(document.createElement('link'),{rel:'expect',href:'#'+id,blocking:'render'}));
+if(['reload','back_forward'].includes(performance.getEntriesByType('navigation')[0]?.type))esperar('contacto');
 if(!location.hash)return;
 raiz.style.scrollBehavior='auto';
-if(location.hash==='#proyectos')document.head.append(Object.assign(document.createElement('link'),{rel:'expect',href:'#proyectos',blocking:'render'}));
+if(location.hash==='#proyectos')esperar('proyectos');
 /* Con la altura guardada, el ancla se quita mientras carga: si no, el navegador vuelve a ubicarse por su cuenta */
 const guardada=y!==null&&location.hash==='#proyectos',ancla=location.href;if(guardada)history.replaceState(history.state,'',location.pathname+location.search);
 const ubicar=()=>{if(guardada&&document.getElementById('proyectos'))scrollTo(0,Math.max(+y,0))};

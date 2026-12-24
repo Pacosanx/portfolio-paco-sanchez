@@ -3,6 +3,7 @@
   const canvas = document.querySelector('.opening-shader');
   if (!canvas) return;
   const field = canvas.parentElement;
+  const plain = () => { field.classList.add('sin-webgl'); };
   const opening = field.closest('.opening');
   const header = document.querySelector('.site-header');
   if (header) {
@@ -14,7 +15,8 @@
     alpha: true, antialias: false, depth: false, stencil: false,
     premultipliedAlpha: true, powerPreference: 'low-power'
   });
-  if (!gl) return;
+  // Sin WebGL queda el degradé de CSS; mientras tanto no se muestra, para que no aparezca y desaparezca al cargar.
+  if (!gl) return plain();
   const derivatives = gl.getExtension('OES_standard_derivatives');
 
   const vertex = `
@@ -123,7 +125,7 @@
   if (!vs || !fs || !program) {
     shaders.forEach(shader => gl.deleteShader(shader));
     if (program) gl.deleteProgram(program);
-    return;
+    return plain();
   }
   gl.attachShader(program, vs);
   gl.attachShader(program, fs);
@@ -131,7 +133,7 @@
   shaders.forEach(shader => gl.deleteShader(shader));
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
     gl.deleteProgram(program);
-    return;
+    return plain();
   }
   gl.useProgram(program);
   const buffer = gl.createBuffer();
@@ -383,6 +385,11 @@
     refractText(fieldBounds, force);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
+  let settled = false;
+  const settle = () => { settled = true; };
+  for (const type of ['wheel', 'touchmove', 'keydown', 'pointerdown']) window.addEventListener(type, settle, { once: true, passive: true });
+  if (document.readyState === 'complete') setTimeout(settle, 400);
+  else window.addEventListener('load', () => setTimeout(settle, 400), { once: true });
   function updateScroll() {
     const bounds = opening.getBoundingClientRect();
     targetScroll = Math.max(0, Math.min(1, scrollY / Math.max(1, Math.min(bounds.height * 1.05, innerHeight * 1.05))));
@@ -392,7 +399,8 @@
     } else {
       // Large scroll jumps should never leave the lens behind a clipped section edge:
       // cap the lag so the lens travels with the page instead of snapping into place.
-      const maxLag = 0.12;
+      // While the page is still settling (load, restored scroll) the lens is simply where it belongs.
+      const maxLag = settled ? 0.12 : 0;
       scrollProgress = Math.max(targetScroll - maxLag, Math.min(targetScroll + maxLag, scrollProgress));
       if (inView && !frame) sync();
     }
@@ -469,6 +477,7 @@
     cancelAnimationFrame(frame);
     textLenses.forEach(lens => lens.element.style.removeProperty('filter'));
     field.classList.remove('is-webgl');
+    plain();
   });
   sync();
 })();

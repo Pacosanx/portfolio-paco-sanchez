@@ -1,6 +1,6 @@
 /* Perfiles: ?perfil=<id> (o ?profile=<alias>, para el sitio en inglés) muestra arriba del índice una selección de proyectos destacados.
    El índice no cambia. El perfil se recuerda en la pestaña (sessionStorage); ?perfil= vacío
-   o desconocido lo borra. Corre antes que interaction.js (ambos defer, en ese orden). */
+   o desconocido lo borra. Va sin defer, justo antes del índice: la selección ya está puesta cuando la página se dibuja y la lista no se corre. */
 (() => {
   const templates = new Map([...document.querySelectorAll('template[data-profile-selection]')].map(t => [t.dataset.profileSelection, t]));
   if (!templates.size) return;

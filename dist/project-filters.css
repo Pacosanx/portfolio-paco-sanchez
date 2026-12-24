@@ -47,3 +47,5 @@
 @media(max-width:1000px){.project-name h3{font-size:20px}}
 @media(max-width:800px){.filter-options{flex-direction:row;flex-wrap:wrap}}
 @media(max-width:600px){.filter-options button{font-size:.8125rem}.project-format{font-size:.6875rem}.project-name h3{font-size:18px}}
+/* Las filas que se abren con «Ver más» ya nacen ocultas: si no, la página se acorta de golpe al cargar */
+@media(scripting:enabled){#project-index:not(.is-filtered) .project-row[data-overflow]{display:none}}

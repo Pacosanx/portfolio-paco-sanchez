@@ -3,12 +3,14 @@
   const canvas = document.querySelector('.footer-shader');
   if (!canvas) return;
   const field = canvas.parentElement;
+  const plain = () => { field.classList.add('sin-webgl'); };
   const opening = field.closest('.contact');
   const gl = canvas.getContext('webgl', {
     alpha: true, antialias: false, depth: false, stencil: false,
     premultipliedAlpha: true, powerPreference: 'low-power'
   });
-  if (!gl) return;
+  // Sin WebGL queda el degradé de CSS; mientras tanto no se muestra, para que no aparezca y desaparezca al cargar.
+  if (!gl) return plain();
   const derivatives = gl.getExtension('OES_standard_derivatives');
 
   const vertex = `
@@ -117,7 +119,7 @@
   if (!vs || !fs || !program) {
     shaders.forEach(shader => gl.deleteShader(shader));
     if (program) gl.deleteProgram(program);
-    return;
+    return plain();
   }
   gl.attachShader(program, vs);
   gl.attachShader(program, fs);
@@ -125,7 +127,7 @@
   shaders.forEach(shader => gl.deleteShader(shader));
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
     gl.deleteProgram(program);
-    return;
+    return plain();
   }
   gl.useProgram(program);
   const buffer = gl.createBuffer();
@@ -458,6 +460,7 @@
     cancelAnimationFrame(frame);
     textLenses.forEach(lens => lens.element.style.removeProperty('filter'));
     field.classList.remove('is-webgl');
+    plain();
   });
   sync();
 })();

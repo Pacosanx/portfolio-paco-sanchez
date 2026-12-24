@@ -26,7 +26,8 @@ html{scrollbar-gutter:stable}.viewer-open{overflow:hidden}.project-viewer{positi
 .footer-atmosphere.is-webgl{background:none;mask-image:none;-webkit-mask-image:none}
 .footer-atmosphere.is-webgl::before{display:none}
 .footer-shader{display:block;width:100%;height:100%;opacity:0}
-.footer-atmosphere.is-webgl .footer-shader{opacity:.84}
+.footer-atmosphere.is-webgl .footer-shader{opacity:.84;transition:opacity .4s ease-out}
+@media(scripting:enabled){.footer-atmosphere:not(.is-webgl,.sin-webgl){visibility:hidden}}
 .contact>:not(.footer-atmosphere){position:relative;z-index:2}
 @media(max-width:600px){.footer-atmosphere{inset:0 calc(-1 * var(--gutter))}.footer-atmosphere.is-webgl .footer-shader{opacity:.7}}
 

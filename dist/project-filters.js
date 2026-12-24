@@ -55,4 +55,5 @@
     if(row?.hidden){control.dataset.value='todos';search.value='';expanded=true;render()}
   });
   render();
+  index.classList.add('is-filtered');
 })();
