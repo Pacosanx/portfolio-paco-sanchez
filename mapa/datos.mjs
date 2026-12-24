@@ -1,5 +1,5 @@
 // Datos del mapa: solo lo que el portfolio no tiene. El nombre, el año y el texto de cada proyecto salen de content.json y
-// development-projects.json según su ruta (mapa.mjs los une y los traduce); Piraña, que no tiene página, los escribe acá.
+// development-projects.json según su ruta (mapa.mjs los une y los traduce); Piraña y Exploraciones, que no tienen página, los escriben acá.
 // Cada objeto del mapa es una pieza. Un proyecto con varias las enumera en «piezas»: cada una hereda las etiquetas del proyecto y cambia
 // las que escribe. «imagenes» son números de miniaturas/ y «foto», una imagen de img/ para presentarla.
 // Para reclasificar, cambiá las etiquetas (separadas por «·»). La primera de cada categoría es la principal: define el grupo.
@@ -18,7 +18,7 @@ export const CATEGORIAS = [
 export const IMPORTANCIA = [
   'pericarion', 'metaphex', 'maradona', 'fachada', 'sonidos', 'pesadilla', 'espora', 'micromundos', 'esquematica',
   'espacial', 'tipografico', 'registros', 'vaiven', 'maldad', 'mutar1', 'mutar2', 'motion', 'cinetica', 'historias',
-  'darkside', 'filtros', 'lenguajes', 'nexo', 'dillom', 'afiche', 'ilustracion', 'pirana'
+  'darkside', 'filtros', 'lenguajes', 'nexo', 'dillom', 'afiche', 'ilustracion', 'pirana', 'exploraciones'
 ];
 
 export const PROYECTOS = [
@@ -198,6 +198,27 @@ export const PROYECTOS = [
     formato: 'GIF o loop',
     tecnica: 'Modelado y escena 3D · Animación',
     herramienta: 'Blender' },
+  // De la galería «Exploraciones» del inicio (parallel.mjs). «escena» abre el original en Spline. El año no figura en el portfolio.
+  { id: 'exploraciones', nombre: 'Exploraciones', ruta: '#lab-title',
+    texto: 'Forma, espacio e interacción en Spline, TouchDesigner y Blender.', enlace: 'Ver exploraciones',
+    diseno: 'Motion · Tipografía',
+    formato: 'GIF o loop',
+    tecnica: 'Modelado y escena 3D · Animación',
+    herramienta: 'Spline',
+    piezas: [
+      { id: 'plantas', nombre: 'Plantas', imagenes: '0', foto: 'lab-plantas', escena: 'https://app.spline.design/file/7f12c271-74f7-4edb-ae97-8b707b80e30d',
+        diseno: 'Tipografía · Motion', tecnica: 'Modelado y escena 3D · Animación · Tipografía como imagen' },
+      { id: 'tienda', nombre: 'Tienda de plantas', imagenes: '1', foto: 'lab-tienda', escena: 'https://app.spline.design/file/27394b5f-0f8b-42c0-bfb3-672198ee0fee',
+        diseno: 'Tipografía · Motion', tecnica: 'Modelado y escena 3D · Animación · Tipografía como imagen' },
+      { id: 'metaverso', nombre: 'Metaverso', imagenes: '2', foto: 'lab-metaverso', escena: 'https://app.spline.design/file/d3705c2c-6885-4ee1-9dd6-52e10fcfdfcc',
+        diseno: 'Tipografía · Motion', tecnica: 'Modelado y escena 3D · Animación · Tipografía como imagen' },
+      { id: 'warp', nombre: 'Prepare for warp speed', imagenes: '3', foto: 'lab-warp', escena: 'https://app.spline.design/file/717e0ceb-4e8e-4ab3-84c2-0e928f4d3943',
+        diseno: 'Tipografía · Motion', tecnica: 'Modelado y escena 3D · Animación · Tipografía como imagen' },
+      { id: 'gates', nombre: 'Open gates', imagenes: '4', foto: 'lab-gates', escena: 'https://app.spline.design/file/277ff95f-aa50-4fee-b238-9f14700d61b4',
+        diseno: 'Motion', tecnica: 'Modelado y escena 3D · Animación' },
+      { id: 'touch', nombre: 'Prueba en TouchDesigner', imagenes: '5', foto: 'lab-touch',
+        diseno: 'Motion', formato: 'Video', tecnica: 'Animación', herramienta: 'TouchDesigner' }
+    ] },
   { id: 'espora', ruta: 'en-desarrollo/espora/',
     diseno: 'Diseño de interacción · UX/UI · Visualización de información',
     formato: 'Web',

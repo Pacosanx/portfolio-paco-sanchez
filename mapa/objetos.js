@@ -13,6 +13,7 @@ const FORMAS = {
   'mutar2.afiches': ['libro', 'mutar', 1], 'mutar2.redes': ['celulares', 'mutar2_t1', 'mutar2_t2', 'mutar2_t3'], 'mutar2.objetos': ['objetos', 'mutar2_remeras', 'mutar2_bolsa', 'mutar2_pin', 'mutar2_pin2'],
   lenguajes: ['laminas', 'lenguajes_d', 'lenguajes_c', 'lenguajes_b', 'lenguajes_a'], ilustracion: ['laminas', 'ilustracion_c', 'ilustracion_b', 'ilustracion_a'],
   historias: ['celulares', 'historias_a', 'historias_c', 'historias_b'], nexo: ['celulares', 'nexo_a', 'nexo_b'], filtros: ['celulares', 'filtros'],
+  'exploraciones.plantas': ['bloque', 'lab_plantas'], 'exploraciones.tienda': ['bloque', 'lab_tienda'], 'exploraciones.metaverso': ['bloque', 'lab_metaverso'], 'exploraciones.warp': ['bloque', 'lab_warp'], 'exploraciones.gates': ['bloque', 'lab_gates'], 'exploraciones.touch': ['pantalla', 'lab_touch'],
   motion: ['pantalla', 'motion'], cinetica: ['pantalla', 'cinetica'], darkside: ['pantalla', 'darkside'], pirana: ['modelo', 'pirana', 'pirana_orm']
 };
 
@@ -134,6 +135,14 @@ function crearObjetos(listo) {
     },
     totem(id) { const w = 1.15, h = w / prop(id), p = grupo(suave(w + .06, h + .06, .06, .02, blanco), cara(w, h, .02, id, brillo(id), .0306)); p.position.set(0, .45, .06); p.rotation.x = -.5; return { g: grupo(p, suave(.24, .95, .1, .02, blanco, 0, -.08, -.02), suave(.62, .04, .44, .015, blanco, 0, -.57, 0)), x: .22, y: .5, z: 0 }; },
     pantalla(id) { const a = prop(id), w = Math.sqrt(1.25 * a), h = w / a; return { g: grupo(suave(w + .05, h + .05, .05, .02, oscuro), malla(new T.PlaneGeometry(w, h), brillo(id), 0, 0, .0255), suave(w * .5, h * .5, .07, .03, oscuro, 0, 0, -.05), caja(.09, .3, .04, metal, 0, -h / 2 - .1, -.06), suave(.5, .025, .3, .01, metal, 0, -h / 2 - .25, -.02)), x: .1, y: .5, z: 0 }; },
+    // Exploraciones: la figura flota en un bloque de vidrio. Son varias capas de su imagen recortada, más oscuras hacia atrás, para que tenga volumen
+    bloque(id) {
+      const a = prop(id), w = Math.sqrt(1.2 * a), h = w / a, d = .5, n = 12, g = new T.Group(), capa = new T.PlaneGeometry(w * .84, h * .84);
+      const vidrio = (o, lado) => { const m = suave(w, h, d, .035, new T.MeshStandardMaterial({ color: '#8fa3b8', roughness: .06, metalness: .1, transparent: true, opacity: o, side: lado, depthWrite: false, envMapIntensity: 1.6 })); return m; };
+      const atras = vidrio(.16, 1), frente = vidrio(.1, 0); atras.renderOrder = 0; frente.renderOrder = n + 1; g.add(atras);
+      for (let i = 0; i < n; i++) { const t = i / (n - 1), m = malla(capa, new T.MeshBasicMaterial({ map: foto(id), transparent: true, depthWrite: false, side: T.DoubleSide }), 0, 0, (t - .5) * .2); m.material.color.setScalar(i === n - 1 ? 1 : .18 + .3 * t); m.renderOrder = i + 1; g.add(m); }
+      g.add(frente); return { g, x: .16, y: .5, z: 0 };
+    },
     escritorio(id) { // pantalla con teclado y mouse
       const g = hacer.pantalla(id).g, a = prop(id), alto = Math.sqrt(1.25 * a) / a, y = -alto / 2 - .262, c = document.createElement('canvas'); c.width = 640; c.height = 220; const k = c.getContext('2d'); k.fillStyle = '#1b1c1f'; k.fillRect(0, 0, 640, 220); k.fillStyle = '#54575e';
       for (let f = 0; f < 5; f++) for (let i = 0; i < 15; i++) if (f < 4 || i < 3 || i > 10) k.fillRect(10 + i * 41.5, 10 + f * 41, 35, 34); k.fillRect(10 + 3 * 41.5, 174, 8 * 41.5 - 6, 34);

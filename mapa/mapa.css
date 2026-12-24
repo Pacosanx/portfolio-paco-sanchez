@@ -43,7 +43,8 @@ canvas,#nombres{position:absolute;inset:0;width:100%;height:100%}.onda{pointer-e
 #orden i{width:7px;height:7px;border-radius:50%;background:var(--c)}
 #guia .clave{color:var(--soft);font-size:12px;line-height:1.75;margin-top:24px;text-wrap:pretty}
 .imagenes{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}.imagenes img{display:block;width:100%;aspect-ratio:1;object-fit:cover}.imagenes button:hover img{opacity:.75}.imagenes [aria-pressed=true]{outline:1.5px solid var(--ink)}
-#zoom{position:fixed;left:calc(var(--margen) + var(--guia) + var(--sep));bottom:24px;display:flex;gap:4px;margin-left:-8px}#zoom button{font:inherit}
+/* Centrados bajo el esquema: en el lugar que dejan la guía y, si está abierta, la ficha */
+#zoom{position:fixed;left:calc(var(--margen) + var(--guia) + var(--sep));right:0;bottom:24px;display:flex;justify-content:center;gap:4px;pointer-events:none}#zoom button{pointer-events:auto}#giro{min-width:calc(6ch + 16px)}.elegido #zoom{right:calc(var(--margen) + var(--ficha) + var(--sep))}#zoom button{font:inherit}
 /* Aviso de carga: abajo a la derecha, fuera de la guía para que no corra nada al aparecer o irse */
 #carga{position:fixed;right:var(--margen);bottom:24px;line-height:32px;margin:0;pointer-events:none;transition:opacity .4s ease-out,visibility .4s}#carga.fin{opacity:0;visibility:hidden}.elegido #carga{display:none}
 #zoom button{min-width:32px;min-height:32px;padding:0 8px;text-align:center}#zoom button:hover{color:var(--ink)}
@@ -66,7 +67,7 @@ canvas,#nombres{position:absolute;inset:0;width:100%;height:100%}.onda{pointer-e
   #vista{position:static;width:auto;height:auto;background:none!important;display:flex;justify-content:space-between;align-items:center;padding:0 var(--gutter)}#vista .view-switch{margin:0}
   #lienzo{position:relative;height:72svh;min-height:380px}
   #guia,#panel{position:static;width:auto;overflow:visible;padding:24px var(--gutter) 40px;background:none}
-  .elegido #guia{display:none}#zoom{position:absolute;left:auto;right:16px;margin:0;top:calc(44px + max(72svh,380px) - 48px);bottom:auto}
+  .elegido #guia{display:none}#zoom,.elegido #zoom{position:absolute;left:0;right:0;top:calc(44px + max(72svh,380px) - 48px);bottom:auto}
   #carga{position:absolute;right:var(--gutter);top:calc(44px + max(72svh,380px) - 80px);bottom:auto}
   #q,.sumar input{font-size:16px;height:44px}#orden{grid-template-columns:1fr 1fr}
   #orden button,#guia li button,#zoom button,.chips button,.acciones button,.sumar button,#panel .volver,#vista .view-switch>*{min-height:44px}#zoom button{min-width:44px}#hojas button{width:48px;height:44px}

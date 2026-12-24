@@ -112,7 +112,7 @@ const cam = { yaw: .5, pitch: .28, d: 2000, x: 0, y: 0, z: 0 };
 let vuelo = null, mudanza = 0, girando = !quieto, inercia = [0, 0], pendiente = false, ultimo = 0, foco = null, sobre = null, cy, sy, cp, sp, F, ox, oy, cerca = 1, lejos = 1;
 const suave = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 let bordes = [0, 0], techo = 0; // lo que ocupan la guía, la ficha y el encabezado, según mapa.css
-const medir = () => { bordes = chico() ? [0, 0] : [$('#guia').offsetWidth, $('#panel').offsetWidth]; techo = chico() ? 0 : document.querySelector('.site-header').offsetHeight; }, altura = () => alto() - techo;
+const medir = () => { bordes = chico() ? [0, 0] : [$('#guia').offsetWidth, $('#panel').offsetWidth]; techo = chico() ? 0 : document.querySelector('.site-header').offsetHeight; }, altura = () => alto() - techo - (chico() ? 44 : 72); // abajo queda el lugar de los controles
 const libre = () => { const [i, d] = bordes; return [i, ancho() - i - d]; };
 const foc = () => Math.min(altura(), libre()[1]) * 1.05;
 const entra = r => { const m = Math.min(altura(), libre()[1]) / 2 * .97; return r * Math.sqrt(1 + (foc() / m) ** 2) * .95; };
@@ -454,8 +454,8 @@ function panel() {
   else if (sel.tipo === 't') { const t = idx[sel.id]; P.innerHTML = `${v}<p class="dato">${cat[t.cat].nombre}, ${plural(t.piezas.length)}</p><h2>${esc(t.nombre)}</h2>${lista(t.piezas)}`; }
   else {
     const p = pro[sel.id], e = etiquetas[p.id], ps = p.imagenes, con = hermanas(p.id);
-    P.innerHTML = `${v}<img class="foto" src="${sel.imagen != null ? ps[sel.imagen] : retrato(p.id)}" alt="${esc(p.nombre)}"><p class="dato">${p.anio}</p><h2>${esc(p.titulo)}</h2>${p.parte ? `<p class="parte">${esc(p.parte)}</p>` : ''}<p>${esc(p.texto)}</p>
-      <p><a class="text-link" href="${p.url}">${tr('Ver proyecto')}</a></p>` +
+    P.innerHTML = `${v}<img class="foto" src="${sel.imagen != null ? ps[sel.imagen] : retrato(p.id)}" alt="${esc(p.nombre)}">${p.anio ? `<p class="dato">${p.anio}</p>` : ''}<h2>${esc(p.titulo)}</h2>${p.parte ? `<p class="parte">${esc(p.parte)}</p>` : ''}<p>${esc(p.texto)}</p>
+      <p><a class="text-link" href="${p.url}">${tr(p.enlace || 'Ver proyecto')}</a></p>${p.escena ? `<p><a class="text-link" href="${p.escena}" target="_blank" rel="noopener noreferrer">${tr('Ver escena en Spline')}</a></p>` : ''}` +
       (editando ? `<p>Tocá una etiqueta para ponerla o sacarla. La primera que elijas es la principal y define su grupo.</p>` + CATEGORIAS.map(c => {
           const todas = [...new Set([...Object.values(idx).filter(t => t.cat === c.id).map(t => t.nombre), ...separarOriginales(c.id)])].sort((a, b) => a.localeCompare(b, 'es'));
           return `<h3>${c.nombre}${e[c.id][0] ? `. Principal: ${esc(e[c.id][0])}` : ''}</h3><div class="chips editar">${todas.map(t => `<button type="button" aria-pressed="${e[c.id].includes(t)}" class="${e[c.id].includes(t) ? 'si' : ''}" data-pon="${esc(claveTag(c.id, t))}">${esc(t)}</button>`).join('')}</div>
