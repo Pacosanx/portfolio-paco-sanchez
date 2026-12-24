@@ -10,7 +10,7 @@ export const CATEGORIAS = [
   { id: 'diseno',      nombre: 'Tipo de diseño', color: '#4a78ff' },
   { id: 'formato',     nombre: 'Formato', color: '#7ad7ff' },
   { id: 'tecnica',     nombre: 'Técnica', color: '#0fa88f' },
-  { id: 'herramienta', nombre: 'Herramienta', color: '#a8ee6c' }
+  { id: 'herramienta', nombre: 'Herramienta', color: '#52e673' }
 ];
 
 // De más a menos importante: define el tamaño en el mapa. Sigue el orden del portfolio.
