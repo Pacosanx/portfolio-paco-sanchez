@@ -133,7 +133,10 @@ function crearObjetos(listo) {
       for (const s of [-1, 1]) g.add(suave(.05, .2, .26, .022, blanco, s * .615, 0, .12)); g.add(suave(.17, .05, .12, .02, blanco, 0, .315, .13));
       return { g, x: .16, y: .62, z: 0 };
     },
-    totem(id) { const w = 1.15, h = w / prop(id), p = grupo(suave(w + .06, h + .06, .06, .02, blanco), cara(w, h, .02, id, brillo(id), .0306)); p.position.set(0, .45, .06); p.rotation.x = -.5; return { g: grupo(p, suave(.24, .95, .1, .02, blanco, 0, -.08, -.02), suave(.62, .04, .44, .015, blanco, 0, -.57, 0)), x: .22, y: .5, z: 0 }; },
+    // El marco sigue la curva de la pantalla, con el mismo ancho en los lados y en las esquinas
+    totem(id) {
+      const w = 1.15, h = w / prop(id), q = .055, b = .035, marco = new T.ExtrudeGeometry(redondo(w + 2 * b - .02, h + 2 * b - .02, q + b * 1.17 - .012), { depth: .04, bevelEnabled: true, bevelSize: .01, bevelThickness: .01, bevelSegments: 4, curveSegments: 14 });
+      const p = grupo(malla(marco, blanco, 0, 0, -.02), cara(w, h, q, id, brillo(id), .0306)); p.position.set(0, .45, .06); p.rotation.x = -.5; return { g: grupo(p, suave(.24, .95, .1, .02, blanco, 0, -.08, -.02), suave(.62, .04, .44, .015, blanco, 0, -.57, 0)), x: .22, y: .5, z: 0 }; },
     pantalla(id) { const a = prop(id), w = Math.sqrt(1.25 * a), h = w / a; return { g: grupo(suave(w + .05, h + .05, .05, .02, oscuro), malla(new T.PlaneGeometry(w, h), brillo(id), 0, 0, .0255), suave(w * .5, h * .5, .07, .03, oscuro, 0, 0, -.05), caja(.09, .3, .04, metal, 0, -h / 2 - .1, -.06), suave(.5, .025, .3, .01, metal, 0, -h / 2 - .25, -.02)), x: .1, y: .5, z: 0 }; },
     // Los objetos de las escenas de Spline, con materiales parecidos a los suyos
     spline(id) {
