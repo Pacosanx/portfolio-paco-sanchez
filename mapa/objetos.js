@@ -167,22 +167,22 @@ function crearObjetos(listo) {
     lienzo: r.domElement, tiene: id => !!objetos[id], libro: id => objetos[id]?.mover && objetos[id],
     // Qué inserto de la doble a la vista está en ese punto de la pantalla; -1 si ninguno. Primero las hojitas levantadas y después su lugar.
     insertoEn(id, i, x, y) {
-      const V = objetos[id].insertos[i]; if (!V?.length || !mira) return -1; const { F, ox, oy } = mira;
+      const V = objetos[id].insertos[i]; if (!V?.length || !mira?.[id]) return -1; const { F, ox, oy } = mira[id];
       const dentro = p => { let s = false; for (let a = 0, b = p.length - 1; a < p.length; b = a++) if (p[a][1] > y !== p[b][1] > y && x < (p[b][0] - p[a][0]) * (y - p[a][1]) / (p[b][1] - p[a][1]) + p[a][0]) s = !s; return s; };
       const Z = V.map(v => v.zonas().map(z => z.map(p => [ox - p.x * F / p.z, oy + p.y * F / p.z]))), suelta = Z.findIndex(z => z.slice(0, -1).some(dentro)); return suelta >= 0 ? suelta : Z.findIndex(z => dentro(z.at(-1)));
     },
     // Dibuja cada objeto en su recorte de una misma lámina, con la perspectiva exacta que le toca en el mapa.
-    // pedidos: { id, x, y (pantalla), rs (radio en px), h (distancia), r (radio en el mundo), luz, giro, inclina, frente (0 a 1, mira de frente) }
-    pintar(pedidos, { W, H, F, ox, oy, dpr }) {
-      mira = { F, ox, oy }; const van = pedidos.filter(o => objetos[o.id]).map(o => { const x = Math.max(0, Math.floor(o.x - o.rs)), y = Math.max(0, Math.floor(o.y - o.rs)); return { o, x, y, w: Math.min(W, Math.ceil(o.x + o.rs)) - x, h: Math.min(H, Math.ceil(o.y + o.rs)) - y }; }).filter(t => t.w > 2 && t.h > 2).sort((a, b) => b.h - a.h);
+    // pedidos: { id, x, y (pantalla), ox, oy (centro de su perspectiva: la lente del mapa corre el objeto sin deformarlo), rs (radio en px), h (distancia), r (radio en el mundo), luz, giro, inclina, frente (0 a 1, mira de frente) }
+    pintar(pedidos, { W, H, F, dpr }) {
+      mira = Object.fromEntries(pedidos.map(o => [o.id, { F, ox: o.ox, oy: o.oy }])); const van = pedidos.filter(o => objetos[o.id]).map(o => { const x = Math.max(0, Math.floor(o.x - o.rs)), y = Math.max(0, Math.floor(o.y - o.rs)); return { o, x, y, w: Math.min(W, Math.ceil(o.x + o.rs)) - x, h: Math.min(H, Math.ceil(o.y + o.rs)) - y }; }).filter(t => t.w > 2 && t.h > 2).sort((a, b) => b.h - a.h);
       const LW = 2048, LH = 2048; let e = dpr, cabe = false;
       for (let k = 0; k < 14 && !cabe; k++, e *= .85) { let x = 0, y = 0, f = 0; cabe = true; for (const t of van) { t.e = e; t.pw = Math.ceil(t.w * e); t.ph = Math.ceil(t.h * e); if (x + t.pw > LW) { x = 0; y += f + 2; f = 0; } t.px = x; t.py = y; x += t.pw + 2; f = Math.max(f, t.ph); if (y + t.ph > LH || t.pw > LW) cabe = false; } }
       if (r.domElement.width !== LW) r.setSize(LW, LH, false); r.setScissorTest(false); r.clear(); r.setScissorTest(true); const sale = {};
       for (const t of van) {
         const { o } = t, b = objetos[o.id], n = Math.max(1, o.h - o.r * 1.6), f = o.h + o.r * 2;
-        P.set(2 * F / t.w, 0, 1 - 2 * (ox - t.x) / t.w, 0, 0, 2 * F / t.h, 2 * (oy - t.y) / t.h - 1, 0, 0, 0, -(f + n) / (f - n), -2 * f * n / (f - n), 0, 0, -1, 0);
+        P.set(2 * F / t.w, 0, 1 - 2 * (o.ox - t.x) / t.w, 0, 0, 2 * F / t.h, 2 * (o.oy - t.y) / t.h - 1, 0, 0, 0, -(f + n) / (f - n), -2 * f * n / (f - n), 0, 0, -1, 0);
         camara.projectionMatrix.copy(P); camara.projectionMatrixInverse.copy(P).invert();
-        b.fin.position.set((o.x - ox) * o.h / F, -(o.y - oy) * o.h / F, -o.h); b.fin.scale.setScalar(o.r); const fr = o.frente || 0; b.giro.rotation.set(b.x * (1 - .3 * fr) + o.inclina * (1 - .5 * fr), (b.y + o.giro) * (1 - .75 * fr), b.z * (1 - fr)); b.fin.visible = true;
+        b.fin.position.set((o.x - o.ox) * o.h / F, -(o.y - o.oy) * o.h / F, -o.h); b.fin.scale.setScalar(o.r); const fr = o.frente || 0; b.giro.rotation.set(b.x * (1 - .3 * fr) + o.inclina * (1 - .5 * fr), (b.y + o.giro) * (1 - .75 * fr), b.z * (1 - fr)); b.fin.visible = true;
         r.toneMappingExposure = o.luz; const y = LH - t.py - t.ph; r.setViewport(t.px, y, t.pw, t.ph); r.setScissor(t.px, y, t.pw, t.ph); r.render(escena, camara); b.fin.visible = false;
         sale[o.id] = t;
       }

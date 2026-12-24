@@ -116,10 +116,19 @@ const medir = () => { bordes = chico() ? [0, 0] : [$('#guia').offsetWidth, $('#p
 const libre = () => { const [i, d] = bordes; return [i, ancho() - i - d]; };
 const foc = () => Math.min(altura(), libre()[1]) * 1.05;
 const entra = r => { const m = Math.min(altura(), libre()[1]) / 2 * .97; return r * Math.sqrt(1 + (foc() / m) ** 2) * .95; };
-function proyectar(x, y, z) {
+// La lente separa las piezas según la forma del espacio libre: a lo ancho en la compu, a lo alto en el celular. Mueve posiciones, no estira objetos,
+// y se apaga al acercarse. LENTE_MAX es cuánto puede separar como mucho.
+const LENTE_MAX = 1.8; let lente = null;
+function apuntar() {
+  const a = libre()[1] / altura(), u = Math.max(0, Math.min(1, (cam.d / entra(R) - .4) / .55)), s = 1 + (Math.max(1, Math.min(LENTE_MAX, Math.max(a, 1 / a) * .97)) - 1) * u * u * (3 - 2 * u), va = a > 1 ? [s, 1] : [1, s];
+  lente = !lente || quieto ? va : lente.map((v, i) => v + (va[i] - v) * .12); if (lente.some((v, i) => Math.abs(v - va[i]) > .002)) pedir();
+}
+// de: la proyección de la pieza a la que pertenece un punto; así las etiquetas acompañan a su objeto sin separarse de él
+function proyectar(x, y, z, de) {
   x -= cam.x; y -= cam.y; z -= cam.z;
   const x1 = x * cy + z * sy, z1 = z * cy - x * sy, y2 = y * cp - z1 * sp, z2 = y * sp + z1 * cp, h = cam.d + z2, k = h > 40 ? F / h : 0;
-  return { x: ox + x1 * k, y: oy + y2 * k, k, h };
+  const lx = de ? de.lx : x1 * k * (lente[0] - 1), ly = de ? de.ly : y2 * k * (lente[1] - 1);
+  return { x: ox + x1 * k + lx, y: oy + y2 * k + ly, k, h, lx, ly };
 }
 const niebla = h => { const t = Math.max(0, Math.min(1, (h - cerca) / (lejos - cerca))); return 1 - .86 * Math.pow(t, .8); };
 const color = (c, a) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a.toFixed(3)})`;
@@ -263,7 +272,7 @@ function dibujar(luz) {
   if (tela.width !== Math.round(W * dpr) || tela.height !== Math.round(H * dpr)) { tela.width = Math.round(W * dpr); tela.height = Math.round(H * dpr); }
   cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, W, H);
   const [izq, util] = libre(), meta = izq + util / 2; ox = ox == null || quieto ? meta : ox + (meta - ox) * .12; if (Math.abs(ox - meta) > .5) pedir();
-  oy = techo + altura() / 2; F = foc(); cy = Math.cos(cam.yaw); sy = Math.sin(cam.yaw); cp = Math.cos(cam.pitch); sp = Math.sin(cam.pitch);
+  oy = techo + altura() / 2; F = foc(); cy = Math.cos(cam.yaw); sy = Math.sin(cam.yaw); cp = Math.cos(cam.pitch); sp = Math.sin(cam.pitch); apuntar();
   for (const n of nodos) n.q = proyectar(n.x, n.y, n.z);
   const tag = sel ? (sel.tipo === 't' ? sel.id : idx[sobre] ? sobre : null) : idx[sobre] ? sobre : null;
   const hs = nodos.map(n => n.q.h); cerca = Math.max(60, Math.min(...hs)); lejos = Math.max(cerca + 1, Math.max(...hs));
@@ -277,7 +286,7 @@ function dibujar(luz) {
     cx.strokeStyle = color(l.hermanas ? CLARO : b.c, al); cx.lineWidth = Math.max(.5, Math.min(1.6, m.k * (l.propio ? 1.5 : junto ? 1.6 : .9)));
     cx.beginPath(); cx.moveTo(a.q.x, a.q.y); cx.quadraticCurveTo(2 * m.x - (a.q.x + b.q.x) / 2, 2 * m.y - (a.q.y + b.q.y) / 2, b.q.x, b.q.y); cx.stroke();
   }
-  for (const o of puntos) { const { p } = o; o.q = proyectar(p.x + o.dx, p.y + o.dy, p.z + o.dz); if (o.q.k) cosas.push(o); }
+  for (const o of puntos) { const { p } = o; o.q = proyectar(p.x + o.dx, p.y + o.dy, p.z + o.dz, p.q); if (o.q.k) cosas.push(o); }
   // una etiqueta encendida une todos sus puntos en su grupo o, si no tiene, en el centro de sus piezas
   eje = null; if (tag) {
     const os = puntos.filter(o => o.t.id === tag && o.q.k); let c = nodos.find(n => n.id === tag);
@@ -286,8 +295,8 @@ function dibujar(luz) {
   }
   for (const n of nodos) if (n.q.k) cosas.push(n);
   cosas.sort((a, b) => b.q.h - a.q.h); visibles = cosas;
-  const laminas = objetos ? objetos.pintar(nodos.filter(n => n.tipo === 'p' && n.q.k && n.v > .02).map(n => ({ id: n.id, x: n.q.x, y: n.q.y, h: n.q.h, r: n.foto * .92, rs: n.foto * .92 * n.q.k * (n.id === lector ? 1.5 : 1.12), frente: hojas[n.id]?.frente, luz: Math.min(1.05, .2 + .45 * n.t + niebla(n.q.h)),
-    giro: .5 * Math.sin(cam.yaw + n.foto * 7) - .5, inclina: cam.pitch * .45 })), { W, H, F, ox, oy, dpr: lentos > 40 ? 1 : dpr }) : {};
+  const laminas = objetos ? objetos.pintar(nodos.filter(n => n.tipo === 'p' && n.q.k && n.v > .02).map(n => ({ id: n.id, x: n.q.x, y: n.q.y, ox: ox + n.q.lx, oy: oy + n.q.ly, h: n.q.h, r: n.foto * .92, rs: n.foto * .92 * n.q.k * (n.id === lector ? 1.5 : 1.12), frente: hojas[n.id]?.frente, luz: Math.min(1.05, .2 + .45 * n.t + niebla(n.q.h)),
+    giro: .5 * Math.sin(cam.yaw + n.foto * 7) - .5, inclina: cam.pitch * .45 })), { W, H, F, dpr: lentos > 40 ? 1 : dpr }) : {};
   const hilo = o => { const v = o.p.v, al = (tag && tag !== o.t.id ? .3 : 1) * niebla(o.q.h) * v; if (al < .01) return; cx.strokeStyle = color(COLOR[o.t.cat], al * .34); cx.lineWidth = Math.max(.4, Math.min(1, o.q.k * .8)); cx.beginPath(); cx.moveTo(o.p.q.x, o.p.q.y); cx.lineTo(o.q.x, o.q.y); cx.stroke(); };
   for (const o of cosas) if (o.p?.id === lector) hilo(o); // por detrás del libro que se está leyendo
   for (const o of cosas) {
@@ -342,7 +351,7 @@ function resaltar() {
 /* gestos: arrastrar gira, dos dedos o Mayús desplazan, rueda o pellizco acercan */
 const dedos = new Map(); let movio = false, inicio = null, previo = 0;
 const limitar = d => Math.max(140, Math.min(entra(R) * 1.8, d));
-function desplazar(dx, dy) { const k = cam.d / F, a = -dx * k, b = -dy * k; cam.x += a * cy + b * sp * sy; cam.y += b * cp; cam.z += a * sy - b * sp * cy; }
+function desplazar(dx, dy) { const k = cam.d / F, a = -dx * k / lente[0], b = -dy * k / lente[1]; cam.x += a * cy + b * sp * sy; cam.y += b * cp; cam.z += a * sy - b * sp * cy; }
 lienzo.addEventListener('pointerdown', e => { dedos.set(e.pointerId, [e.clientX, e.clientY]); if (dedos.size === 1) { movio = false; inicio = [e.clientX, e.clientY]; } vuelo = null; inercia = [0, 0]; previo = e.timeStamp; });
 lienzo.addEventListener('pointermove', e => {
   const d = dedos.get(e.pointerId); if (!d) { if (e.pointerType === 'mouse') senalar(e); return; }
@@ -487,7 +496,7 @@ $('#buscar').addEventListener('submit', e => {
   if (p) elegir({ tipo: 'p', id: p.id }); else if (t) elegir({ tipo: 't', id: t[0] }); else $('#estado').textContent = tr('No hay piezas ni etiquetas con “{q}”.', { q: $('#q').value.trim() });
 });
 addEventListener('keydown', e => { if (e.key === 'Escape' && sel) elegir(null); });
-new ResizeObserver(() => { medir(); if (nodos.length) { ox = null; if (!foco && !vuelo) cam.d = entra(R); pedir(); } }).observe(lienzo);
+new ResizeObserver(() => { medir(); if (nodos.length) { ox = lente = null; if (!foco && !vuelo) cam.d = entra(R); pedir(); } }).observe(lienzo);
 document.fonts?.ready.then(() => { for (const e of letreros.values()) e.w = e.offsetWidth; pedir(); });
 
 /* ---------- llegar y volver ---------- */
