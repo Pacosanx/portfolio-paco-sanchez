@@ -134,13 +134,14 @@ const niebla = h => { const t = Math.max(0, Math.min(1, (h - cerca) / (lejos - c
 const color = (c, a) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a.toFixed(3)})`;
 
 // Entrada: la franja de luz de la portada (onda.js) sube por la pantalla y el esquema aparece detrás, mientras gira y se acerca; cada objeto se funde cuando llega su imagen
-const ENTRA = 2100; let entrada = null; // { u: avance, luz: lámina o null, linea, comba }
+const ENTRA = 2300; let entrada = null; // { u: avance, luz: lámina o null, linea, comba }
 function entrar() { document.body.classList.add('entrando'); entrada = { ms: 0, luz: crearAparicion(tela) }; const { d, yaw } = cam; cam.d *= 1.2; cam.yaw += .55; volar({ d, yaw }, ENTRA); }
 function terminarEntrada() { entrada?.luz?.quitar(); if (entrada) { lienzo.style.opacity = ''; document.body.classList.remove('entrando'); } entrada = null; }
 function avanzarEntrada(dt) { // avanza por cuadro y no por reloj: si la carga traba un momento, la luz sigue desde donde estaba
   entrada.ms += Math.min(dt, 34); const u = entrada.ms / ENTRA; if (u >= 1) return terminarEntrada();
   if (!entrada.luz) { lienzo.style.opacity = Math.min(1, u * 3); return; }
-  const H = alto(), s = u * (.55 + .45 * u * (2 - u)), a = .17; Object.assign(entrada, { W: ancho(), H, ancho: a, comba: H * .16, linea: H * (1 + a * .9 - s * (1.16 + a * 3.4)), fuerza: Math.min(1, u / .1), borde: chico() ? 1 : 0 });
+  // arranca entera por debajo de la pantalla y sin fundido: se la ve entrar por el borde
+  const H = alto(), s = u * (.55 + .45 * u * (2 - u)), a = .17; Object.assign(entrada, { W: ancho(), H, ancho: a, comba: H * .16, linea: H * (1 + a * 1.7 - s * (1.16 + a * 4.2)), fuerza: 1, borde: chico() ? 1 : 0 });
 }
 const aparecio = n => !entrada?.luz || n.q.y > entrada.linea + entrada.comba * (n.q.x / entrada.W * 2 - 1) ** 2 + entrada.H * .06;
 const asoma = (n, t) => { if (quieto) return 1; n.llega ??= t; return 1 - (1 - Math.min(1, (t - n.llega) / 450)) ** 3; };
