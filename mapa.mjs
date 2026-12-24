@@ -14,13 +14,13 @@ const labels=(text,t)=>text.split('·').map(x=>x.trim()).filter(Boolean).map(x=>
 
 /* Selector Lista / Mapa: el mismo en el índice y en el mapa. */
 /* El paso entre Lista y Mapa: el selector queda como punto fijo y el resto se funde (view transitions entre páginas; sin soporte, el cambio es directo).
-   Va solo en el inicio y en el mapa, y se saltea en cualquier otra navegación. La lista abre ya en su lugar, sin deslizarse desde la portada. */
+   Va solo en el inicio y en el mapa, y se saltea en cualquier otra navegación. La lista abre ya en su lugar, sin deslizarse desde la portada,
+   y con el título y el selector a la misma altura de la pantalla en la que estaban en el mapa. */
 export const viewTransition=`<style>@media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}</style><script>(()=>{
 const raiz=document.documentElement,mapa=u=>/\\/(mapa|map)\\/$/.test(new URL(u,location.href).pathname),aca=mapa(location.href);
 addEventListener('pageswap',e=>{const a=e.activation?.entry?.url;if(!e.viewTransition)return;e.viewTransition.ready.catch(()=>{});if(!(a&&mapa(a)!==aca&&a.split(/[?#]/)[0].replace(/(mapa|map)\\/$/,'')===location.href.split(/[?#]/)[0].replace(/(mapa|map)\\/$/,'')))e.viewTransition.skipTransition()});
-if(aca)return;
-let y=null;try{y=sessionStorage.getItem('lista:y');sessionStorage.removeItem('lista:y')}catch{}
-document.addEventListener('click',e=>{if(e.target.closest?.('.view-switch a'))try{sessionStorage.setItem('lista:y',scrollY)}catch{}});
+if(aca){document.addEventListener('click',e=>{if(e.target.closest?.('.view-switch a'))try{sessionStorage.setItem('vista:alto',document.querySelector('#vista h1').getBoundingClientRect().top)}catch{}});return}
+let y=null;try{y=sessionStorage.getItem('vista:alto');sessionStorage.removeItem('vista:alto')}catch{}
 /* Al acercarse al enlace se van trayendo los archivos del mapa */
 const traer=e=>{const a=e.target.closest?.('.view-switch a');if(!a)return;for(const t of ['pointerover','focusin','touchstart'])document.removeEventListener(t,traer);
 fetch(a.href).then(r=>r.text()).then(s=>{for(const [,u] of s.matchAll(/<script src="([^"]+)" defer/g))if(/\\/(mapa|libros)\\//.test(u))document.head.append(Object.assign(document.createElement('link'),{rel:'prefetch',as:'script',href:u}))}).catch(()=>{})};
@@ -33,7 +33,9 @@ raiz.style.scrollBehavior='auto';
 if(location.hash==='#proyectos')esperar('proyectos');
 /* Con la altura guardada, el ancla se quita mientras carga: si no, el navegador vuelve a ubicarse por su cuenta */
 const guardada=y!==null&&location.hash==='#proyectos',ancla=location.href;if(guardada)history.replaceState(history.state,'',location.pathname+location.search);
-const ubicar=()=>{if(guardada&&document.getElementById('proyectos'))scrollTo(0,Math.max(+y,0))};
+const ubicar=()=>{const h=guardada&&document.getElementById('work-title');if(h)scrollTo({top:Math.max(h.getBoundingClientRect().top+scrollY-y,0),behavior:'instant'})};
+/* Si la portada cambia de alto mientras carga (la tipografía), se corrige en el mismo cuadro, salvo que la persona ya se haya movido */
+if(guardada)document.addEventListener('DOMContentLoaded',()=>{const o=new ResizeObserver(ubicar),fin=()=>o.disconnect();o.observe(document.querySelector('.opening'));for(const t of ['wheel','touchstart','pointerdown','keydown'])addEventListener(t,fin,{once:true,passive:true});setTimeout(fin,4000)});
 addEventListener('pagereveal',ubicar);document.addEventListener('DOMContentLoaded',ubicar);
 addEventListener('load',()=>{if(guardada&&!location.hash)history.replaceState(history.state,'',ancla);requestAnimationFrame(()=>requestAnimationFrame(()=>{raiz.style.scrollBehavior=''}))});
 })()</script>`;

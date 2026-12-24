@@ -21,7 +21,7 @@
 @keyframes vista-sale{to{opacity:0}}
 @keyframes vista-entra{from{opacity:0}}
 .view-switch>*{display:inline-flex;align-items:center;min-height:40px}
-@media(max-width:860px){.view-switch>*{min-height:44px}}
+@media(max-width:860px){.view-switch>*{min-height:44px}.work-section .work-heading{display:flex;justify-content:space-between;align-items:center}.work-heading .view-switch{margin:0}} /* en un renglón, como en el mapa */
 .view-switch a:hover{color:var(--text)}
 .view-switch [aria-current]{color:var(--text);text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1px}
 .project-row{align-items:baseline}
