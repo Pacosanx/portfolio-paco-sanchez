@@ -36,7 +36,7 @@ assert(home.includes('id="development-title">En proceso</h2>'));
 assert.equal((home.match(/class="cv-table"/g)||[]).length,2);
 assert(home.includes('<dialog id="project-viewer"'));
 assert(home.includes(`src="${basePath}/assets/dddp-preview.png"`));
-const htmlFiles=['dist/index.html',...projects.map(p=>path.join('dist',p.ruta,'index.html'))];
+const htmlFiles=['dist/index.html','dist/mapa/index.html',...projects.map(p=>path.join('dist',p.ruta,'index.html'))];
 let links=0,images=0;
 for(const file of htmlFiles){
   const html=fs.readFileSync(file,'utf8');
@@ -62,7 +62,7 @@ for(const file of htmlFiles){
   }
 }
 for(const [i,p] of projects.entries()){
-  const html=fs.readFileSync(htmlFiles[i+1],'utf8');
+  const html=fs.readFileSync(htmlFiles[i+2],'utf8');
   const blocks=p.blocks||p.imagenes.map(image=>({type:'image',...image}));
   const galleryImages=blocks.flatMap(b=>b.type==='image'?[b]:b.type==='gallery'?b.images:[]);
   assert.equal((html.match(/class="case-figure(?: is-(?:detail|overview|bleed|trimmed|width-matched|trim-left))*/g)||[]).length,galleryImages.length,p.title);
@@ -109,11 +109,21 @@ for(const [i,preview] of previews.entries()){
   }
   if(projects[i].imagenes.length)for(const image of preview.images)assert.notEqual(image.src,projects[i].preview);
 }
+/* Mapa: cada proyecto del índice está en el mapa, con sus imágenes. */
+for(const route of ['mapa','en/map']){
+  const map=JSON.parse(fs.readFileSync(`dist/${route}/index.html`,'utf8').match(/window\.MAPA=(\{.*?\})<\/script>/)[1]);
+  for(const p of map.proyectos){
+    assert(fs.existsSync(path.join('dist',p.url.slice(basePath.length).split('#')[0],'index.html')),`Mapa: ${p.id} no tiene página`);
+    assert(p.nombre&&p.texto&&map.imagenes[p.id]&&map.importancia.includes(p.id),`Mapa: ${p.id} incompleto`);
+  }
+  if(route==='mapa')for(const p of projects)assert(map.proyectos.some(m=>m.url===basePath+p.ruta+'/'),`Mapa: falta ${p.title}`);
+}
+for(const file of ['mapa.js','objetos.js','libros.js','mapa.css','pirana.js'])assert(fs.existsSync('dist/mapa/'+file),file);
 /* Versión en inglés: mismas páginas, misma estructura, sin textos pendientes. */
 const pending=JSON.parse(fs.readFileSync('.qa/traducciones-pendientes.json','utf8'));
 assert.deepEqual(pending,{},'Faltan traducciones en locales/: '+JSON.stringify(pending));
 const developmentRoutes=developmentProjects.map(p=>'/en-desarrollo/'+p.slug);
-const pairs=['',...projects.map(p=>p.ruta),...developmentRoutes].map(route=>[route+'/','/en'+route.replace('/proyectos/','/projects/').replace('/en-desarrollo/','/in-progress/')+'/']);
+const pairs=['','/mapa',...projects.map(p=>p.ruta),...developmentRoutes].map(route=>[route+'/','/en'+route.replace('/mapa','/map').replace('/proyectos/','/projects/').replace('/en-desarrollo/','/in-progress/')+'/']);
 const count=(html,pattern)=>(html.match(pattern)||[]).length;
 for(const [es,en] of pairs){
   const read=route=>fs.readFileSync(path.join('dist',route,'index.html'),'utf8');
@@ -138,8 +148,8 @@ const englishPreviews=JSON.parse(fs.readFileSync('dist/en/preview-data.json','ut
 assert.deepEqual(englishPreviews.map(p=>p.images),previews.map(p=>p.images));
 /* Los textos que arman los scripts tienen que estar en el diccionario. */
 const {scripts}=JSON.parse(fs.readFileSync('locales/en.json','utf8'));
-for(const file of ['dist/interaction.js','dist/project-filters.js','assets/inmson-drawing.js','assets/libros/libro.js'])
-  for(const match of fs.readFileSync(file,'utf8').matchAll(/\bt\(([^()]*)\)/g))
+for(const file of ['dist/interaction.js','dist/project-filters.js','assets/inmson-drawing.js','assets/libros/libro.js','mapa/mapa.js'])
+  for(const match of fs.readFileSync(file,'utf8').matchAll(/\btr?\(([^()]*)\)/g))
     for(const text of match[1].matchAll(/'([^']*\p{L}[^']*)'/gu))assert(text[1] in scripts||/^\d+$|^0$/.test(text[1]),`${file}: falta «${text[1]}» en locales/en.json (scripts)`);
 console.log(JSON.stringify({languages:2,pages:htmlFiles.length+pairs.length,internalLinks:links,imageReferences:images,projectImages:projects.reduce((n,p)=>n+p.imagenes.length,0),passed:true}));
 

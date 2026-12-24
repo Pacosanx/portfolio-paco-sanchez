@@ -37,7 +37,7 @@ def relleno(im): # extiende el color fuera del borde, para los cantos
     for _ in range(14):
         s = sum(np.roll(c, d, (0, 1)) for d in ((1, 0), (-1, 0), (0, 1), (0, -1))); n = sum(np.roll(ok, d, (0, 1)).astype('f') for d in ((1, 0), (-1, 0), (0, 1), (0, -1))); f = ~ok & (n > 0); c[f] = (s / np.maximum(n, 1)[..., None])[f]; ok = ok | f
     return Image.fromarray(c.clip(0, 255).astype('u1'))
-def codificar(im, q): b = io.BytesIO(); im.save(b, 'WEBP', quality=q); return base64.b64encode(b.getvalue()).decode()
+def codificar(im, q): b = io.BytesIO(); im.save(b, 'WEBP', quality=q); return b.getvalue()
 color, metal, rug = (relleno(canal(n, v)) for n, v in (('Base Color', 'Standard'), ('Metallic', 'Raw'), ('Roughness', 'Raw')))
 orm = Image.merge('RGB', (Image.new('L', color.size, 255), rug.getchannel('G'), metal.getchannel('G')))
 
@@ -53,4 +53,4 @@ for o, m, v in mallas():
     tn = np.empty(nt * 3, 'f'); m.loop_triangles.foreach_get('normal', tn); esq = cn[li]; plano = np.repeat(np.abs(tn.reshape(-1, 3)[:, 2]) > .99, 3); esq[plano] = np.repeat(tn.reshape(-1, 3), 3, 0)[plano] # las caras planas no toman la curva del bisel
     k = np.concatenate([(v[vi[li]] - centro) / lado * 65000, esq * 40], 1).round().astype('i'); u, inv = np.unique(k, axis=0, return_inverse=True); V.append(u[:, :3]); N.append(u[:, 3:]); I.append(inv.ravel() + base); base += len(u); print(o.name, len(u), nt)
 b64 = lambda a, t: base64.b64encode(np.concatenate(a).astype(t).tobytes()).decode()
-(raiz / 'pirana.js').write_text('// Generado por pirana.py\nconst PIRANA = ' + json.dumps({'v': b64(V, '<i2'), 'n': b64(N, 'i1'), 'i': b64(I, '<u4'), 'color': codificar(color, 86), 'orm': codificar(orm, 80)}, indent=0) + ';\n'); print('vertices', base)
+(raiz / 'pirana.js').write_text('// Generado por pirana.py\nconst PIRANA = ' + json.dumps({'v': b64(V, '<i2'), 'n': b64(N, 'i1'), 'i': b64(I, '<u4')}, indent=0) + ';\n'); (raiz / 'texturas/pirana.webp').write_bytes(codificar(color, 86)); (raiz / 'texturas/pirana_orm.webp').write_bytes(codificar(orm, 80)); print('vertices', base)

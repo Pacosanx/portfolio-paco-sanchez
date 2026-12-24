@@ -23,6 +23,14 @@
       noticeTimer=setTimeout(()=>notice.classList.remove('is-visible'),4000);
     }));
   }
+  /* Quien entró a un proyecto desde el mapa vuelve al mapa, en el lugar donde lo dejó. */
+  try{
+    const map=sessionStorage.getItem('mapa:url'),back=document.querySelector('.case-breadcrumb a,.development-back');
+    if(map&&back&&document.referrer&&new URL(document.referrer).pathname===map.split('#')[0]){
+      back.href=map;back.textContent=t('Volver al mapa');
+      back.addEventListener('click',()=>sessionStorage.setItem('mapa:volver','1'));
+    }
+  }catch{/* sin sessionStorage queda el enlace al índice */}
   const header=document.querySelector('.site-header');
   const menuToggle=header?.querySelector('.menu-toggle');
   const primaryNav=header?.querySelector('#primary-navigation');

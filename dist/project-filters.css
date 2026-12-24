@@ -11,6 +11,11 @@
 .filter-reset:hover{color:var(--text)}
 .project-row[hidden],.index-more[hidden],.filter-reset[hidden],.program-search button[hidden],.project-empty[hidden]{display:none}
 .work-section{overflow-anchor:none}
+/* Lista / Mapa: las dos vistas de los proyectos */
+.view-switch{display:flex;gap:var(--s4);margin-top:var(--s2);font-size:.875rem;line-height:1.4;color:var(--muted)}
+.view-switch>*{display:inline-flex;align-items:center;min-height:40px}
+.view-switch a:hover{color:var(--text)}
+.view-switch [aria-current]{color:var(--text);text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1px}
 .project-row{align-items:baseline}
 .project-year{justify-self:end;white-space:nowrap;text-align:right}
 .project-name h3{font-size:clamp(18px,1.4vw,23px);line-height:1.35;letter-spacing:-.022em}

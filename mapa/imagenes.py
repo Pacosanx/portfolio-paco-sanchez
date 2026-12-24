@@ -1,8 +1,8 @@
-# Genera imagenes.js (y texturas.js, las imágenes de los objetos 3D): una miniatura por cada imagen, video o interactivo de cada proyecto. Se ven en la ficha del mapa.
+# Genera miniaturas/ (una por cada imagen, video o interactivo de cada proyecto; se ven en la ficha del mapa) y texturas/ (las imágenes de los objetos 3D).
 # Baja lo que está en Behance y Adobe Portfolio a una carpeta temporal. Uso: python3 mapa/imagenes.py [carpeta] [--libros] [--texturas]
-# Los editoriales son los del visor del portfolio (assets/libros y content.json): --libros los copia a paginas.js y su código a libros.js.
+# --libros rehace solo las páginas chicas de los editoriales, a partir de assets/libros.
 # --texturas rehace solo las imágenes de los objetos. Necesita numpy. En Windows, con PYTHONUTF8=1.
-import base64, hashlib, io, json, math, re, subprocess, sys, tempfile
+import hashlib, io, json, math, re, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import numpy as np
@@ -10,7 +10,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageStat
 raiz = Path(__file__).resolve().parent.parent
 args = [a for a in sys.argv[1:] if not a.startswith('--')]
 cache = Path(args[0] if args else tempfile.mkdtemp()); cache.mkdir(exist_ok=True)
-rutas = dict(re.findall(r"id: '(\w+)', nombre: '[^']+', anio.*?ruta: '([^']+)'", (raiz / 'mapa/datos.js').read_text()))
+rutas = dict(re.findall(r"(?m)^  \{ id: '(\w+)',.*?ruta: '([^']+)'", (raiz / 'mapa/datos.mjs').read_text(encoding='utf8')))
 def de_bloques(p):
     r = []
     for b in p.get('blocks', []):
@@ -46,8 +46,7 @@ def abrir(u):
         return mejor[1]
     except Exception as e: print('sin imagen:', u[:110], str(e)[:80]); return None
 def mini(im):
-    if not im: return ''
-    im = im.copy(); im.thumbnail((220, 220)); b = io.BytesIO(); im.save(b, 'WEBP', quality=60); return base64.b64encode(b.getvalue()).decode()
+    im = im.copy(); im.thumbnail((220, 220)); b = io.BytesIO(); im.save(b, 'WEBP', quality=60); return b.getvalue()
 
 # Lo que no tiene imagen propia (videos e interactivos embebidos) toma sus vistas previas
 vistas = {'pericarion': ['development/pericarion/web-cerca.jpg', 'previews/pericarion/demo-3d.jpg', 'previews/pericarion/vr-1.jpg', 'previews/pericarion/vr-2.jpg']}
@@ -104,33 +103,26 @@ def textura(t, medida=(640, 640), calidad=78):
     elif corte:
         q = [(corte[k] * w, corte[k + 1] * h) for k in range(0, 8, 2)]; lados = [math.dist(q[0], q[1]), math.dist(q[0], q[3])]; im = im.transform([int(v * 900 / max(lados)) for v in lados], Image.QUAD, [*q[0], *q[3], *q[2], *q[1]], Image.BICUBIC)
     if mas and mas[0] != 'pin': im = sin_fondo(im, mas[0])
-    im.thumbnail(medida if im.height < im.width * 3 else (300, 1160), Image.LANCZOS); b = io.BytesIO(); im.save(b, 'WEBP', quality=calidad, exact=True); return base64.b64encode(b.getvalue()).decode()
+    im.thumbnail(medida if im.height < im.width * 3 else (300, 1160), Image.LANCZOS); b = io.BytesIO(); im.save(b, 'WEBP', quality=calidad, exact=True); return b.getvalue()
 
-# Editoriales y plegables: las páginas y la configuración del visor del portfolio (tapa, dorso, pN dobles, sN solapas de un desplegable, vN inserto
-# abierto). Las aN no se usan: son para ampliar.
+# Editoriales y plegables: en reposo se ven con copias chicas de sus páginas. Las grandes son las del visor del portfolio (assets/libros) y se piden al abrirlos.
+def reposo(): # {libro: página en la que descansa}, de objetos.js
+    return {l: int(n) for l, n in re.findall(r"\['libro', '(\w+)', (-?\d+)\]", (raiz / 'mapa/objetos.js').read_text(encoding='utf8'))}
 def libros():
-    r = {}
-    for p in json.loads((raiz / 'content.json').read_text(encoding='utf8'))['projects']:
-        for b in p.get('blocks', []):
-            if b['type'] != 'book': continue
-            d = raiz / b['source'].lstrip('/'); r[d.name] = {k: b[k] for k in ('spreads', 'flaps', 'foldouts', 'cuts', 'spine', 'boards', 'matte', 'unfold') if k in b}
-            r[d.name]['paginas'] = {f.stem: webp(Image.open(f)) for f in sorted(d.glob('*.webp')) if f.stem[0] != 'a'}
-    return r
-def webp(im):
-    im = im.convert('RGB'); im.thumbnail((1280, 1280) if im.width > im.height else (900, 1000), Image.LANCZOS); b = io.BytesIO(); im.save(b, 'WEBP', quality=70, method=6); return base64.b64encode(b.getvalue()).decode()
-def codigo(): # el libro y el plegable del visor, sin la parte de la página
-    s = (raiz / 'assets/libros/libro.js').read_text(encoding='utf8'); s = s[s.index('  const limitar = '):s.index('  class BookViewer')]
-    return '// Generado por imagenes.py a partir de assets/libros/libro.js: no editar acá\nconst VISOR = (() => {\n' + s.rstrip() + '\n\n  return { crearLibro, crearPlegable, cosido };\n})();\n'
+    for l, n in reposo().items():
+        d = raiz / 'assets/libros' / l; plegable = not (d / 'p2.webp').exists() and (d / 'p1.webp').exists() and not (d / 'p3.webp').exists()
+        for p in {'tapa', 'dorso', *(('p0', 'p1') if plegable else (f'p{i}' for i in (n - 1, n) if i >= 0))}:
+            im = Image.open(d / f'{p}.webp').convert('RGB'); im.thumbnail((900, 520), Image.LANCZOS); im.save(raiz / f'mapa/texturas/{l}_{p}.webp', quality=72, method=6)
 
 if __name__ == '__main__':
-    def guardar(n, nombre, d): (raiz / 'mapa' / n).write_text(f'// Generado por imagenes.py\nconst {nombre} = ' + json.dumps(d, indent=0) + ';\n', newline='\n')
     solo = [a for a in sys.argv if a.startswith('--')]
-    if not solo or '--libros' in solo: guardar('paginas.js', 'LIBROS', libros()); (raiz / 'mapa/libros.js').write_text(codigo(), encoding='utf8', newline='\n')
-    if not solo or '--texturas' in solo: guardar('texturas.js', 'TEXTURAS', {k: textura(t) for k, t in TEXTURAS.items()})
+    if not solo or '--libros' in solo: libros()
+    if not solo or '--texturas' in solo:
+        for k, t in TEXTURAS.items(): (raiz / f'mapa/texturas/{k}.webp').write_bytes(textura(t))
     if solo: sys.exit()
-    salida = {}
     for i in rutas:
         with ThreadPoolExecutor(8) as ex: ims = [im for im in ex.map(abrir, piezas(i)) if im and not vacia(im)]
         ims += [im for im in map(lambda r: abrir('/assets/' + r), vistas.get(i, [])) if im]
-        salida[i] = [mini(im) for im in ims]; print(i, len(piezas(i)), len(ims))
-    guardar('imagenes.js', 'IMAGENES', salida)
+        for f in (raiz / 'mapa/miniaturas').glob(f'{i}-*.webp'): f.unlink()
+        for k, im in enumerate(ims): (raiz / f'mapa/miniaturas/{i}-{k}.webp').write_bytes(mini(im))
+        print(i, len(piezas(i)), len(ims))

@@ -12,7 +12,7 @@ const legacyAlt=/\b(fadu|webflow|identity|Historias Minimas)\b/i;
 
 const routes={
   es:route=>route,
-  en:route=>'/en'+route.replace(/^\/proyectos\//,'/projects/').replace(/^\/en-desarrollo\//,'/in-progress/')
+  en:route=>'/en'+route.replace(/^\/proyectos\//,'/projects/').replace(/^\/en-desarrollo\//,'/in-progress/').replace(/^\/mapa\//,'/map/')
 };
 
 export const languages=['es','en'];

@@ -1,4 +1,8 @@
 {
+const { categorias: CATEGORIAS, importancia: IMPORTANCIA, proyectos: PROYECTOS, hilos: HILOS, imagenes: IMAGENES } = MAPA;
+// En español el texto queda igual; en inglés viene de locales/en.json (scripts)
+const tr = (s, v = {}) => (window.portfolioText?.[s] ?? s).replace(/\{(\w+)\}/g, (m, k) => v[k] ?? m);
+const EDITA = new URLSearchParams(location.search).has('editar'); // «Corregir etiquetas» es para trabajar en el mapa: /mapa/?editar
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const CLAVE = 'mapa-proyectos-etiquetas-v2';
@@ -8,18 +12,18 @@ const cat = Object.fromEntries(CATEGORIAS.map(c => [c.id, c])), TODAS = CATEGORI
 
 // Cada objeto del mapa es una pieza; un proyecto sin «piezas» es una sola.
 const PIEZAS = PROYECTOS.flatMap(p => (p.piezas || [{}]).map((q, i) => {
-  const imagenes = IMAGENES[p.id] || [], cuales = (q.imagenes || p.imagenes) ? (q.imagenes || p.imagenes).split(' ').flatMap(r => { const [a, b = a] = r.split('-').map(Number); return Array.from({ length: b - a + 1 }, (_, k) => a + k); }) : imagenes.map((_, k) => k);
+  const total = IMAGENES[p.id] || 0, cuales = (q.imagenes || p.imagenes) ? (q.imagenes || p.imagenes).split(' ').flatMap(r => { const [a, b = a] = r.split('-').map(Number); return Array.from({ length: b - a + 1 }, (_, k) => a + k); }) : Array.from({ length: total }, (_, k) => k);
   return { ...p, ...q, id: q.id ? `${p.id}.${q.id}` : p.id, proyecto: p.id, titulo: p.nombre, parte: q.nombre || '', i, nombre: q.nombre ? `${p.nombre}, ${q.nombre[0].toLowerCase() + q.nombre.slice(1)}` : p.nombre,
-    imagenes: cuales.filter(k => imagenes[k]).map(k => 'data:image/webp;base64,' + imagenes[k]) };
+    imagenes: cuales.filter(k => k < total).map(k => `${MAPA.base}miniaturas/${p.id}-${k}.webp`) };
 }));
 const pro = Object.fromEntries(PIEZAS.map(p => [p.id, p])), hermanas = id => PIEZAS.filter(p => p.proyecto === pro[id].proyecto && p.id !== id).map(p => p.id);
-const retrato = id => pro[id].foto ? `img/${pro[id].foto}.webp` : pro[id].parte ? pro[id].imagenes[0] : `img/${id}.webp`;
+const retrato = id => pro[id].foto ? `${MAPA.base}img/${pro[id].foto}.webp` : pro[id].parte ? pro[id].imagenes[0] : `${MAPA.base}img/${id}.webp`;
 const piezasDe = h => PIEZAS.filter(p => h.piezas.includes(p.proyecto) || h.piezas.includes(p.id)).map(p => p.id);
 
 // Etiquetas originales + correcciones guardadas en este navegador (las de la versión anterior valen para los proyectos de una sola pieza)
 const originales = () => Object.fromEntries(PIEZAS.map(p => [p.id, Object.fromEntries(CATEGORIAS.map(c => [c.id, separar(p[c.id] || '')]))]));
 let etiquetas = originales(), cambios = {};
-try { cambios = JSON.parse(localStorage.getItem(CLAVE) || localStorage.getItem('mapa-proyectos-etiquetas-v1')) || {}; } catch {}
+if (EDITA) try { cambios = JSON.parse(localStorage.getItem(CLAVE) || localStorage.getItem('mapa-proyectos-etiquetas-v1')) || {}; } catch {}
 for (const id in cambios) { // las piezas y categorías que ya no existen se descartan
   if (!etiquetas[id]) { delete cambios[id]; continue; }
   for (const c in cambios[id]) if (cat[c]) etiquetas[id][c] = [...cambios[id][c]]; else delete cambios[id][c];
@@ -54,7 +58,7 @@ function parecidos(id, cs) {
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), GRIS = [128, 128, 128], CLARO = [225, 225, 225];
 const COLOR = Object.fromEntries(CATEGORIAS.map(c => [c.id, rgb(c.color)]));
 const lienzo = $('#lienzo'), tela = $('#grafo'), cx = tela.getContext('2d'), globo = $('#globo');
-const fotos = {}, objetos = crearObjetos(() => pedir());
+const fotos = {}, objetos = crearObjetos(fin => { if (fin) $('#estado').textContent = ''; pedir(); }); if (objetos) $('#estado').textContent = tr('Cargando piezas');
 function foto(id) { if (!fotos[id]) { const i = fotos[id] = new Image(); i.onload = () => pedir(); i.src = retrato(id); } return fotos[id]; } // solo sin WebGL
 const chico = () => innerWidth <= 860, ancho = () => lienzo.clientWidth, alto = () => lienzo.clientHeight;
 const largo = (x, y, z) => Math.hypot(x, y, z) || 1e-6;
@@ -69,7 +73,7 @@ function armar() {
   const cuenta = {}; for (const p of P) (cuenta[p.grupo] ??= []).push(p);
   const T = Object.keys(cuenta).filter(Boolean).map(g => { const t = idx[claveTag(orden, g)]; return { id: t.id, tipo: 't', nombre: g, n: t.piezas.length, r: 8, jefe: true, color: COLOR[orden] }; }), de = new Map([...P, ...T].map(n => [n.id, n]));
   grupos = Object.keys(cuenta).sort((a, b) => !a - !b || cuenta[b].length - cuenta[a].length || a.localeCompare(b, 'es'))
-    .map(g => ({ nombre: g || 'Sin completar', ps: cuenta[g], tag: g ? claveTag(orden, g) : null }));
+    .map(g => ({ nombre: g || tr('Sin especificar'), ps: cuenta[g], tag: g ? claveTag(orden, g) : null }));
   lazos = [];
   for (const p of P) { p.color = p.grupo ? COLOR[orden] : GRIS; etiquetas[p.id][orden].forEach((t, i) => { const b = de.get(claveTag(orden, t)); if (b) lazos.push({ a: p, b, propio: !i }); }); }
   PIEZAS.forEach((p, i) => { if (p.i) lazos.push({ a: P[i - 1], b: P[i], hermanas: true }); });
@@ -107,11 +111,11 @@ function simular() {
 const cam = { yaw: .5, pitch: .28, d: 2000, x: 0, y: 0, z: 0 };
 let vuelo = null, mudanza = 0, girando = !quieto, inercia = [0, 0], pendiente = false, ultimo = 0, foco = null, sobre = null, cy, sy, cp, sp, F, ox, oy, cerca = 1, lejos = 1;
 const suave = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-let bordes = [0, 0]; // lo que ocupan la guía y la ficha, según la grilla de mapa.css
-const medir = () => { bordes = chico() ? [0, 0] : [$('#guia').offsetWidth, $('#panel').offsetWidth]; };
+let bordes = [0, 0], techo = 0; // lo que ocupan la guía, la ficha y el encabezado, según mapa.css
+const medir = () => { bordes = chico() ? [0, 0] : [$('#guia').offsetWidth, $('#panel').offsetWidth]; techo = chico() ? 0 : document.querySelector('.site-header').offsetHeight; }, altura = () => alto() - techo;
 const libre = () => { const [i, d] = bordes; return [i, ancho() - i - d]; };
-const foc = () => Math.min(alto(), libre()[1]) * 1.05;
-const entra = r => { const m = Math.min(alto(), libre()[1]) / 2 * .97; return r * Math.sqrt(1 + (foc() / m) ** 2) * .95; };
+const foc = () => Math.min(altura(), libre()[1]) * 1.05;
+const entra = r => { const m = Math.min(altura(), libre()[1]) / 2 * .97; return r * Math.sqrt(1 + (foc() / m) ** 2) * .95; };
 function proyectar(x, y, z) {
   x -= cam.x; y -= cam.y; z -= cam.z;
   const x1 = x * cy + z * sy, z1 = z * cy - x * sy, y2 = y * cp - z1 * sp, z2 = y * sp + z1 * cp, h = cam.d + z2, k = h > 40 ? F / h : 0;
@@ -209,8 +213,8 @@ function mover(L, e, dt) { // un paso: insertos, después hojas y, si toca, la v
 function hojear(dt) {
   const id = elegirLector(); let sigue = false;
   if (id !== lector) {
-    if (lector) { const e = estado(lector), L = libro(lector); e.meta = [...L.reposo]; e.abiertos = nada(L); e.asoma = -1; if (e.voltea) { e.pos = [...(e.voltea.u < .5 ? e.voltea.desde : e.voltea.hasta)]; e.voltea = null; } for (const i in L.giros) if (+i !== e.pos[0]) L.giros[i].fill(0); }
-    lector = id; if (id) { const e = estado(id); objetos.leer(id).then(() => { e.listo = true; if (lector === id && e.meta[0] < 0) e.meta = [0, 0]; pedir(); }); } // el que descansa cerrado se abre
+    if (lector) { const e = estado(lector), L = libro(lector); e.meta = [...L.reposo]; e.abiertos = nada(L); e.asoma = -1; if (e.voltea) { e.pos = [...(e.voltea.u < .5 ? e.voltea.desde : e.voltea.hasta)]; e.voltea = null; } for (const i in L.giros) if (+i !== e.pos[0]) L.giros[i].fill(0); L.aligerar(); }
+    lector = id; if (id) { const e = estado(id); const L = libro(id), i = Math.max(0, e.meta[0]); L.leer(i, () => lector === id).then(() => { e.listo = true; if (lector === id && e.meta[0] < 0) e.meta = [0, 0]; pedir(); }).catch(() => {}); } // el que descansa cerrado se abre
   }
   for (const k in hojas) {
     const e = hojas[k], f = k === lector ? 1 : 0;
@@ -226,10 +230,11 @@ function darVuelta(L, e, d) {
   if (!v) e.voltea = { desde: e.meta, hasta, u: 0 }; else if (v.u) { e.voltea = { desde: v.hasta, hasta: v.desde, u: 1 - v.u }; e.pos = [...v.hasta]; } else e.voltea = null; // se arrepintió a mitad de camino
   return hasta;
 }
-function pasar(d, k) { // un inserto cosido al lomo se pasa antes que la página
+function pasar(d, k) { // un inserto cosido al lomo se pasa antes que la página; si la que sigue no llegó, se la espera
   const e = lector && estado(lector), L = lector && libro(lector); if (!e?.listo) return; const i = e.meta[0], va = d > 0 ? 1 : 0; pedir();
   if (L.cosido(i) && e.abiertos[i][0] !== va) { e.abiertos[i][0] = va; return; }
-  const m = destino(lector, d, k) || (punta(lector, d) ? darVuelta(L, e, d) : null); if (!m) return; const j = m[0];
+  const va2 = destino(lector, d, k), id = lector; if (va2 && !L.lista(va2[0])) { if (!e.espera) { e.espera = true; L.preparar(va2[0]).then(() => { e.espera = false; if (lector === id) pasar(d, k); }, () => { e.espera = false; }); } return; }
+  const m = va2 || (punta(lector, d) ? darVuelta(L, e, d) : null); if (!m) return; const j = m[0]; L.aligerar(j);
   if (!L.cosido(i)) e.abiertos[i]?.fill(0);
   if (L.cosido(j)) { e.abiertos[j][0] = 1 - va; if (e.pos[0] !== j) { L.giros[j][0] = 1 - va; } } // desde atrás ya está pasado
   e.meta = m;
@@ -243,13 +248,13 @@ function tocarLibro(q, x, y) {
 function ubicarHojas() {
   const c = $('#hojas'), n = lector && nodos.find(n => n.id === lector); c.hidden = !(n && n.q.k); if (c.hidden) return;
   const L = libro(lector), { meta, abiertos } = estado(lector); c.classList.toggle('partido', L.partido);
-  const A = abiertos[meta[0]], b = $('#insertos'); b.hidden = !A || L.cosido(meta[0]); if (!b.hidden) { const t = A.some(x => !x) ? 'Abrir insertos' : 'Cerrar insertos'; if (b.textContent !== t) b.textContent = t; }
+  const A = abiertos[meta[0]], b = $('#insertos'); b.hidden = !A || L.cosido(meta[0]); if (!b.hidden) { const t = tr(A.some(x => !x) ? 'Abrir insertos' : 'Cerrar insertos'); if (b.textContent !== t) b.textContent = t; }
   [...c.children].filter(f => f !== b).forEach((fila, k) => {
     fila.hidden = k && !L.partido; if (fila.hidden) return;
-    const [, atras, txt, sigue] = fila.children, n = L.partido ? L.fines[k] + 2 : L.total, v = meta[k] < 0 ? 'Tapa' : meta[k] >= n ? 'Contratapa' : L.plegable ? (meta[k] ? 'Afiche' : 'Interior') : `${meta[k] + 1} de ${n}`;
+    const [, atras, txt, sigue] = fila.children, n = L.partido ? L.fines[k] + 2 : L.total, v = meta[k] < 0 ? tr('Tapa') : meta[k] >= n ? tr('Contratapa') : L.plegable ? tr(meta[k] ? 'Afiche' : 'Interior') : tr('{n} de {total}', { n: meta[k] + 1, total: n });
     if (txt.textContent !== v) txt.textContent = v; atras.disabled = !destino(lector, -1, k) && !punta(lector, -1); sigue.disabled = !destino(lector, 1, k) && !punta(lector, 1);
   });
-  const [izq, util] = libre(), w = c.offsetWidth, s = n.foto * n.q.k; c.style.transform = `translate(${Math.max(izq + 8, Math.min(izq + util - w - 8, n.q.x - w / 2)).toFixed(1)}px,${Math.max(60, Math.min(alto() - 64 - c.offsetHeight, n.q.y + s * .78)).toFixed(1)}px)`;
+  const [izq, util] = libre(), w = c.offsetWidth, s = n.foto * n.q.k; c.style.transform = `translate(${Math.max(izq + 8, Math.min(izq + util - w - 8, n.q.x - w / 2)).toFixed(1)}px,${Math.max(techo + 8, Math.min(alto() - 64 - c.offsetHeight, n.q.y + s * .78)).toFixed(1)}px)`;
 }
 const tope = p => Math.max(-1.45, Math.min(1.45, p));
 
@@ -258,7 +263,7 @@ function dibujar(luz) {
   if (tela.width !== Math.round(W * dpr) || tela.height !== Math.round(H * dpr)) { tela.width = Math.round(W * dpr); tela.height = Math.round(H * dpr); }
   cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, W, H);
   const [izq, util] = libre(), meta = izq + util / 2; ox = ox == null || quieto ? meta : ox + (meta - ox) * .12; if (Math.abs(ox - meta) > .5) pedir();
-  oy = H / 2; F = foc(); cy = Math.cos(cam.yaw); sy = Math.sin(cam.yaw); cp = Math.cos(cam.pitch); sp = Math.sin(cam.pitch);
+  oy = techo + altura() / 2; F = foc(); cy = Math.cos(cam.yaw); sy = Math.sin(cam.yaw); cp = Math.cos(cam.pitch); sp = Math.sin(cam.pitch);
   for (const n of nodos) n.q = proyectar(n.x, n.y, n.z);
   const tag = sel ? (sel.tipo === 't' ? sel.id : idx[sobre] ? sobre : null) : idx[sobre] ? sobre : null;
   const hs = nodos.map(n => n.q.h); cerca = Math.max(60, Math.min(...hs)); lejos = Math.max(cerca + 1, Math.max(...hs));
@@ -295,7 +300,7 @@ function dibujar(luz) {
     } else {
       const t = laminas[o.id], s = o.foto * q.k; const L = o.id === lector && libro(o.id), cw = L ? L.mide[0] * .92 * s : s * 1.24, ch = L ? L.mide[1] * .92 * s : cw; o.caja = [q.x - cw / 2, q.y - ch / 2, cw, ch];
       if (t) { cx.globalAlpha = o.v; cx.drawImage(objetos.lienzo, t.px, t.py, t.pw, t.ph, t.x, t.y, t.pw / t.e, t.ph / t.e); cx.globalAlpha = 1; continue; }
-      if (objetos?.tiene(o.id)) continue;
+      if (objetos) continue; // todavía no llegó
       const i = foto(o.id); if (!i.naturalWidth) continue; const a = Math.sqrt(i.naturalWidth / i.naturalHeight), w = s * a, h = s / a; o.caja = [q.x - w / 2, q.y - h / 2, w, h];
       cx.fillStyle = '#0a0a0a'; cx.globalAlpha = Math.min(1, o.v * 1.5); cx.fillRect(...o.caja); cx.globalAlpha = o.v * Math.min(1, .16 + .4 * o.t + f); cx.drawImage(i, ...o.caja); cx.globalAlpha = 1;
     }
@@ -313,7 +318,7 @@ function nombrar(luz, W, H) {
     let e = letreros.get(n.id);
     if (!e) { e = document.createElement('span'); e.textContent = n.nombre; $('#nombres').append(e); letreros.set(n.id, e); e.w = e.offsetWidth; }
     const w = e.w, r = (n.rp || 3) + 7, { x, y } = n.q, lugares = [[x + r, y - 9], [x - r - w, y - 9], [x - w / 2, y + r - 2], [x - w / 2, y - r - 17]];
-    const cabe = ([a, b], todo) => !caja(a, b, w) && a > izq + 4 && a + w < der - 4 && b > 4 && b < H - 22 && ![...ocupado, ...fotosQ.filter(f => todo !== 'texto' || f.q.h < n.q.h || f.id === lector).map(f => f.caja)].some(([c, d, u, v]) => a < c + u + 5 && a + w + 5 > c && b < d + v + 2 && b + 20 > d);
+    const cabe = ([a, b], todo) => !caja(a, b, w) && a > izq + 4 && a + w < der - 4 && b > techo + 4 && b < H - 22 && ![...ocupado, ...fotosQ.filter(f => todo !== 'texto' || f.q.h < n.q.h || f.id === lector).map(f => f.caja)].some(([c, d, u, v]) => a < c + u + 5 && a + w + 5 > c && b < d + v + 2 && b + 20 > d);
     let i = cabe(lugares[e.i ?? 0]) ? e.i ?? 0 : lugares.findIndex(l => cabe(l)); if (i < 0 && (n.jefe || sel)) i = lugares.findIndex(l => cabe(l, 'texto')); if (i < 0) continue;
     e.i = i; ocupado.push([...lugares[i], w, 18]); van.add(n.id);
     e.style.transform = `translate(${lugares[i][0].toFixed(1)}px,${lugares[i][1].toFixed(1)}px)`; e.style.opacity = Math.max(.45, Math.min(1, niebla(n.q.h) * 1.3));
@@ -375,17 +380,18 @@ lienzo.addEventListener('keydown', e => {
 document.addEventListener('visibilitychange', () => { if (!document.hidden) pedir(); });
 
 /* ---------- guía y ficha ---------- */
-const plural = n => `${n} ${n === 1 ? 'pieza' : 'piezas'}`;
+const plural = n => tr(n === 1 ? '{n} pieza' : '{n} piezas', { n });
 function guia() {
   $('#orden').innerHTML = CATEGORIAS.map(c => `<button type="button" data-orden="${c.id}" aria-pressed="${orden === c.id}"><i style="--c:${c.color}"></i><span>${c.nombre}</span></button>`).join('');
   $('#grupos').innerHTML = grupos.map(g => `<li><button type="button" ${g.tag ? `data-t="${esc(g.tag)}"` : 'data-g'} aria-pressed="${sel ? (g.tag ? sel.id === g.tag : sel.tipo === 'g') : false}"><span>${esc(g.nombre)}</span><em>${g.ps.length}</em></button></li>`).join('');
   $('#hilos').innerHTML = HILOS.map(h => `<li><button type="button" data-h="${h.id}" aria-pressed="${sel?.id === h.id}"><span>${esc(h.nombre)}</span><em>${piezasDe(h).length}</em></button></li>`).join('');
-  $('#giro').textContent = girando ? 'Pausar' : 'Girar';
+  $('#giro').textContent = tr(girando ? 'Pausar' : 'Girar');
 }
 function elegir(s, conservar) {
   if (s?.tipo === 't' && !idx[s.id]) s = null; if (s?.tipo === 'g' && !grupos.some(g => !g.tag)) s = null;
   sel = s; if (!conservar) editando = false; globo.style.opacity = 0; sobre = null; document.body.classList.toggle('elegido', !!sel);
   const f = document.activeElement?.closest?.('#guia button'), k = f && Object.entries(f.dataset)[0];
+  history.replaceState(history.state, '', location.pathname + location.search + (sel?.tipo === 'p' ? '#' + sel.id : sel?.tipo === 'h' ? '#hilo-' + sel.id : ''));
   resaltar(); guia(); panel(); if (!conservar) { encuadrar(); $('#panel').scrollTop = 0; }
   if (k) [...document.querySelectorAll('#guia button')].find(b => b.dataset[k[0]] === k[1])?.focus({ preventScroll: true });
 }
@@ -396,23 +402,23 @@ const botonesCambios = () => !hayCambios() ? '' : `<h3>Tus correcciones</h3><p c
   <div class="acciones" style="margin-top:0"><button type="button" data-copiar>Copiar correcciones</button><button type="button" data-original>Volver al original</button></div>`;
 function panel() {
   const P = $('#panel'); P.hidden = !sel; medir(); if (!sel) return;
-  const v = '<button type="button" class="volver" data-nada>Cerrar</button>', lista = ids => `<ul>${ids.map(id => filaP(id, pro[id].parte || pro[id].anio)).join('')}</ul>`;
-  if (sel.tipo === 'h') { const h = HILOS.find(x => x.id === sel.id); P.innerHTML = `${v}<p class="dato">Hilo, ${plural(piezasDe(h).length)}</p><h2>${esc(h.nombre)}</h2><p>${esc(h.texto)}</p>${lista(piezasDe(h))}`; }
-  else if (sel.tipo === 'g') { const g = grupos.find(g => !g.tag); P.innerHTML = `${v}<h2>Sin completar</h2><p>Les falta la etiqueta de ${cat[orden].nombre.toLowerCase()}. Entrá a cada una para agregarla.</p>${lista(g.ps.map(p => p.id))}${botonesCambios()}`; }
+  const v = '<button type="button" class="volver" data-nada>' + tr('Cerrar') + '</button>', lista = ids => `<ul>${ids.map(id => filaP(id, pro[id].parte || pro[id].anio)).join('')}</ul>`;
+  if (sel.tipo === 'h') { const h = HILOS.find(x => x.id === sel.id); P.innerHTML = `${v}<p class="dato">${tr('Hilo')}, ${plural(piezasDe(h).length)}</p><h2>${esc(h.nombre)}</h2><p>${esc(h.texto)}</p>${lista(piezasDe(h))}`; }
+  else if (sel.tipo === 'g') { const g = grupos.find(g => !g.tag); P.innerHTML = `${v}<p class="dato">${cat[orden].nombre}, ${plural(g.ps.length)}</p><h2>${tr('Sin especificar')}</h2>${lista(g.ps.map(p => p.id))}${botonesCambios()}`; }
   else if (sel.tipo === 't') { const t = idx[sel.id]; P.innerHTML = `${v}<p class="dato">${cat[t.cat].nombre}, ${plural(t.piezas.length)}</p><h2>${esc(t.nombre)}</h2>${lista(t.piezas)}`; }
   else {
     const p = pro[sel.id], e = etiquetas[p.id], ps = p.imagenes, con = hermanas(p.id);
     P.innerHTML = `${v}<img class="foto" src="${sel.imagen != null ? ps[sel.imagen] : retrato(p.id)}" alt="${esc(p.nombre)}"><p class="dato">${p.anio}</p><h2>${esc(p.titulo)}</h2>${p.parte ? `<p class="parte">${esc(p.parte)}</p>` : ''}<p>${esc(p.texto)}</p>
-      <p><a href="${SITIO + p.ruta}" target="_blank" rel="noopener">Ver en el portfolio</a></p>` +
+      <p><a class="text-link" href="${p.url}">${tr('Ver proyecto')}</a></p>` +
       (editando ? `<p>Tocá una etiqueta para ponerla o sacarla. La primera que elijas es la principal y define su grupo.</p>` + CATEGORIAS.map(c => {
           const todas = [...new Set([...Object.values(idx).filter(t => t.cat === c.id).map(t => t.nombre), ...separarOriginales(c.id)])].sort((a, b) => a.localeCompare(b, 'es'));
           return `<h3>${c.nombre}${e[c.id][0] ? `. Principal: ${esc(e[c.id][0])}` : ''}</h3><div class="chips editar">${todas.map(t => `<button type="button" aria-pressed="${e[c.id].includes(t)}" class="${e[c.id].includes(t) ? 'si' : ''}" data-pon="${esc(claveTag(c.id, t))}">${esc(t)}</button>`).join('')}</div>
             <form class="sumar" data-c="${c.id}"><input id="nueva-${c.id}" aria-label="Nueva etiqueta de ${c.nombre}" placeholder="Nueva etiqueta" maxlength="40"><button>Agregar</button></form>`;
         }).join('') + `<div class="acciones"><button type="button" data-editar>Listo</button></div>${botonesCambios()}`
-      : (con.length ? `<h3>Del mismo proyecto</h3><ul>${con.map(id => `<li><button type="button" class="fila" data-p="${id}"><img src="${retrato(id)}" alt=""><span><b>${esc(pro[id].parte)}</b></span></button></li>`).join('')}</ul>` : '') +
-        CATEGORIAS.map(c => `<h3>${c.nombre}</h3>` + (e[c.id].length ? `<div class="chips">${e[c.id].map(t => `<button type="button" data-t="${esc(claveTag(c.id, t))}">${esc(t)}</button>`).join('')}</div>` : '<p class="nota">Falta completar.</p>')).join('') +
-        (ps.length > 1 ? `<h3>Imágenes</h3><div class="imagenes">${ps.map((u, i) => `<button type="button" data-imagen="${i}" aria-pressed="${sel.imagen === i}" aria-label="Imagen ${i + 1}"><img src="${u}" alt="" loading="lazy"></button>`).join('')}</div>` : '') +
-        `<h3>Las más afines</h3><ul>${parecidos(p.id).slice(0, 5).map(x => filaP(x.id, (pro[x.id].parte ? pro[x.id].parte + '. ' : '') + x.ts.slice(0, 3).map(t => t.nombre).join(', '))).join('')}</ul><div class="acciones"><button type="button" data-editar>Corregir etiquetas</button></div>`);
+      : (con.length ? `<h3>${tr('Del mismo proyecto')}</h3><ul>${con.map(id => `<li><button type="button" class="fila" data-p="${id}"><img src="${retrato(id)}" alt=""><span><b>${esc(pro[id].parte)}</b></span></button></li>`).join('')}</ul>` : '') +
+        CATEGORIAS.filter(c => EDITA || e[c.id].length).map(c => `<h3>${c.nombre}</h3>` + (e[c.id].length ? `<div class="chips">${e[c.id].map(t => `<button type="button" data-t="${esc(claveTag(c.id, t))}">${esc(t)}</button>`).join('')}</div>` : '<p class="nota">Falta completar.</p>')).join('') +
+        (ps.length > 1 ? `<h3>${tr('Imágenes')}</h3><div class="imagenes">${ps.map((u, i) => `<button type="button" data-imagen="${i}" aria-pressed="${sel.imagen === i}" aria-label="${tr('Imagen {n}', { n: i + 1 })}"><img src="${u}" alt="" loading="lazy"></button>`).join('')}</div>` : '') +
+        `<h3>${tr('Las más afines')}</h3><ul>${parecidos(p.id).slice(0, 5).map(x => filaP(x.id, (pro[x.id].parte ? pro[x.id].parte + '. ' : '') + x.ts.slice(0, 3).map(t => t.nombre).join(', '))).join('')}</ul>${EDITA ? '<div class="acciones"><button type="button" data-editar>Corregir etiquetas</button></div>' : ''}`);
   }
 }
 
@@ -478,14 +484,22 @@ $('#q').addEventListener('input', () => { $('#estado').textContent = ''; buscar(
 $('#buscar').addEventListener('submit', e => {
   e.preventDefault(); if (buscar()) return; const v = $('#q').value.trim().toLowerCase(); if (!v) return;
   const p = PIEZAS.find(x => x.nombre.toLowerCase().includes(v)), t = Object.entries(idx).find(([, x]) => x.nombre.toLowerCase().includes(v));
-  if (p) elegir({ tipo: 'p', id: p.id }); else if (t) elegir({ tipo: 't', id: t[0] }); else $('#estado').textContent = `No hay piezas ni etiquetas con “${$('#q').value.trim()}”.`;
+  if (p) elegir({ tipo: 'p', id: p.id }); else if (t) elegir({ tipo: 't', id: t[0] }); else $('#estado').textContent = tr('No hay piezas ni etiquetas con “{q}”.', { q: $('#q').value.trim() });
 });
 addEventListener('keydown', e => { if (e.key === 'Escape' && sel) elegir(null); });
 new ResizeObserver(() => { medir(); if (nodos.length) { ox = null; if (!foco && !vuelo) cam.d = entra(R); pedir(); } }).observe(lienzo);
 document.fonts?.ready.then(() => { for (const e of letreros.values()) e.w = e.offsetWidth; pedir(); });
 
-const h = window.claude?.hot;
-h?.snapshot?.(() => ({ orden, sel }));
-const iniciar = d => { if (d && cat[d.orden]) orden = d.orden; indexar(); medir(); armar(); Object.assign(cam, frente(), { d: entra(R) }); if (d?.sel) elegir(d.sel); };
-h?.ready ? h.ready(iniciar) : iniciar(h?.data);
+/* ---------- llegar y volver ---------- */
+// La dirección guarda la pieza o el hilo, para compartirlos. Al salir se guarda además la vista completa, y se recupera al volver desde un proyecto.
+const recordar = (k, v) => { try { v == null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch {} }, leido = k => { try { return sessionStorage.getItem(k); } catch { return null; } };
+const deHash = () => { const h = decodeURIComponent(location.hash.slice(1)); return pro[h] ? { tipo: 'p', id: h } : HILOS.some(x => 'hilo-' + x.id === h) ? { tipo: 'h', id: h.slice(5) } : null; };
+addEventListener('pagehide', () => { recordar('mapa:url', location.pathname + location.hash); recordar('mapa:vista', JSON.stringify({ orden, sel, girando, cam: { ...cam, ...vuelo?.a } })); });
+addEventListener('hashchange', () => { const s = deHash(); if (s?.id !== sel?.id) elegir(s); });
+const vuelve = leido('mapa:volver') || performance.getEntriesByType('navigation')[0]?.type === 'back_forward'; recordar('mapa:volver', null);
+let antes = null; if (vuelve) try { antes = JSON.parse(leido('mapa:vista')); } catch {}
+if (antes && cat[antes.orden]) orden = antes.orden;
+indexar(); medir(); armar(); Object.assign(cam, frente(), { d: entra(R) });
+if (antes) { girando = antes.girando; if (antes.sel) elegir(antes.sel); vuelo = null; Object.assign(cam, antes.cam); guia(); pedir(); }
+else if (deHash()) elegir(deHash());
 }
