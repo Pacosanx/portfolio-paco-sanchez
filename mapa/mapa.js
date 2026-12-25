@@ -133,12 +133,12 @@ function proyectar(x, y, z, de) {
 const niebla = h => { const t = Math.max(0, Math.min(1, (h - cerca) / (lejos - cerca))); return 1 - .86 * Math.pow(t, .8); };
 const color = (c, a) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a.toFixed(3)})`;
 
-// Entrada: la luz de la portada (onda.js) nace en el centro, por debajo del esquema, y se abre hacia los bordes; el esquema aparece por donde ya pasó, mientras gira y se acerca; cada objeto se funde cuando llega su imagen
+// Entrada: la luz de la portada (onda.js) nace en el centro, por debajo del esquema, y se abre hacia los bordes; el esquema aparece por donde ya pasó, mientras gira y se acerca; cada objeto se funde cuando llega su imagen. En el celular va sin la luz, que lo traba: el esquema se funde entero
 const ENTRA = 2300, GIRO = .55; let entrada = null; // { ms: avance, luz: lámina o null, x, y, radio }
-function entrar() { document.body.classList.add('entrando'); entrada = { ms: 0, luz: crearAparicion(tela) }; const { d } = cam; cam.d *= 1.2; cam.yaw += GIRO; volar({ d }, ENTRA); }
+function entrar() { document.body.classList.add('entrando'); entrada = { ms: 0, luz: chico() ? null : crearAparicion(tela) }; const { d } = cam; cam.d *= 1.2; cam.yaw += GIRO; volar({ d }, ENTRA); }
 function terminarEntrada() { entrada?.luz?.quitar(); if (entrada) { lienzo.style.opacity = ''; document.body.classList.remove('entrando'); } entrada = null; }
 function avanzarEntrada(dt) { // avanza por cuadro y no por reloj: si la carga traba un momento, la luz sigue desde donde estaba
-  const falta = 1 - entrada.ms / ENTRA; entrada.ms += Math.min(dt, 34); const u = entrada.ms / ENTRA;
+  const falta = 1 - entrada.ms / ENTRA; entrada.ms += entrada.luz ? Math.min(dt, 34) : dt; const u = entrada.ms / ENTRA;
   if (!dedos.size) cam.yaw -= GIRO * (falta ** 3 - Math.max(0, 1 - u) ** 3); // se suma al giro de siempre y se apaga de a poco, así no se frena al terminar
   if (u >= 1) return terminarEntrada();
   if (!entrada.luz) { lienzo.style.opacity = Math.min(1, u * 3); return; }
@@ -163,8 +163,8 @@ function encuadrar() {
 }
 function mudar(t) { const s = suave(t); for (const n of nodos) { const v = n.de.map((d, i) => d + (n.a[i] - d) * s); [n.x, n.y, n.z] = v; n.c = v.slice(3); } }
 
-/* onda: al elegir algo sale de ahí un frente de luz (onda.js) y cada pieza cambia recién cuando la alcanza: lo relacionado queda encendido y el resto se apaga */
-let luzOnda, onda = null; const DURA = 1500, prepararOnda = () => luzOnda ??= crearOnda(tela); if (!quieto) setTimeout(prepararOnda, 4000);
+/* onda: al elegir algo sale de ahí un frente de luz (onda.js) y cada pieza cambia recién cuando la alcanza: lo relacionado queda encendido y el resto se apaga. En el celular no hay onda y el cambio es un fundido */
+let luzOnda, onda = null; const DURA = 1500, prepararOnda = () => chico() ? null : luzOnda ??= crearOnda(tela); if (!quieto) setTimeout(prepararOnda, 4000);
 function lanzar() { terminarEntrada(); onda = !quieto && prepararOnda() && sel && nodos[0].q ? { t0: performance.now(), n: nodos.find(n => n.id === sel.id), r: 0 } : null; if (!onda) luzOnda?.apagar(); }
 function avanzarOnda(t) {
   const u = Math.max(0, (t - onda.t0) / DURA); if (u >= 1) { onda = null; return; }
