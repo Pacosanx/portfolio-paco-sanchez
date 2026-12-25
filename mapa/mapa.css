@@ -65,17 +65,40 @@ canvas,#nombres{position:absolute;inset:0;width:100%;height:100%}.onda,.trama{po
 .chips.editar button{color:var(--soft)}.chips.editar .si{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
 .acciones{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:22px}.acciones button,.sumar button{min-height:32px;text-decoration:underline;text-underline-offset:3px;text-decoration-color:#636363}
 .sumar{display:flex;gap:12px}.sumar input{flex:1;height:32px;border-bottom:1px solid var(--line)}
-@media(max-width:860px){
-  .map-page,.map-page body{height:auto}.map-page{overflow:auto}.mapa{position:relative;inset:auto;container-type:inline-size}
-  .map-page .site-header{position:relative;height:auto;padding-bottom:16px;background:none}
-  #vista{position:static;width:auto;height:auto;background:none!important;display:flex;justify-content:space-between;align-items:center;padding:0 var(--gutter)}#vista .view-switch{margin:0}
-  #lienzo{position:relative;height:72svh;min-height:380px}
-  #guia,#panel{position:static;width:auto;overflow:visible;padding:24px var(--gutter) 40px;background:none}
-  #lienzo::before{display:none}.elegido #guia{display:none}#zoom,.elegido #zoom{position:absolute;left:0;right:0;top:calc(44px + max(72svh,380px) - 48px);bottom:auto}
-  #carga{position:absolute;right:var(--gutter);top:calc(44px + max(72svh,380px) - 80px);bottom:auto}
-  #q,.sumar input{font-size:16px;height:44px}#orden{grid-template-columns:1fr 1fr}
-  #orden button,#guia li button,#zoom button,.chips button,.acciones button,.sumar button,#panel .volver,#vista .view-switch>*{min-height:44px}#zoom button{min-width:44px}#hojas button{width:48px;height:44px}
+/* Celular: una sola pantalla fija, sin scroll. El encabezado va compacto, el esquema ocupa todo y pasa por detrás, y los controles quedan abajo.
+   La guía (botón «Buscar») y la ficha son hojas que suben desde los controles; la ficha deja ver --hoja y, al deslizarla, crece hasta el encabezado. */
+#abrir{display:none}
+@media(max-width:860px),(max-height:500px){
+  .mapa{--cab:100px;--barra:52px;--hoja:clamp(180px,37cqh,320px);--margen:var(--gutter);--velo:rgba(10,10,10,.94)}
+  .map-page .site-header{height:56px;padding-top:6px;align-items:center;background:none}
+  .map-page .identity{max-width:none}.map-page .identity span{display:none}.map-page .header-actions{align-self:center}
+  #vista{z-index:3;top:56px;right:0;width:auto;height:44px;display:flex;justify-content:space-between;align-items:center;padding:0 var(--gutter)}#vista .view-switch{margin:0}
+  #lienzo::before{opacity:1;bottom:auto;height:var(--cab);background:linear-gradient(180deg,var(--velo) 50%,rgba(10,10,10,0))}
+  #abrir{display:block}#zoom,.elegido #zoom{left:0;right:0;bottom:0;z-index:3;height:var(--barra);padding:0 calc(var(--gutter) - 8px);justify-content:space-between;align-items:center;gap:0;background:linear-gradient(0deg,var(--velo) 60%,rgba(10,10,10,0))}.elegido #zoom,.guiando #zoom{background:var(--bg)}#zoom button:active,.guiando #zoom #abrir{color:var(--ink)}
+  @media(hover:none){#zoom button:not(:active):hover{color:var(--soft)}} /* con el dedo, el botón tocado no queda encendido */
+  #carga{right:var(--gutter);bottom:var(--barra)}
+  .hoja{position:relative;min-height:var(--hoja);padding:0 var(--gutter) 24px;background:var(--bg);pointer-events:auto}
+  /* La hoja se funde hacia arriba, sin un borde que corte las piezas */
+  .hoja::before,#guia::before{content:"";position:absolute;left:0;right:0;bottom:calc(100% - 1px);height:28px;background:linear-gradient(0deg,var(--bg),rgba(10,10,10,0));pointer-events:none}
+  #panel{left:0;width:auto;bottom:var(--barra);padding:0;scrollbar-width:none;overscroll-behavior:contain;pointer-events:none}
+  #panel::before{content:"";display:block;height:calc(100cqh - var(--cab) - var(--barra) - var(--hoja))}
+  #panel .volver{position:sticky;top:0;z-index:1;float:right;margin:0 0 0 16px;padding-left:16px;background:var(--bg)}
+  #panel .dato{line-height:44px;margin:0}#panel h2{margin-bottom:8px}#panel .foto.propia{display:none}
+  #guia{z-index:2;top:auto;bottom:var(--barra);width:auto;right:0;overflow:visible;padding:0;background:var(--bg);visibility:hidden;opacity:0;translate:0 24px;transition:opacity .2s ease-out,translate .2s ease-out,visibility .2s}
+  .guiando #guia{visibility:visible;opacity:1;translate:0 0}.guiando #panel{visibility:hidden}
+  #lista{max-height:calc(100cqh - var(--cab) - var(--barra));overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:8px var(--gutter) 16px}
+  #orden,#grupos,#hilos{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));column-gap:24px}#guia h2{margin:16px 0 0}#grupos{margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}#guia .clave{margin-top:16px}
+  #q,.sumar input{font-size:16px;height:44px}
+  #orden button,#guia li button,#zoom button,.chips button,.acciones button,.sumar button,#panel .volver,#vista .view-switch>*{min-height:44px}#zoom button{min-width:44px}#hojas button{width:48px;height:44px}#hojas:not(.partido){display:flex}#hojas:not(.partido) #insertos{width:auto;padding:0 12px}
+  .sin-js{left:var(--gutter);right:var(--gutter)}
+}
+/* Celular acostado: el selector sube al renglón del encabezado y la ficha va al costado, de alto completo */
+@media(max-height:500px) and (orientation:landscape){
+  .mapa{--cab:56px;--hoja:calc(100cqh - var(--cab));--ficha:44cqw}
+  #vista{top:6px;left:auto;right:calc(var(--gutter) + 132px);padding:0;gap:24px}
+  #panel{left:auto;width:var(--ficha);bottom:0;overflow-x:visible}#panel::before{display:none}.elegido #zoom{right:var(--ficha)}.elegido:not(.guiando) #zoom{background:linear-gradient(0deg,var(--velo) 60%,rgba(10,10,10,0))}
+  .elegido #lienzo::after{content:"";position:absolute;z-index:1;inset:0 var(--ficha) 0 auto;width:56px;background:linear-gradient(270deg,var(--bg),rgba(10,10,10,0));pointer-events:none}
 }
 /* Al entrar, la guía y los controles aparecen juntos y completos */
-@media(scripting:enabled){#guia,#zoom{transition:opacity .4s ease-out}.mapa:not(.listo) :is(#guia,#zoom){opacity:0}}
+@media(scripting:enabled){@media(min-width:861px) and (min-height:501px){#guia{transition:opacity .4s ease-out}}#zoom{transition:opacity .4s ease-out}.mapa:not(.listo) :is(#guia,#zoom){opacity:0}}
 @media(prefers-reduced-motion:reduce){.mapa *{transition:none!important}}

@@ -88,16 +88,16 @@ export function mapPage({projects,development,sourceProjects,language,sitePath,p
   <canvas id="grafo" aria-hidden="true"></canvas><div id="nombres" aria-hidden="true"></div><p id="globo" aria-hidden="true"></p>
   <div id="hojas" role="group" aria-label="${t('Pasar páginas')}" hidden>${row(t('Arriba'),t('Página anterior, arriba'),t('Página siguiente, arriba'))}${row(t('Abajo'),t('Página anterior, abajo'),t('Página siguiente, abajo'))}<button type="button" id="insertos" hidden></button></div>
 </section>
-<nav id="guia" aria-label="${t('Grupos')}">
+<nav id="guia" aria-label="${t('Grupos')}"><div id="lista">
   <form id="buscar" role="search"><input id="q" list="opciones" type="search" placeholder="${t('Buscar')}" aria-label="${t('Buscar pieza o etiqueta')}" autocomplete="off"><datalist id="opciones"></datalist></form>
   <p id="estado" role="status"></p>
   <h2>${t('Agrupar por')}</h2><div id="orden" role="group" aria-label="${t('Agrupar por')}"></div><ul id="grupos"></ul>
   <h2>${t('Hilos')}</h2><ul id="hilos"></ul>
   <p class="clave">${t('Cada objeto es una pieza; las líneas blancas unen las de un mismo proyecto. Los puntos son sus etiquetas.')}</p>
-</nav>
-<aside id="panel" aria-live="polite" hidden></aside>
+</div></nav>
+<aside id="panel" aria-live="polite" hidden><div class="hoja"></div></aside>
 <p id="carga" role="status"></p>
-<div id="zoom"><button type="button" id="giro"></button><button type="button" data-z=".75" aria-label="${t('Acercar')}">+</button><button type="button" data-z="1.33" aria-label="${t('Alejar')}">−</button><button type="button" data-z="0">${t('Ver todo')}</button></div>
+<div id="zoom"><button type="button" id="abrir" aria-controls="guia">${t('Buscar')}</button><button type="button" id="giro"></button><button type="button" data-z=".75" aria-label="${t('Acercar')}">+</button><button type="button" data-z="1.33" aria-label="${t('Alejar')}">−</button><button type="button" data-z="0">${t('Ver todo')}</button></div>
 <noscript><p class="sin-js">${t('El mapa necesita JavaScript.')} <a class="text-link" href="${homePath}#proyectos">${t('Ver todos los proyectos')}</a></p></noscript>
 </main>`
   };

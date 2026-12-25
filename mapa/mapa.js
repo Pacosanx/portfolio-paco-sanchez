@@ -60,7 +60,7 @@ const COLOR = Object.fromEntries(CATEGORIAS.map(c => [c.id, rgb(c.color)]));
 const lienzo = $('#lienzo'), tela = $('#grafo'), cx = tela.getContext('2d'), globo = $('#globo');
 const fotos = {}, objetos = crearObjetos(fin => { if (fin) $('#carga').classList.add('fin'); pedir(); }); if (objetos) $('#carga').textContent = tr('Cargando piezas');
 function foto(id) { if (!fotos[id]) { const i = fotos[id] = new Image(); i.onload = () => pedir(); i.src = retrato(id); } return fotos[id]; } // solo sin WebGL
-const chico = () => innerWidth <= 860, ancho = () => lienzo.clientWidth, alto = () => lienzo.clientHeight;
+const CELULAR = matchMedia('(max-width:860px),(max-height:500px)'), chico = () => CELULAR.matches, ancho = () => lienzo.clientWidth, alto = () => lienzo.clientHeight;
 const largo = (x, y, z) => Math.hypot(x, y, z) || 1e-6;
 function fib(i, n, giro = 0) { const y = n === 1 ? 0 : 1 - 2 * (i + .5) / n, r = Math.sqrt(1 - y * y), a = i * 2.39996 + giro; return [Math.cos(a) * r, y, Math.sin(a) * r]; }
 let nodos = [], lazos = [], grupos = [], puntos = [], R = 600;
@@ -111,8 +111,13 @@ function simular() { // eje por eje y sin bucles internos: corre al abrir la pá
 const cam = { yaw: .5, pitch: .28, d: 2000, x: 0, y: 0, z: 0 };
 let vuelo = null, mudanza = 0, girando = !quieto, inercia = [0, 0], pendiente = false, ultimo = 0, foco = null, sobre = null, cy, sy, cp, sp, F, ox, oy, cerca = 1, lejos = 1;
 const suave = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-let bordes = [0, 0], techo = 0; // lo que ocupan la guía, la ficha y el encabezado, según mapa.css
-const medir = () => { bordes = chico() ? [0, 0] : [$('#guia').offsetWidth, $('#panel').offsetWidth]; techo = chico() ? 0 : document.querySelector('.site-header').offsetHeight; }, altura = () => alto() - techo - (chico() ? 44 : 72); // abajo queda el lugar de los controles
+let bordes = [0, 0], techo = 0, piso = 72, barra = 72, mango = 0, avance = .12; // lo que ocupan la guía, la ficha, el encabezado y los controles, según mapa.css; avance es cuánto se acerca cada cuadro a su nuevo encuadre
+function medir() {
+  const P = $('#panel'), f = P.offsetWidth; barra = piso = 72; techo = document.querySelector('.site-header').offsetHeight; bordes = [$('#guia').offsetWidth, f]; if (!chico()) return;
+  // en el celular la ficha es una hoja que sube desde los controles o, acostado, una columna al costado
+  const abajo = f >= ancho(), v = $('#vista'); techo = Math.max(techo, v.offsetTop + v.offsetHeight); bordes = [0, abajo ? 0 : f]; barra = piso = $('#zoom').offsetHeight; if (abajo) piso = alto() - techo - P.firstElementChild.offsetTop;
+}
+const altura = () => alto() - techo - piso - mango, fondo = () => chico() ? alto() - piso : alto();
 const libre = () => { const [i, d] = bordes; return [i, ancho() - i - d]; };
 const foc = () => Math.min(altura(), libre()[1]) * 1.05;
 const entra = r => { const m = Math.min(altura(), libre()[1]) / 2 * .97; return r * Math.sqrt(1 + (foc() / m) ** 2) * .95; };
@@ -120,8 +125,8 @@ const entra = r => { const m = Math.min(altura(), libre()[1]) / 2 * .97; return 
 // y se apaga al acercarse. LENTE_MAX es cuánto puede separar como mucho.
 const LENTE_MAX = 1.8; let lente = null;
 function apuntar() {
-  const a = libre()[1] / altura(), u = Math.max(0, Math.min(1, (cam.d / entra(R) - .4) / .55)), s = 1 + (Math.max(1, Math.min(LENTE_MAX, Math.max(a, 1 / a) * .97)) - 1) * u * u * (3 - 2 * u), va = a > 1 ? [s, 1] : [1, s];
-  lente = !lente || quieto ? va : lente.map((v, i) => v + (va[i] - v) * .12); if (lente.some((v, i) => Math.abs(v - va[i]) > .002)) pedir();
+  const a = libre()[1] / altura(), u = Math.max(0, Math.min(1, (cam.d / entra(R) - .4) / .55)), s = 1 + (Math.max(1, Math.min(LENTE_MAX, Math.max(a, 1 / a) * (chico() ? 1.12 : .97))) - 1) * u * u * (3 - 2 * u), va = a > 1 ? [s, 1] : [1, s];
+  lente = !lente || quieto ? va : lente.map((v, i) => v + (va[i] - v) * avance); if (lente.some((v, i) => Math.abs(v - va[i]) > .002)) pedir();
 }
 // de: la proyección de la pieza a la que pertenece un punto; así las etiquetas acompañan a su objeto sin separarse de él
 function proyectar(x, y, z, de) {
@@ -154,8 +159,10 @@ function volar(a, dur = 1100) {
 }
 // La vista general arranca del lado donde están los proyectos más importantes.
 function frente() { const c = [0, 1, 2].map(i => nodos.reduce((s, n) => s + n.a[i] * (n.t || 0) ** 2, 0)); return { yaw: Math.atan2(c[0], -c[2]) + .25, pitch: .22 }; }
+// En el celular el esquema entra justo de alto: se centra por sus extremos, que no están a la misma distancia del medio
+function centro() { if (!chico()) return 0; const ps = nodos.filter(n => n.tipo === 'p'); return (Math.min(...ps.map(n => n.a[1] - n.r)) + Math.max(...ps.map(n => n.a[1] + n.r))) / 2; }
 function encuadrar() {
-  if (!foco) return volar({ x: 0, y: 0, z: 0, d: entra(R), ...frente() });
+  if (!foco) return volar({ x: 0, y: centro(), z: 0, d: entra(R), ...frente() });
   const ns = nodos.filter(n => foco.has(n.id)), m = [0, 1, 2].map(i => ns.reduce((s, n) => s + n.a[i], 0) / ns.length), yo = sel.tipo === 'p' && ns.find(n => n.id === sel.id), c = yo ? yo.a.slice(0, 3) : m;
   // un proyecto se mira de cerca, con los nombres de sus puntos; un grupo o un hilo, entero
   const r = yo ? yo.r * (chico() && libro(yo.id) ? 1 : 1.45) : Math.max(110, ...ns.map(n => largo(n.a[0] - c[0], n.a[1] - c[1], n.a[2] - c[2]) + (n.tipo === 'p' ? n.r : 0))), l = largo(...c);
@@ -199,13 +206,14 @@ function cuadro(t) {
     if (girando && !sel && !sobre && (!vuelo || entrada)) { cam.yaw -= dt * .00009; sigue = true; } else if (girando && !sel) sigue = sigue || !!vuelo;
   }
   if (entrada) { avanzarEntrada(dt); sigue = true; }
-  const s = quieto ? 1 : 1 - Math.exp(-dt / 130);
+  const s = avance = quieto ? 1 : 1 - Math.exp(-dt / 130);
   const luz = sobre && !sel ? vecinos(sobre) : foco;
   if (onda) { avanzarOnda(t); sigue = true; }
   for (const n of nodos) { if (!alcanzo(n)) continue; const a = !luz || luz.has(n.id) ? 1 : .07; if (Math.abs(a - n.v) > .01) { n.v += (a - n.v) * s; sigue = true; } else n.v = a; }
   if (hojear(dt)) sigue = true;
   dibujar(luz); if (entrada?.luz && !entrada.luz.pintar(entrada)) terminarEntrada();
-  if (trama?.pintar({ W: ancho(), H: alto(), dt, ovalo: [libre()[0] + libre()[1] / 2, techo + altura() / 2, libre()[1] * .52, altura() * .54], abierto: entrada?.luz && [entrada.x, entrada.y, entrada.radio] })) sigue = true;
+  const entero = alto() - techo - barra; // la trama no se achica cuando sube la ficha
+  if (trama?.pintar({ W: ancho(), H: alto(), dt, ovalo: [libre()[0] + libre()[1] / 2, techo + entero / 2, libre()[1] * .52, entero * .54], abierto: entrada?.luz && [entrada.x, entrada.y, entrada.radio] })) sigue = true;
   if (onda) luzOnda.pintar({ W: ancho(), H: alto(), x: onda.x, y: onda.y, radio: onda.r, ancho: onda.w, fuerza: onda.f, zona: onda.z }); else luzOnda?.apagar(); ubicarHojas(); if (sigue && !document.hidden) pedir();
 }
 
@@ -300,15 +308,16 @@ function tocarLibro(q, x, y) {
   pasar(e.meta[0] < 0 || x >= q.x ? 1 : -1, L.partido && y > q.y ? 1 : 0);
 }
 function ubicarHojas() {
-  const c = $('#hojas'), n = lector && nodos.find(n => n.id === lector); c.hidden = !(n && n.q.k); if (c.hidden) return;
-  const L = libro(lector), { meta, abiertos } = estado(lector); c.classList.toggle('partido', L.partido);
+  const c = $('#hojas'), n = lector && nodos.find(n => n.id === lector); c.hidden = !(n && n.q.k); const L = c.hidden ? null : libro(lector), m = chico() && L?.partido ? 48 : 0; if (m !== mango) { mango = m; pedir(); } if (!L) return; // en el celular, un libro partido se corre hacia arriba para que entre su segundo renglón de flechas
+  const { meta, abiertos } = estado(lector); c.classList.toggle('partido', L.partido);
   const A = abiertos[meta[0]], b = $('#insertos'); b.hidden = !A || L.cosido(meta[0]); if (!b.hidden) { const t = tr(A.some(x => !x) ? 'Abrir insertos' : 'Cerrar insertos'); if (b.textContent !== t) b.textContent = t; }
   [...c.children].filter(f => f !== b).forEach((fila, k) => {
     fila.hidden = k && !L.partido; if (fila.hidden) return;
     const [, atras, txt, sigue] = fila.children, n = L.partido ? L.fines[k] + 2 : L.total, v = meta[k] < 0 ? tr('Tapa') : meta[k] >= n ? tr('Contratapa') : L.plegable ? tr(meta[k] ? 'Afiche' : 'Interior') : tr('{n} de {total}', { n: meta[k] + 1, total: n });
     if (txt.textContent !== v) txt.textContent = v; atras.disabled = !destino(lector, -1, k) && !punta(lector, -1); sigue.disabled = !destino(lector, 1, k) && !punta(lector, 1);
   });
-  const [izq, util] = libre(), w = c.offsetWidth, s = n.foto * n.q.k; c.style.transform = `translate(${Math.max(izq + 8, Math.min(izq + util - w - 8, n.q.x - w / 2)).toFixed(1)}px,${Math.max(techo + 8, Math.min(alto() - 64 - c.offsetHeight, n.q.y + s * .78)).toFixed(1)}px)`;
+  const [izq, util] = libre(), w = c.offsetWidth, s = n.foto * n.q.k, donde = `translate(${Math.max(izq + 8, Math.min(izq + util - w - 8, n.q.x - w / 2)).toFixed(1)}px,${Math.max(techo + 8, Math.min(alto() - (chico() ? piso + 14 : 64) - c.offsetHeight, n.q.y + s * .78)).toFixed(1)}px)`;
+  if (donde !== c.dataset.donde) { c.style.transform = c.dataset.donde = donde; pedir(); } // un cuadro más, para que los nombres se corran del lugar nuevo
 }
 const tope = p => Math.max(-1.45, Math.min(1.45, p));
 
@@ -316,8 +325,8 @@ function dibujar(luz) {
   const W = ancho(), H = alto(), dpr = Math.min(2, devicePixelRatio || 1);
   if (tela.width !== Math.round(W * dpr) || tela.height !== Math.round(H * dpr)) { tela.width = Math.round(W * dpr); tela.height = Math.round(H * dpr); }
   cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, W, H);
-  const [izq, util] = libre(), meta = izq + util / 2; ox = ox == null || quieto ? meta : ox + (meta - ox) * .12; if (Math.abs(ox - meta) > .5) pedir();
-  oy = techo + altura() / 2; F = foc(); cy = Math.cos(cam.yaw); sy = Math.sin(cam.yaw); cp = Math.cos(cam.pitch); sp = Math.sin(cam.pitch); apuntar();
+  const [izq, util] = libre(), ir = (v, meta) => { if (v == null || quieto || Math.abs(meta - v) < .5) return meta; pedir(); return v + (meta - v) * avance; };
+  ox = ir(ox, izq + util / 2); oy = ir(oy, techo + altura() / 2); F = ir(F, foc()); cy = Math.cos(cam.yaw); sy = Math.sin(cam.yaw); cp = Math.cos(cam.pitch); sp = Math.sin(cam.pitch); apuntar();
   for (const n of nodos) n.q = proyectar(n.x, n.y, n.z);
   const tag = sel ? (sel.tipo === 't' ? sel.id : idx[sobre] ? sobre : null) : idx[sobre] ? sobre : null;
   const hs = nodos.map(n => n.q.h); cerca = Math.max(60, Math.min(...hs)); lejos = Math.max(cerca + 1, Math.max(...hs));
@@ -373,7 +382,7 @@ function nombrar(luz, W, H) {
     let e = letreros.get(n.id);
     if (!e) { e = document.createElement('span'); e.textContent = n.nombre; $('#nombres').append(e); letreros.set(n.id, e); e.w = e.offsetWidth; }
     const w = e.w, r = (n.rp || 3) + 7, { x, y } = n.q, lugares = [[x + r, y - 9], [x - r - w, y - 9], [x - w / 2, y + r - 2], [x - w / 2, y - r - 17]];
-    const cabe = ([a, b], todo) => !caja(a, b, w) && a > izq + 4 && a + w < der - 4 && b > techo + 4 && b < H - 22 && ![...ocupado, ...fotosQ.filter(f => todo !== 'texto' || f.q.h < n.q.h || f.id === lector).map(f => f.caja)].some(([c, d, u, v]) => a < c + u + 5 && a + w + 5 > c && b < d + v + 2 && b + 20 > d);
+    const cabe = ([a, b], todo) => !caja(a, b, w) && a > izq + 4 && a + w < der - 4 && b > techo + 4 && b < fondo() - 22 && ![...ocupado, ...fotosQ.filter(f => todo !== 'texto' || f.q.h < n.q.h || f.id === lector).map(f => f.caja)].some(([c, d, u, v]) => a < c + u + 5 && a + w + 5 > c && b < d + v + 2 && b + 20 > d);
     let i = cabe(lugares[e.i ?? 0]) ? e.i ?? 0 : lugares.findIndex(l => cabe(l)); if (i < 0 && (n.jefe || sel)) i = lugares.findIndex(l => cabe(l, 'texto')); if (i < 0) continue;
     e.i = i; ocupado.push([...lugares[i], w, 18]); van.add(n.id);
     e.style.transform = `translate(${lugares[i][0].toFixed(1)}px,${lugares[i][1].toFixed(1)}px)`; e.style.opacity = Math.max(.45, Math.min(1, niebla(n.q.h) * 1.3));
@@ -412,7 +421,7 @@ lienzo.addEventListener('pointermove', e => {
 for (const t of ['pointerup', 'pointercancel']) lienzo.addEventListener(t, e => { if (e.timeStamp - previo > 80) inercia = [0, 0]; dedos.delete(e.pointerId); lienzo.classList.remove('girando'); pedir(); });
 lienzo.addEventListener('pointerleave', () => senalar(null));
 lienzo.addEventListener('wheel', e => { e.preventDefault(); vuelo = null; cam.d = limitar(cam.d * Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * .003)); pedir(); }, { passive: false });
-lienzo.addEventListener('click', e => { if (movio) return; const o = tocar(e); if (o && !o.p && o.id === lector && sel?.id === o.id) { const b = lienzo.getBoundingClientRect(); tocarLibro(o.q, e.clientX - b.left, e.clientY - b.top); } else if (o) elegir(o.p ? { tipo: 't', id: o.t.id } : { tipo: o.tipo, id: o.id }); else if (sel) elegir(null); });
+lienzo.addEventListener('click', e => { if (movio) return; if (document.body.classList.contains('guiando')) return guiar(false); const o = tocar(e); if (o && !o.p && o.id === lector && sel?.id === o.id) { const b = lienzo.getBoundingClientRect(); tocarLibro(o.q, e.clientX - b.left, e.clientY - b.top); } else if (o) elegir(o.p ? { tipo: 't', id: o.t.id } : { tipo: o.tipo, id: o.id }); else if (sel) elegir(null); });
 function tocar(e) { // de adelante hacia atrás; un punto lleva a su etiqueta
   const b = lienzo.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top, m = e.pointerType === 'touch' ? 14 : 6;
   for (let i = visibles.length; i--;) {
@@ -442,12 +451,14 @@ function guia() {
   $('#hilos').innerHTML = HILOS.map(h => `<li><button type="button" data-h="${h.id}" aria-pressed="${sel?.id === h.id}"><span>${esc(h.nombre)}</span><em>${piezasDe(h).length}</em></button></li>`).join('');
   $('#giro').textContent = tr(girando ? 'Pausar' : 'Girar');
 }
+// En el celular la guía es una hoja que se abre desde los controles
+function guiar(si) { document.body.classList.toggle('guiando', si); $('#abrir').textContent = tr(si ? 'Cerrar' : 'Buscar'); if (si) $('#lista').scrollTop = 0; else if ($('#guia').contains(document.activeElement)) document.activeElement.blur(); }
 function elegir(s, conservar) {
   if (s?.tipo === 't' && !idx[s.id]) s = null; if (s?.tipo === 'g' && !grupos.some(g => !g.tag)) s = null;
   sel = s; if (!conservar) editando = false; globo.style.opacity = 0; sobre = null; document.body.classList.toggle('elegido', !!sel);
   const f = document.activeElement?.closest?.('#guia button'), k = f && Object.entries(f.dataset)[0];
   history.replaceState(history.state, '', location.pathname + location.search + (sel?.tipo === 'p' ? '#' + sel.id : sel?.tipo === 'h' ? '#hilo-' + sel.id : ''));
-  resaltar(); guia(); panel(); if (!conservar) { lanzar(); encuadrar(); $('#panel').scrollTop = 0; }
+  resaltar(); guia(); panel(); if (sel && chico()) guiar(false); if (!conservar) { lanzar(); encuadrar(); $('#panel').scrollTop = 0; }
   if (k) [...document.querySelectorAll('#guia button')].find(b => b.dataset[k[0]] === k[1])?.focus({ preventScroll: true });
 }
 const filaP = (id, extra) => `<li><button type="button" class="fila" data-p="${id}"><img src="${retrato(id)}" alt=""><span><b>${esc(pro[id].titulo)}</b><span>${esc(extra)}</span></span></button></li>`;
@@ -456,14 +467,14 @@ const hayCambios = () => Object.keys(cambios).length;
 const botonesCambios = () => !hayCambios() ? '' : `<h3>Tus correcciones</h3><p class="nota">${hayCambios() === 1 ? '1 pieza corregida' : `${hayCambios()} piezas corregidas`}. Se guardan solo en este navegador; copialas para pasarlas a datos.js.</p>
   <div class="acciones" style="margin-top:0"><button type="button" data-copiar>Copiar correcciones</button><button type="button" data-original>Volver al original</button></div>`;
 function panel() {
-  const P = $('#panel'); P.hidden = !sel; medir(); if (!sel) return;
+  const P = $('#panel').firstElementChild; P.parentNode.hidden = !sel; medir(); if (!sel) return;
   const v = '<button type="button" class="volver" data-nada>' + tr('Cerrar') + '</button>', lista = ids => `<ul>${ids.map(id => filaP(id, pro[id].parte || pro[id].anio)).join('')}</ul>`;
   if (sel.tipo === 'h') { const h = HILOS.find(x => x.id === sel.id); P.innerHTML = `${v}<p class="dato">${tr('Hilo')}, ${plural(piezasDe(h).length)}</p><h2>${esc(h.nombre)}</h2><p>${esc(h.texto)}</p>${lista(piezasDe(h))}`; }
   else if (sel.tipo === 'g') { const g = grupos.find(g => !g.tag); P.innerHTML = `${v}<p class="dato">${cat[orden].nombre}, ${plural(g.ps.length)}</p><h2>${tr('Sin especificar')}</h2>${lista(g.ps.map(p => p.id))}${botonesCambios()}`; }
   else if (sel.tipo === 't') { const t = idx[sel.id]; P.innerHTML = `${v}<p class="dato">${cat[t.cat].nombre}, ${plural(t.piezas.length)}</p><h2>${esc(t.nombre)}</h2>${lista(t.piezas)}`; }
   else {
     const p = pro[sel.id], e = etiquetas[p.id], ps = p.imagenes, con = hermanas(p.id);
-    P.innerHTML = `${v}<img class="foto" src="${sel.imagen != null ? ps[sel.imagen] : retrato(p.id)}" alt="${esc(p.nombre)}">${p.anio ? `<p class="dato">${p.anio}</p>` : ''}<h2>${esc(p.titulo)}</h2>${p.parte ? `<p class="parte">${esc(p.parte)}</p>` : ''}<p>${esc(p.texto)}</p>
+    P.innerHTML = `${v}<img class="foto${sel.imagen == null ? ' propia' : ''}" src="${sel.imagen != null ? ps[sel.imagen] : retrato(p.id)}" alt="${esc(p.nombre)}">${p.anio ? `<p class="dato">${p.anio}</p>` : ''}<h2>${esc(p.titulo)}</h2>${p.parte ? `<p class="parte">${esc(p.parte)}</p>` : ''}<p>${esc(p.texto)}</p>
       <p><a class="text-link" href="${p.url}">${tr(p.enlace || 'Ver proyecto')}</a></p>${p.escena ? `<p><a class="text-link" href="${p.escena}" target="_blank" rel="noopener noreferrer">${tr('Ver escena en Spline')}</a></p>` : ''}` +
       (editando ? `<p>Tocá una etiqueta para ponerla o sacarla. La primera que elijas es la principal y define su grupo.</p>` + CATEGORIAS.map(c => {
           const todas = [...new Set([...Object.values(idx).filter(t => t.cat === c.id).map(t => t.nombre), ...separarOriginales(c.id)])].sort((a, b) => a.localeCompare(b, 'es'));
@@ -526,6 +537,7 @@ for (const t of ['pointerdown', 'click', 'keydown']) $('#hojas').addEventListene
 $('#hojas').addEventListener('click', e => { const b = e.target.closest('button'); if (b?.id === 'insertos') { const e = estado(lector), A = e.abiertos[e.meta[0]]; A.fill(A.some(x => !x) ? 1 : 0); return pedir(); } if (b) pasar(+b.dataset.paso, [...e.currentTarget.children].indexOf(b.parentNode)); });
 $('#zoom').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'abrir') return guiar(!document.body.classList.contains('guiando'));
   if (b.id === 'giro') { girando = !girando; if (girando && sel) elegir(null); guia(); return pedir(); }
   +b.dataset.z ? volar({ d: limitar(cam.d * b.dataset.z) }, 300) : sel ? elegir(null) : encuadrar();
 });
@@ -535,14 +547,15 @@ const buscar = () => {
   if (p) elegir({ tipo: 'p', id: p.id }); else if (t) elegir({ tipo: 't', id: t[0] });
   return !!(p || t);
 };
-$('#q').addEventListener('input', () => { $('#estado').textContent = ''; buscar(); });
+// En el celular elegir cierra la guía: mientras se escribe no se elige solo, recién al tocar una sugerencia o al buscar
+$('#q').addEventListener('input', e => { $('#estado').textContent = ''; if (!chico() || !/^(insert(Text|CompositionText)|delete)/.test(e.inputType || '')) buscar(); });
 $('#buscar').addEventListener('submit', e => {
   e.preventDefault(); if (buscar()) return; const v = $('#q').value.trim().toLowerCase(); if (!v) return;
   const p = PIEZAS.find(x => x.nombre.toLowerCase().includes(v)), t = Object.entries(idx).find(([, x]) => x.nombre.toLowerCase().includes(v));
   if (p) elegir({ tipo: 'p', id: p.id }); else if (t) elegir({ tipo: 't', id: t[0] }); else $('#estado').textContent = tr('No hay piezas ni etiquetas con “{q}”.', { q: $('#q').value.trim() });
 });
-addEventListener('keydown', e => { if (e.key === 'Escape' && sel) elegir(null); });
-new ResizeObserver(() => { medir(); if (nodos.length) { ox = lente = null; if (!foco && !vuelo) cam.d = entra(R); pedir(); } }).observe(lienzo);
+addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (document.body.classList.contains('guiando')) guiar(false); else if (sel) elegir(null); });
+new ResizeObserver(() => { medir(); if (nodos.length) { ox = oy = F = lente = null; if (!foco && !vuelo) cam.d = entra(R); pedir(); } }).observe(lienzo);
 document.fonts?.ready.then(() => { for (const e of letreros.values()) e.w = e.offsetWidth; pedir(); });
 
 /* ---------- llegar y volver ---------- */
@@ -554,7 +567,7 @@ addEventListener('hashchange', () => { const s = deHash(); if (s?.id !== sel?.id
 const vuelve = leido('mapa:volver') || performance.getEntriesByType('navigation')[0]?.type === 'back_forward'; recordar('mapa:volver', null);
 let antes = null; if (vuelve) try { antes = JSON.parse(leido('mapa:vista')); } catch {}
 if (antes && cat[antes.orden]) orden = antes.orden;
-indexar(); medir(); armar(); Object.assign(cam, frente(), { d: entra(R) });
+indexar(); medir(); armar(); Object.assign(cam, frente(), { d: entra(R), y: centro() });
 if (antes) { girando = antes.girando; if (antes.sel) elegir(antes.sel); vuelo = null; Object.assign(cam, antes.cam); guia(); pedir(); }
 else if (deHash()) elegir(deHash());
 else if (!quieto) entrar();
