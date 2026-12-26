@@ -3,6 +3,8 @@
 # La carpeta tiene un <id>.json por escena: M = [[ruta del objeto, triángulos], …] y P = sus vértices ya ubicados (float32 en base64, 3 por triángulo).
 import base64, json, pathlib, re, sys
 import bpy, numpy as np
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from empacar import empacar
 
 origen = pathlib.Path(sys.argv[-1]); raiz = pathlib.Path(__file__).resolve().parent
 LADO = np.array([[.4227, 0, -.9063], [0, 1, 0], [.9063, 0, .4227]]) # en Plantas las letras están en diagonal: se endereza su renglón
@@ -45,5 +47,5 @@ for i, (giro, partes) in ESCENAS.items():
     for k, L in T.items():
         R = [malla(*x) for x in L]; V, N = (np.concatenate([r[j] for r in R]) for j in (0, 1))
         a = np.concatenate([(V - centro) / lado * 65000, N * 120], 1).round().astype('i'); u, inv = np.unique(a, axis=0, return_inverse=True)
-        b64 = lambda a, t: base64.b64encode(a.astype(t).tobytes()).decode(); sale[k] = {'v': b64(u[:, :3], '<i2'), 'n': b64(u[:, 3:], 'i1'), 'i': b64(inv.ravel(), '<u4')}; print(i, k, len(L), 'objetos', len(inv) // 3, 'triángulos', len(u), 'vértices')
+        sale[k] = empacar(u[:, :3], u[:, 3:], inv); print(i, k, len(L), 'objetos', len(inv) // 3, 'triángulos', len(u), 'vértices')
     (raiz / f'spline-{i}.js').write_text(f'// Generado por spline.py\n(window.SPLINE ??= {{}}).{i} = {json.dumps(sale)};\n', encoding='utf8')

@@ -19,28 +19,63 @@ const FORMAS = {
 
 function crearObjetos(listo) {
   const T = THREE; let r;
-  try { r = new T.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' }); } catch { return null; }
-  r.setPixelRatio(1); r.autoClear = false; r.toneMapping = T.NeutralToneMapping; r.setClearColor(0, 0);
+  try { r = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' }); } catch { return null; }
+  r.setPixelRatio(1); r.autoClear = false; r.debug.checkShaderErrors = false; r.toneMapping = T.NeutralToneMapping; r.setClearColor(0, 0);
   const escena = new T.Scene(), camara = new T.Camera(); camara.matrixAutoUpdate = false;
-  escena.environment = new T.PMREMGenerator(r).fromScene(new T.RoomEnvironment(), .04).texture; escena.environmentIntensity = .55;
+  // Lo pesado de la carga va en fila y de a poco: en cada cuadro, lo que entra en unos milisegundos, así el esquema no deja de girar
+  const cola = []; let andando = false; const luego = f => document.hidden ? setTimeout(f) : requestAnimationFrame(() => setTimeout(f));
+  const tanda = () => { const t = performance.now(); do cola.shift()(); while (cola.length && performance.now() - t < 5); if (cola.length) luego(tanda); else andando = false; };
+  const turno = f => new Promise((ok, no) => { cola.push(() => { try { ok(f()); } catch (e) { no(e); } }); if (!andando) { andando = true; luego(tanda); } });
+  escena.environmentIntensity = .55; turno(() => { escena.environment = new T.PMREMGenerator(r).fromScene(new T.RoomEnvironment(), .04).texture; });
   const luz = (i, x, y, z) => { const l = new T.DirectionalLight('#fff', i); l.position.set(x, y, z); escena.add(l); }; luz(1.9, -3, 5, 6); luz(1.4, 5, 2, -4); luz(.8, -5, -2, -4);
+  escena.updateMatrixWorld(); escena.matrixWorldAutoUpdate = false; // al dibujar una pieza se ubica solo esa: recorrerlas todas, una vez por pieza, era lo más lento del mapa
 
-  const fotos = {}, impresa = id => /_([psv]\d+|tapa|dorso)$/.test(id);
+  const fotos = {}, impresa = id => /_([psv]\d+|tapa|dorso|orm)$/.test(id); // sin conversión de color: la hace pagina() o, en Piraña, son datos del metal
   function foto(id) {
     if (fotos[id]) return fotos[id]; const t = fotos[id] = new T.Texture(); t.colorSpace = impresa(id) ? '' : T.SRGBColorSpace; t.anisotropy = 16; return t;
   }
-  const traer = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => (i.decode?.() ?? Promise.resolve()).catch(() => {}).then(() => ok(i)); i.onerror = () => no(new Error(src)); i.src = src; });
-  const poner = (t, i) => { t.dispose(); t.image = i; t.needsUpdate = true; }; // dispose: la medida puede cambiar
-  const chica = id => { const t = foto(id); return t.chica ??= traer(`${MAPA.base}texturas/${id}.webp`).then(i => { if (!t.image) poner(t, i); }); };
-  const codigo = n => new Promise((ok, no) => { const s = document.createElement('script'); s.src = MAPA.base + n; s.onload = ok; s.onerror = () => no(new Error(n)); document.head.append(s); });
+  // La imagen se descomprime fuera del hilo principal (createImageBitmap) y sube ya lista. La original queda guardada, sin descomprimir, por si hay que volver a subirla.
+  // Se prueba una vez que el navegador la dé vuelta bien; si no puede, o si no deja pedir archivos, va como imagen común.
+  const modo = { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' };
+  const aparte = (async () => {
+    const c = document.createElement('canvas'), k = c.getContext('2d', { willReadFrequently: true }); c.width = 1; c.height = 2; k.fillStyle = '#fff'; k.fillRect(0, 0, 1, 1);
+    const b = await createImageBitmap(await new Promise(ok => c.toBlob(ok)), modo); k.clearRect(0, 0, 1, 2); k.drawImage(b, 0, 0); return k.getImageData(0, 1, 1, 1).data[0] > 200 && k.getImageData(0, 0, 1, 1).data[0] < 50;
+  })().catch(() => false);
+  const imagen = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(src)); i.src = src; });
+  const traer = async src => {
+    if (await aparte) try { const a = await fetch(src); if (a.ok) { const b = await a.blob(), u = URL.createObjectURL(b), [mapa, i] = await Promise.all([createImageBitmap(b, modo), imagen(u)]); URL.revokeObjectURL(u); return { i, mapa }; } } catch {}
+    const i = await imagen(src); await i.decode?.().catch(() => {}); return { i };
+  };
+  const poner = (t, { i, mapa }) => {
+    t.dispose(); t.image = mapa || i; t.flipY = !mapa; t.needsUpdate = true; // dispose: la medida puede cambiar
+    r.initTexture(t); if (mapa) { mapa.close(); t.image = i; t.flipY = true; }
+  };
+  const chica = id => { const t = foto(id); return t.chica ??= traer(`${MAPA.base}texturas/${id}.webp`).then(d => turno(() => { if (!t.image) poner(t, d); })); };
+  const codigo = n => new Promise((ok, no) => { const s = document.createElement('script'); s.src = MAPA.base + n + '?v=' + MAPA.rev; s.onload = ok; s.onerror = () => no(new Error(n)); document.head.append(s); });
   const prop = id => { const i = foto(id).image; return i.width / i.height || 1; };
   const papel = (id, o = {}) => new T.MeshStandardMaterial({ map: foto(id), roughness: .72, envMapIntensity: .7, ...o });
   const brillo = id => new T.MeshBasicMaterial({ map: foto(id) });
   const liso = (color, roughness = .5, metalness = 0) => new T.MeshStandardMaterial({ color, roughness, metalness });
   const metal = liso('#8d9095', .32, .9), oscuro = liso('#1b1c1f', .38, .6), hojas = liso('#e8e3d8', .95), blanco = liso('#f1f0ec', .55), goma = liso('#0c0c0d', .9);
   const malla = (g, m, x = 0, y = 0, z = 0) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); return o; };
-  const caja = (w, h, d, m, ...p) => malla(new T.BoxGeometry(w, h, d), m, ...p), suave = (w, h, d, q, m, ...p) => malla(new T.RoundedBoxGeometry(w, h, d, 4, q), m, ...p);
+  const caja = (w, h, d, m, ...p) => malla(new T.BoxGeometry(w, h, d), m, ...p), cajas = {}, suave = (w, h, d, q, m, ...p) => malla(cajas[[w, h, d, q]] ??= new T.RoundedBoxGeometry(w, h, d, 4, q), m, ...p);
   const grupo = (...os) => { const g = new T.Group(); g.add(...os); return g; };
+  const fijar = g => g.traverse(q => { q.updateMatrix(); q.matrixAutoUpdate = false; }); // lo que no se mueve por dentro no se vuelve a calcular
+  // Une las mallas del mismo material: se ve igual, con muchos menos dibujos por cuadro
+  function juntar(g) {
+    const por = new Map(), v = new T.Vector3(); g.updateMatrixWorld(true); const aca = g.matrixWorld.clone().invert();
+    g.traverse(q => { if (q.isMesh) por.set(q.material, [...por.get(q.material) || [], q]); }); g.clear();
+    for (const [m, ms] of por) {
+      if (ms.length === 1) { const q = ms[0]; q.matrixWorld.clone().premultiply(aca).decompose(q.position, q.quaternion, q.scale); g.add(q); continue; }
+      const n = ms.reduce((s, q) => s + q.geometry.attributes.position.count, 0), P = new Float32Array(n * 3), N = new Float32Array(n * 3), U = new Float32Array(n * 2), I = new Uint32Array(ms.reduce((s, q) => s + (q.geometry.index || q.geometry.attributes.position).count, 0)); let b = 0, j = 0;
+      for (const q of ms) {
+        const { position: p, normal, uv } = q.geometry.attributes, ix = q.geometry.index?.array, M = q.matrixWorld.clone().premultiply(aca), K = q.normalMatrix.getNormalMatrix(M);
+        for (let i = 0; i < p.count; i++) { v.fromArray(p.array, i * 3).applyMatrix4(M).toArray(P, (b + i) * 3); v.fromArray(normal.array, i * 3).applyNormalMatrix(K).toArray(N, (b + i) * 3); }
+        if (uv) U.set(uv.array, b * 2); for (let i = 0, c = ix ? ix.length : p.count; i < c; i++) I[j++] = b + (ix ? ix[i] : i); b += p.count;
+      }
+      const u = new T.BufferGeometry(); u.setAttribute('position', new T.BufferAttribute(P, 3)); u.setAttribute('normal', new T.BufferAttribute(N, 3)); u.setAttribute('uv', new T.BufferAttribute(U, 2)); u.setIndex(new T.BufferAttribute(I, 1)); g.add(new T.Mesh(u, m));
+    }
+  }
   function redondo(w, h, q) { const s = new T.Shape(), x = -w / 2, y = -h / 2; s.moveTo(x + q, y); s.lineTo(x + w - q, y); s.quadraticCurveTo(x + w, y, x + w, y + q); s.lineTo(x + w, y + h - q); s.quadraticCurveTo(x + w, y + h, x + w - q, y + h); s.lineTo(x + q, y + h); s.quadraticCurveTo(x, y + h, x, y + h - q); s.lineTo(x, y + q); s.quadraticCurveTo(x, y, x + q, y); return s; }
   // Pantalla con esquinas redondeadas; la imagen cubre todo sin deformarse
   function cara(w, h, q, id, m, z) {
@@ -64,14 +99,14 @@ function crearObjetos(listo) {
       const g = grupo(m.g), radio = Math.hypot(w, plegable ? 1 : .5), abierta = plegable ? { x: .06, y: .34, z: -.03 } : { x: -.32, y: .4, z: .05 }, cerrada = { x: .14, y: .5, z: -.04 };
       const r = { g, total, inicio, radio, plegable, partido: !!partes, giros, x: 0, y: 0, z: 0, doble: m.doble,
         fines: partes && partes.halves.map(l => l.length), // última posición de cada mitad antes de las hojas enteras del final
-        cosido: i => !!VISOR.cosido(flaps[i]), insertos: m.insertos, voltear: m.voltear,
+        cosido: i => !!VISOR.cosido(flaps[i]), insertos: m.insertos, voltear(u) { m.voltear(u); fijar(g); },
         mover(pos, abajo = pos) {
           const { a, ancho, alto = 1 } = m.mover([pos, abajo]), e = (.95 + .05 * a) * radio / Math.hypot(ancho / 2, alto / 2), k = Math.min(e, plegable ? 1.5 : 9);
-          g.scale.setScalar(k); r.abierto = a > 0; r.mide = [ancho * k / radio, alto * k / radio]; for (const c of ['x', 'y', 'z']) r[c] = cerrada[c] + (abierta[c] - cerrada[c]) * a;
+          g.scale.setScalar(k); r.abierto = a > 0; r.mide = [ancho * k / radio, alto * k / radio]; for (const c of ['x', 'y', 'z']) r[c] = cerrada[c] + (abierta[c] - cerrada[c]) * a; fijar(g);
         } };
       // Páginas grandes: de a una doble y sin esperar a las demás. En un libro cortado en mitades se combinan todas, así que van juntas.
       const llegan = {}, lista = new Set(), numero = n => +n.slice(1), necesita = i => plegable || partes ? L.paginas : [i < 0 ? 'tapa' : i >= total ? 'dorso' : 'p' + i, ...i in (L.foldouts || {}) ? ['s' + i, i ? 'p' + (i - 1) : 'tapa'] : [], ...i in flaps ? ['v' + i] : []];
-      const grande = n => llegan[n] ??= traer(`${MAPA.libros}${id}/${n}.webp`).then(i => { poner(img(n), i); lista.add(n); }, e => { delete llegan[n]; throw e; });
+      const grande = n => llegan[n] ??= traer(`${MAPA.libros}${id}/${n}.webp`).then(d => turno(() => { poner(img(n), d); lista.add(n); })).catch(e => { delete llegan[n]; throw e; });
       r.lista = i => necesita(i).every(n => lista.has(n)); r.preparar = i => Promise.all(necesita(i).map(grande));
       r.leer = async (i, sigue) => { // primero la que se ve y sus vecinas; el resto, de a poco y mientras siga abierto
         await Promise.all([r.preparar(i), r.preparar(i + 1), r.preparar(i - 1)]);
@@ -101,7 +136,7 @@ function crearObjetos(listo) {
     },
     objetos(remeras, bolsa, ...pines) {
       const g = new T.Group();
-      const tela = (id, alto, x, y, z, giro) => { const w = alto * prop(id), m = new T.Group(), n = 16; for (let i = 0; i < n; i++) m.add(hojaEn(w, alto, (u, v) => (i / (n - 1) - .5) * .07 + .05 * Math.sin(u * 5) * Math.sin(v * 3.2), papel(id, { alphaTest: .5, alphaToCoverage: true, roughness: .8, color: i === n - 1 ? '#fff' : '#999', side: T.DoubleSide, ...(i === n - 1 && id === remeras ? { emissive: '#fff', emissiveMap: foto(id), emissiveIntensity: .5 } : {}) }))); m.position.set(x, y, z); m.rotation.z = giro; g.add(m); };
+      const tela = (id, alto, x, y, z, giro) => { const w = alto * prop(id), m = new T.Group(), n = 16, de = o => papel(id, { alphaTest: .5, alphaToCoverage: true, roughness: .8, side: T.DoubleSide, ...o }), espesor = de({ color: '#999' }), frente = de({ color: '#fff', ...(id === remeras ? { emissive: '#fff', emissiveMap: foto(id), emissiveIntensity: .5 } : {}) }); for (let i = 0; i < n; i++) m.add(hojaEn(w, alto, (u, v) => (i / (n - 1) - .5) * .07 + .05 * Math.sin(u * 5) * Math.sin(v * 3.2), i === n - 1 ? frente : espesor)); m.position.set(x, y, z); m.rotation.z = giro; g.add(m); };
       tela(remeras, 1.05, .12, .22, 0, 0); tela(bolsa, .95, -.5, -.3, .28, .06);
       pines.forEach((id, i) => { const r = .17, c = malla(new T.CylinderGeometry(r, r, .05, 40), metal), t = malla(new T.CircleGeometry(r * .98, 40), papel(id, { roughness: .25 }), 0, 0, .026), u = t.geometry.attributes.uv; for (let k = 0; k < u.count; k++) u.setXY(k, .5 + (u.getX(k) - .5) * .95, .5 + (u.getY(k) - .5) * .95); c.rotation.x = Math.PI / 2; const p = grupo(c, t); p.position.set(.32 + i * .38, -.55 + i * .06, .3); g.add(p); });
       return { g, x: .12, y: .5, z: 0 };
@@ -173,22 +208,26 @@ function crearObjetos(listo) {
     }
     const m = liso(color, .1, 1); m.envMap = estudio; m.envMapIntensity = 1; return m;
   };
-  // Mallas empaquetadas en base64 por pirana.py y spline.py. Con bucles simples: son cientos de miles de valores y se arman en medio de la entrada
-  function geometria({ v, n, i }, lado, normal) {
-    const bytes = t => { const s = atob(t), b = new Uint8Array(s.length); for (let k = 0; k < b.length; k++) b[k] = s.charCodeAt(k); return b.buffer; }, por = (a, m) => { const f = new Float32Array(a.length); for (let k = 0; k < f.length; k++) f[k] = a[k] / m; return f; }, g = new T.BufferGeometry();
-    g.setAttribute('position', new T.BufferAttribute(por(new Int16Array(bytes(v)), lado), 3)); g.setAttribute('normal', new T.BufferAttribute(por(new Int8Array(bytes(n)), normal), 3)); g.setIndex(new T.BufferAttribute(new Uint32Array(bytes(i)), 1)); return g;
+  // Mallas empaquetadas por empacar.py: cada vértice guarda cuánto se corre del anterior y cada esquina, cuánto le falta para el próximo vértice nuevo
+  function geometria({ v, t, d }, lado, normal) {
+    const s = atob(d), P = new Float32Array(v * 3), N = new Float32Array(v * 3), I = new Uint16Array(t * 3), par = (a, b) => s.charCodeAt(a) | s.charCodeAt(b) << 8, paso = u => u >>> 1 ^ -(u & 1), g = new T.BufferGeometry();
+    for (let c = 0; c < 3; c++) for (let k = 0, p = 0, n = 0; k < v; k++) { p = p + paso(par(c * v + k, (3 + c) * v + k)) << 16 >> 16; n = n + paso(s.charCodeAt((6 + c) * v + k)) << 24 >> 24; P[k * 3 + c] = p / lado; N[k * 3 + c] = n / normal; }
+    for (let k = 0, sigue = 0; k < t; k++) for (let c = 0; c < 3; c++) { const a = 9 * v + c * t + k, i = sigue - par(a, a + 3 * t); I[k * 3 + c] = i; if (i === sigue) sigue++; }
+    g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(N, 3)); g.setIndex(new T.BufferAttribute(I, 1)); return g;
   }
 
-  let mira = null; const objetos = {}, P = new T.Matrix4();
-  const armar = id => { // cuando se conocen las proporciones; el centro y el tamaño quedan normalizados (los de un libro, abierto)
-    const [forma, ...args] = FORMAS[id], o = hacer[forma](...args), s = o.radio ? new T.Sphere(new T.Vector3(), o.radio * 1.03) : new T.Box3().setFromObject(o.g).getBoundingSphere(new T.Sphere()); o.g.position.sub(s.center); o.mover?.(...o.reposo);
-    const raiz = grupo(grupo(o.g)); raiz.scale.setScalar(1 / s.radius); raiz.children[0].rotation.order = 'XYZ'; const fin = grupo(raiz); fin.visible = false; escena.add(fin); objetos[id] = Object.assign(o, { fin, giro: raiz.children[0] });
+  let mira = null, LH = 0, sobra = 0, toca = 0, hechas = []; const carga = [0, 0], objetos = {}, P = new T.Matrix4();
+  const armar = async id => { // cuando se conocen las proporciones; el centro y el tamaño quedan normalizados (los de un libro, abierto)
+    const [forma, ...args] = FORMAS[id], o = hacer[forma](...args), s = o.radio ? new T.Sphere(new T.Vector3(), o.radio * 1.03) : new T.Box3().setFromObject(o.g).getBoundingSphere(new T.Sphere()); o.g.position.sub(s.center); if (o.mover) o.mover(...o.reposo); else { juntar(o.g); fijar(o.g); }
+    const raiz = grupo(grupo(o.g)); raiz.scale.setScalar(1 / s.radius); raiz.children[0].rotation.order = 'XYZ'; const fin = grupo(raiz), mitad = +(carga[0] > carga[1]); fin.visible = false; escena.add(fin);
+    o.g.traverseVisible(q => { if (q.isMesh) carga[mitad]++; }); // las dos mitades de los turnos quedan parejas
+    await r.compileAsync(fin, camara, escena); // los materiales se preparan aparte; la pieza aparece cuando están
+    objetos[id] = Object.assign(o, { fin, giro: raiz.children[0], mitad });
   };
-  // Cada pieza aparece apenas llegan sus imágenes, sin esperar a las demás; se arma una por cuadro, para no trabar la entrada
-  let fila = Promise.resolve(); const turno = () => fila = fila.then(() => new Promise(ok => document.hidden ? setTimeout(ok) : requestAnimationFrame(() => setTimeout(ok))));
+  // Cada pieza aparece apenas llegan sus imágenes, sin esperar a las demás; se arman de a poco, para no trabar la entrada
   const todas = Object.entries(FORMAS).map(([id, [forma, ...a]]) => Promise.all([
     ...forma === 'libro' ? ['tapa', 'dorso', ...LIBROS[a[0]].unfold ? ['p0', 'p1'] : [a[1] - 1, a[1]].filter(i => i >= 0).map(i => 'p' + i)].map(q => chica(`${a[0]}_${q}`)) : forma === 'spline' ? [] : a.map(chica),
-    ...forma === 'modelo' ? [codigo('pirana.js')] : forma === 'spline' ? [codigo(`spline-${a[0]}.js`)] : []]).then(() => turno()).then(() => { armar(id); listo(); }, e => console.warn('Sin imagen:', e.message)));
+    ...forma === 'modelo' ? [codigo('pirana.js')] : forma === 'spline' ? [codigo(`spline-${a[0]}.js`)] : []]).then(() => turno(() => armar(id))).then(() => listo(), e => console.warn('Sin imagen:', e.message)));
   Promise.all(todas).then(() => listo(true));
 
   return {
@@ -200,19 +239,39 @@ function crearObjetos(listo) {
       const Z = V.map(v => v.zonas().map(z => z.map(p => [ox - p.x * F / p.z, oy + p.y * F / p.z]))), suelta = Z.findIndex(z => z.slice(0, -1).some(dentro)); return suelta >= 0 ? suelta : Z.findIndex(z => dentro(z.at(-1)));
     },
     // Dibuja cada objeto en su recorte de una misma lámina, con la perspectiva exacta que le toca en el mapa.
-    // pedidos: { id, x, y (pantalla), ox, oy (centro de su perspectiva: la lente del mapa corre el objeto sin deformarlo), rs (radio en px), h (distancia), r (radio en el mundo), luz, giro, inclina, frente (0 a 1, mira de frente) }
-    pintar(pedidos, { W, H, F, dpr }) {
-      mira = Object.fromEntries(pedidos.map(o => [o.id, { F, ox: o.ox, oy: o.oy }])); const van = pedidos.filter(o => objetos[o.id]).map(o => { const x = Math.max(0, Math.floor(o.x - o.rs)), y = Math.max(0, Math.floor(o.y - o.rs)); return { o, x, y, w: Math.min(W, Math.ceil(o.x + o.rs)) - x, h: Math.min(H, Math.ceil(o.y + o.rs)) - y }; }).filter(t => t.w > 2 && t.h > 2).sort((a, b) => b.h - a.h);
-      const LW = 2048, LH = 2048; let e = dpr, cabe = false;
-      for (let k = 0; k < 14 && !cabe; k++, e *= .85) { let x = 0, y = 0, f = 0; cabe = true; for (const t of van) { t.e = e; t.pw = Math.ceil(t.w * e); t.ph = Math.ceil(t.h * e); if (x + t.pw > LW) { x = 0; y += f + 2; f = 0; } t.px = x; t.py = y; x += t.pw + 2; f = Math.max(f, t.ph); if (y + t.ph > LH || t.pw > LW) cabe = false; } }
-      if (r.domElement.width !== LW) r.setSize(LW, LH, false); r.setScissorTest(false); r.clear(); r.setScissorTest(true); const sale = {};
-      for (const t of van) {
-        const { o } = t, b = objetos[o.id], n = Math.max(1, o.h - o.r * 1.6), f = o.h + o.r * 2;
-        P.set(2 * F / t.w, 0, 1 - 2 * (o.ox - t.x) / t.w, 0, 0, 2 * F / t.h, 2 * (o.oy - t.y) / t.h - 1, 0, 0, 0, -(f + n) / (f - n), -2 * f * n / (f - n), 0, 0, -1, 0);
-        camara.projectionMatrix.copy(P); camara.projectionMatrixInverse.copy(P).invert();
-        b.fin.position.set((o.x - o.ox) * o.h / F, -(o.y - o.oy) * o.h / F, -o.h); b.fin.scale.setScalar(o.r); const fr = o.frente || 0; b.giro.rotation.set(b.x * (1 - .3 * fr) + o.inclina * (1 - .5 * fr), (b.y + o.giro) * (1 - .75 * fr), b.z * (1 - fr)); b.fin.visible = true;
-        r.toneMappingExposure = o.luz; const y = LH - t.py - t.ph; r.setViewport(t.px, y, t.pw, t.ph); r.setScissor(t.px, y, t.pw, t.ph); r.render(escena, camara); b.fin.visible = false;
-        sale[o.id] = t;
+    // pedidos: { id, x, y (pantalla), ox, oy (centro de su perspectiva: la lente del mapa corre el objeto sin deformarlo), rs (radio en px), h (distancia), r (radio en el mundo), luz, giro, inclina, frente (0 a 1, mira de frente), siempre }
+    // Con turnos, cada cuadro redibuja la mitad de las piezas y la otra mitad acompaña con su dibujo anterior, llevado a su lugar y a su tamaño; las marcadas «siempre» van en todos.
+    // Si alguna quedó atrasada, falta avisa que hace falta un cuadro más. Devuelve el recorte de cada una: px, py, pw, ph en la lámina y x, y, w, h en la pantalla.
+    pintar(pedidos, { W, H, F, dpr, turnos }) {
+      pedidos = pedidos.filter(o => objetos[o.id]); mira = Object.fromEntries(pedidos.map(o => [o.id, { F, ox: o.ox, oy: o.oy }]));
+      const van = pedidos.map(o => { const x = Math.max(0, Math.floor(o.x - o.rs)), y = Math.max(0, Math.floor(o.y - o.rs)); return { o, x, y, w: Math.min(W, Math.ceil(o.x + o.rs)) - x, h: Math.min(H, Math.ceil(o.y + o.rs)) - y }; }).filter(t => t.w > 2 && t.h > 2).sort((a, b) => b.h - a.h);
+      const LW = 2048, partes = turnos ? [0, 1].map(m => van.filter(t => t.o.siempre || objetos[t.o.id].mitad === m).map(t => ({ ...t }))) : [van], tope = 2048 / partes.length; let usa = 1;
+      for (const parte of partes) {
+        let e = dpr, cabe = false, alto;
+        for (let k = 0; k < 14 && !cabe; k++, e *= .85) { let x = 0, y = 0, f = 0; cabe = true; alto = 0; for (const t of parte) { t.e = e; t.pw = Math.ceil(t.w * e); t.ph = Math.ceil(t.h * e); if (x + t.pw > LW) { x = 0; y += f + 2; f = 0; } t.px = x; t.py = y; x += t.pw + 2; f = Math.max(f, t.ph); alto = Math.max(alto, y + t.ph); if (y + t.ph > tope || t.pw > LW) cabe = false; } }
+        usa = Math.max(usa, alto);
+      }
+      // La lámina mide lo que hace falta, de a escalones: crece enseguida y se achica recién cuando sobra un rato. En cada cuadro se copia entera, así que lo que sobra se paga
+      const justo = Math.min(tope, Math.max(256 / partes.length, 2 ** Math.ceil(Math.log2(usa)))) * partes.length; sobra = justo < LH ? sobra + 1 : 0; let todo = hechas.length !== partes.length;
+      if (justo > LH || sobra > 90) { LH = justo; sobra = 0; todo = true; r.setSize(LW, LH, false); }
+      if (todo) hechas = partes.map(() => ({})); toca = (toca + 1) % partes.length; const franja = LH / partes.length; r.setScissorTest(true);
+      partes.forEach((parte, m) => {
+        if (!todo && m !== toca) return; const sale = hechas[m] = {}; r.setScissor(0, LH - (m + 1) * franja, LW, franja); r.clear();
+        for (const t of parte) {
+          const { o } = t, b = objetos[o.id], n = Math.max(1, o.h - o.r * 1.6), f = o.h + o.r * 2; t.py += m * franja;
+          P.set(2 * F / t.w, 0, 1 - 2 * (o.ox - t.x) / t.w, 0, 0, 2 * F / t.h, 2 * (o.oy - t.y) / t.h - 1, 0, 0, 0, -(f + n) / (f - n), -2 * f * n / (f - n), 0, 0, -1, 0);
+          camara.projectionMatrix.copy(P); camara.projectionMatrixInverse.copy(P).invert();
+          b.fin.position.set((o.x - o.ox) * o.h / F, -(o.y - o.oy) * o.h / F, -o.h); b.fin.scale.setScalar(o.r); const fr = o.frente || 0; b.giro.rotation.set(b.x * (1 - .3 * fr) + o.inclina * (1 - .5 * fr), (b.y + o.giro) * (1 - .75 * fr), b.z * (1 - fr)); b.fin.visible = true; b.fin.updateMatrixWorld();
+          r.toneMappingExposure = o.luz; const y = LH - t.py - t.ph; r.setViewport(t.px, y, t.pw, t.ph); r.setScissor(t.px, y, t.pw, t.ph); r.render(escena, camara); b.fin.visible = false;
+          t.w = t.pw / t.e; t.h = t.ph / t.e; sale[o.id] = t;
+        }
+      });
+      this.falta = false; const sale = {};
+      for (const { o } of van) {
+        const t = hechas[toca][o.id]; if (t) { sale[o.id] = t; continue; }
+        const v = hechas[1 - toca]?.[o.id]; if (!v) { this.falta = true; continue; } const a = v.o, k = o.rs / a.rs;
+        if (a !== o && ['x', 'y', 'ox', 'oy', 'h', 'rs', 'luz', 'giro', 'inclina', 'frente'].some(c => Math.abs((a[c] || 0) - (o[c] || 0)) > 1e-4)) this.falta = true;
+        sale[o.id] = { ...v, x: o.x + (v.x - a.x) * k, y: o.y + (v.y - a.y) * k, w: v.w * k, h: v.h * k };
       }
       return sale;
     }

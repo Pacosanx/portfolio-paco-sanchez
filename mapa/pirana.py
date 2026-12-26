@@ -1,8 +1,10 @@
 # Genera pirana.js a partir del .blend de Piraña: malla liviana y texturas de sus materiales (color, metal y rugosidad).
 # Uso: python3 mapa/pirana.py modelo.blend carpeta_temporal   (necesita: pip install bpy pillow numpy)
-import base64, io, json, pathlib, sys
+import io, json, pathlib, sys
 import bpy, numpy as np
 from PIL import Image
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from empacar import empacar
 
 modelo, tmp = sys.argv[-2:]
 tmp = pathlib.Path(tmp); raiz = pathlib.Path(__file__).resolve().parent
@@ -52,5 +54,4 @@ for o, m, v in mallas():
     cn = np.empty(len(m.loops) * 3, 'f'); m.corner_normals.foreach_get('vector', cn); cn = cn.reshape(-1, 3) @ np.linalg.inv(np.array(o.matrix_world)[:3, :3]); cn /= np.linalg.norm(cn, axis=1, keepdims=True) + 1e-9
     tn = np.empty(nt * 3, 'f'); m.loop_triangles.foreach_get('normal', tn); esq = cn[li]; plano = np.repeat(np.abs(tn.reshape(-1, 3)[:, 2]) > .99, 3); esq[plano] = np.repeat(tn.reshape(-1, 3), 3, 0)[plano] # las caras planas no toman la curva del bisel
     k = np.concatenate([(v[vi[li]] - centro) / lado * 65000, esq * 40], 1).round().astype('i'); u, inv = np.unique(k, axis=0, return_inverse=True); V.append(u[:, :3]); N.append(u[:, 3:]); I.append(inv.ravel() + base); base += len(u); print(o.name, len(u), nt)
-b64 = lambda a, t: base64.b64encode(np.concatenate(a).astype(t).tobytes()).decode()
-(raiz / 'pirana.js').write_text('// Generado por pirana.py\nconst PIRANA = ' + json.dumps({'v': b64(V, '<i2'), 'n': b64(N, 'i1'), 'i': b64(I, '<u4')}, indent=0) + ';\n'); (raiz / 'texturas/pirana.webp').write_bytes(codificar(color, 86)); (raiz / 'texturas/pirana_orm.webp').write_bytes(codificar(orm, 80)); print('vertices', base)
+(raiz / 'pirana.js').write_text('// Generado por pirana.py\nconst PIRANA = ' + json.dumps(empacar(np.concatenate(V), np.concatenate(N), np.concatenate(I))) + ';\n'); (raiz / 'texturas/pirana.webp').write_bytes(codificar(color, 86)); (raiz / 'texturas/pirana_orm.webp').write_bytes(codificar(orm, 80)); print('vertices', base)
