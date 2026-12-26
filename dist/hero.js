@@ -144,8 +144,8 @@
   gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
   const uniforms = Object.fromEntries(['resolution', 'pixelRatio', 'time', 'pointer', 'scrollProgress', 'viewGeometry', 'band'].map(key => [key, gl.getUniformLocation(program, key)]));
   const compactDevice = matchMedia('(max-width: 700px), (pointer: coarse)').matches;
-  const lensMapWidth = compactDevice ? 64 : 128;
-  const lensMapHeight = compactDevice ? 32 : 64;
+  const lensMapWidth = 128;
+  const lensMapHeight = 64;
   const lensPixelBudget = compactDevice ? 280000 : 1100000;
   const lensPixelRatioLimit = compactDevice ? 1 : 1.35;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -165,7 +165,8 @@
   filterSvg.setAttribute('height', '0');
   filterSvg.style.position = 'absolute';
   opening.prepend(filterSvg);
-  // Every line of the opening type shares the lens, on phones as well.
+  // Every line of the opening type shares the lens. On phones the type stays still: refracting it
+  // took more than half of the work of each frame and made the light field stutter while scrolling.
   const textTargets = '.opening-label, .opening-copy, .opening-lead, .opening-cue';
   // Uncompressed 24-bit BMP: the displacement map is rebuilt often, and encoding
   // a PNG with canvas.toDataURL on every update was the costliest step.
@@ -191,7 +192,7 @@
     for (let i = 0; i < bitmap.bytes.length; i += 0x8000) binary += String.fromCharCode.apply(null, bitmap.bytes.subarray(i, i + 0x8000));
     return `data:image/bmp;base64,${btoa(binary)}`;
   }
-  const textLenses = [...opening.querySelectorAll(textTargets)].map((element, index) => {
+  const textLenses = (compactDevice ? [] : [...opening.querySelectorAll(textTargets)]).map((element, index) => {
     const filter = document.createElementNS(svgNS, 'filter');
     filter.id = `opening-scroll-lens-${index}`;
     filter.setAttribute('filterUnits', 'userSpaceOnUse');
@@ -258,13 +259,14 @@
   let lensBusy = false;
 
   function refractText(fieldBounds, force) {
+    if (!textLenses.length) return;
     const size = `${innerWidth}:${innerHeight}`;
     const now = performance.now();
-    const progressStep = compactDevice ? 0.004 : 0.001;
-    const scrollStep = compactDevice ? 2.5 : 0.5;
+    const progressStep = 0.001;
+    const scrollStep = 0.5;
     if (Math.abs(lastLensProgress - scrollProgress) < progressStep && Math.abs(lastLensScroll - scrollY) < scrollStep && lastLensSize === size) return;
     // The text lens follows the display, but yields to the page when frames run late.
-    const lensUpdateRate = lensBusy ? (compactDevice ? 12 : 20) : (compactDevice ? 30 : 60);
+    const lensUpdateRate = lensBusy ? 20 : 60;
     if (!force && now - lastLensUpdate < 1000 / lensUpdateRate - 2 && lastLensSize === size) return;
     lastLensProgress = scrollProgress;
     lastLensScroll = scrollY;
@@ -420,13 +422,9 @@
   function animate(now) {
     frame = 0;
     if (!inView || document.hidden || reduced.matches || lost) return;
-    // Phones cap the lens at 30 fps; desktops follow the display while something moves.
-    if (compactDevice && now - last < 1000 / 30 - 2) {
-      frame = requestAnimationFrame(animate);
-      return;
-    }
+    // The field follows the display while something moves, on phones as well.
     const dt = Number.isFinite(last) ? Math.min(now - last, 80) / 1000 : 1 / 60;
-    lensBusy = Number.isFinite(last) && now - last > (compactDevice ? 40 : 20);
+    lensBusy = Number.isFinite(last) && now - last > 20;
     last = now;
     elapsed += dt;
     const follow = 1 - Math.exp(-dt * 9);
