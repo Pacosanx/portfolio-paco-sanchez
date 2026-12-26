@@ -20,6 +20,9 @@
 ::view-transition-new(root){animation:vista-entra .3s .06s ease-out both}
 @keyframes vista-sale{to{opacity:0}}
 @keyframes vista-entra{from{opacity:0}}
+@media(max-width:860px){ /* en celular la vista que sale termina de irse antes de que entre la otra, y el selector cambia de una vez: superpuestas se leían las dos */
+::view-transition-old(root){animation-duration:.14s}::view-transition-new(root){animation:vista-entra .22s .14s ease-out both}
+::view-transition-old(vista-titulo),::view-transition-old(vista-selector){animation:none;opacity:0}::view-transition-new(vista-titulo),::view-transition-new(vista-selector){animation:none;opacity:1}}
 .view-switch>*{display:inline-flex;align-items:center;min-height:40px}
 @media(max-width:860px){.view-switch>*{min-height:44px}.work-section .work-heading{display:flex;justify-content:space-between;align-items:center}.work-heading .view-switch{margin:0}} /* en un renglón, como en el mapa */
 .view-switch a{-webkit-tap-highlight-color:transparent}.view-switch a:is(:hover,:active){color:var(--text)} /* al tocar se enciende la palabra, sin el recuadro del navegador */

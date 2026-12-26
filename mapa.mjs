@@ -57,6 +57,11 @@ export function buildMapAssets(){
   fs.writeFileSync(path.join(out,'libros.js'),bookCode());
 }
 
+/* Los scripts del mapa se bajan enseguida, pero en celular corren recién cuando termina el paso desde la lista: armar el esquema ocupa el procesador
+   de una vez y le comía los cuadros a la animación. Sin paso (o sin soporte) corren apenas está la página. */
+const abrir=files=>`<script>(()=>{const dom=new Promise(o=>document.readyState==='loading'?addEventListener('DOMContentLoaded',o,{once:true}):o()),
+paso=matchMedia('(max-width:860px)').matches&&'onpagereveal' in window&&new Promise(o=>{addEventListener('pagereveal',e=>e.viewTransition?e.viewTransition.finished.then(o,o):o(),{once:true});setTimeout(o,2500)});
+Promise.all([dom,paso]).then(()=>{for(const src of ${JSON.stringify(files)})document.head.append(Object.assign(document.createElement('script'),{src,async:false}))})})()</script>`;
 export function mapPage({projects,development,sourceProjects,language,sitePath,pagePath,homePath,firstSentence,esc}){
   const {t}=language,base=sitePath(mapRoute);
   const books={};
@@ -81,7 +86,7 @@ export function mapPage({projects,development,sourceProjects,language,sitePath,p
   const arrow=d=>`<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${d<0?'M19 12H5m6-6-6 6 6 6':'M5 12h14m-6-6 6 6-6 6'}"/></svg>`;
   const row=(name,before,after)=>`<div role="group" aria-label="${name}"><b>${name}</b><button type="button" data-paso="-1" aria-label="${before}">${arrow(-1)}</button><span aria-live="polite"></span><button type="button" data-paso="1" aria-label="${after}">${arrow(1)}</button></div>`;
   return {
-    head:`${viewTransition}<link rel="stylesheet" href="${base}mapa.css?v=${revision(['mapa/mapa.css'])}"><script>window.MAPA=${JSON.stringify(data).replaceAll('<','\\u003c')}</script><link rel="preload" href="${base}livianas.bin?v=${data.rev}" as="fetch" crossorigin fetchpriority="low">${scripts.map(f=>`<script src="${src(f)}" defer></script>`).join('')}`,
+    head:`${viewTransition}<link rel="stylesheet" href="${base}mapa.css?v=${revision(['mapa/mapa.css'])}"><script>window.MAPA=${JSON.stringify(data).replaceAll('<','\\u003c')}</script><link rel="preload" href="${base}livianas.bin?v=${data.rev}" as="fetch" crossorigin fetchpriority="low">${scripts.map(f=>`<link rel="preload" href="${src(f)}" as="script">`).join('')}${abrir(scripts.map(src))}`,
     body:`<main id="contenido" class="mapa">
 <div id="vista"><h1>${t('Proyectos')}</h1>${viewSwitch(t,'mapa',{lista:homePath+'#proyectos'})}</div>
 <section id="lienzo" tabindex="0" aria-label="${t('Mapa en 3D de los proyectos. Flechas para girar, más y menos para acercar. Los mismos grupos y piezas están en la lista.')}">
