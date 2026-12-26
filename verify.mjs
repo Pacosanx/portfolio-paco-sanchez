@@ -118,7 +118,10 @@ for(const route of ['mapa','en/map']){
   }
   if(route==='mapa')for(const p of projects)assert(map.proyectos.some(m=>m.url===basePath+p.ruta+'/'),`Mapa: falta ${p.title}`);
 }
-for(const file of ['mapa.js','objetos.js','onda.js','libros.js','mapa.css','pirana.js',...['plantas','tienda','metaverso','warp','gates'].map(id=>`spline-${id}.js`)])assert(fs.existsSync('dist/mapa/'+file),file);
+for(const file of ['mapa.js','objetos.js','onda.js','libros.js','mapa.css','pirana.js','livianos.js',...['plantas','tienda','metaverso','warp','gates'].map(id=>`spline-${id}.js`)])assert(fs.existsSync('dist/mapa/'+file),file);
+/* Las imágenes livianas del mapa están al día con mapa/texturas. */
+const livianas=fs.readFileSync('dist/mapa/livianas.bin'),indice=JSON.parse(livianas.subarray(4,4+livianas.readUInt32LE()));
+assert.deepEqual(indice.map(i=>[i[0],i[4]]).sort(),fs.readdirSync('mapa/texturas').map(f=>[path.basename(f,'.webp'),fs.statSync('mapa/texturas/'+f).size]).sort(),'Rehacer las imágenes livianas: python3 mapa/livianas.py');
 /* Versión en inglés: mismas páginas, misma estructura, sin textos pendientes. */
 const pending=JSON.parse(fs.readFileSync('.qa/traducciones-pendientes.json','utf8'));
 assert.deepEqual(pending,{},'Faltan traducciones en locales/: '+JSON.stringify(pending));

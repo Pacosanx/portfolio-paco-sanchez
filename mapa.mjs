@@ -23,7 +23,7 @@ if(aca){document.addEventListener('click',e=>{if(e.target.closest?.('.view-switc
 let y=null;try{y=sessionStorage.getItem('vista:alto');sessionStorage.removeItem('vista:alto')}catch{}
 /* Al acercarse al enlace se van trayendo los archivos del mapa */
 const traer=e=>{const a=e.target.closest?.('.view-switch a');if(!a)return;for(const t of ['pointerover','focusin','touchstart'])document.removeEventListener(t,traer);
-fetch(a.href).then(r=>r.text()).then(s=>{for(const [,u] of s.matchAll(/<script src="([^"]+)" defer/g))if(/\\/(mapa|libros)\\//.test(u))document.head.append(Object.assign(document.createElement('link'),{rel:'prefetch',as:'script',href:u}))}).catch(()=>{})};
+fetch(a.href).then(r=>r.text()).then(s=>{for(const [,u] of s.matchAll(/(?:src|href)="([^"]+\\/(?:mapa|libros)\\/[^"]+\\.(?:js|bin)\\?[^"]+)"/g))document.head.append(Object.assign(document.createElement('link'),{rel:'prefetch',href:u}))}).catch(()=>{})};
 for(const t of ['pointerover','focusin','touchstart'])document.addEventListener(t,traer,{passive:true});
 /* Al recargar o volver atrás, la página se muestra recién completa: así aparece directamente a la altura en la que estaba */
 const esperar=id=>document.head.append(Object.assign(document.createElement('link'),{rel:'expect',href:'#'+id,blocking:'render'}));
@@ -53,7 +53,7 @@ const splines=fs.readdirSync('mapa').filter(f=>/^spline-.*\.js$/.test(f));
 export function buildMapAssets(){
   fs.rmSync(out,{recursive:true,force:true,maxRetries:5});fs.mkdirSync(out,{recursive:true});
   for(const dir of ['texturas','miniaturas','img'])fs.cpSync(path.join('mapa',dir),path.join(out,dir),{recursive:true});
-  for(const file of ['objetos.js','onda.js','mapa.js','mapa.css','pirana.js',...splines])fs.copyFileSync(path.join('mapa',file),path.join(out,file));
+  for(const file of ['objetos.js','onda.js','mapa.js','mapa.css','pirana.js','livianos.js','livianas.bin',...splines])fs.copyFileSync(path.join('mapa',file),path.join(out,file));
   fs.writeFileSync(path.join(out,'libros.js'),bookCode());
 }
 
@@ -74,14 +74,14 @@ export function mapPage({projects,development,sourceProjects,language,sitePath,p
     if(!site)throw new Error(`mapa/datos.mjs: «${p.id}» apunta a ${p.ruta}, que no está en el portfolio`);
     return {...own,nombre:site.title,anio:dev?String(site.context).split(' · ')[0]:site.anio,texto:dev?site.summary:firstSentence(site.descripcion),url:pagePath(route)};
   });
-  const data={base,libros:sitePath('/assets/libros/'),rev:revision(['mapa/objetos.js','mapa/pirana.js',...splines.map(f=>'mapa/'+f)]),
+  const data={base,libros:sitePath('/assets/libros/'),rev:revision(['mapa/objetos.js','mapa/livianas.bin','mapa/livianos.js','mapa/pirana.js',...splines.map(f=>'mapa/'+f)]),
     categorias:CATEGORIAS.map(c=>({...c,nombre:t(c.nombre)})),importancia:IMPORTANCIA,proyectos:list,
     hilos:HILOS.map(h=>({...h,nombre:t(h.nombre),texto:t(h.texto)})),imagenes:thumbs,libro:books};
   const src=f=>f==='three.js'?`${sitePath('/assets/libros/three.js')}?v=${revision(['assets/libros/three.js'])}`:`${base}${f}?v=${f==='libros.js'?revision([path.join(booksDir,'libro.js')]):revision(['mapa/'+f])}`;
   const arrow=d=>`<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${d<0?'M19 12H5m6-6-6 6 6 6':'M5 12h14m-6-6 6 6-6 6'}"/></svg>`;
   const row=(name,before,after)=>`<div role="group" aria-label="${name}"><b>${name}</b><button type="button" data-paso="-1" aria-label="${before}">${arrow(-1)}</button><span aria-live="polite"></span><button type="button" data-paso="1" aria-label="${after}">${arrow(1)}</button></div>`;
   return {
-    head:`${viewTransition}<link rel="stylesheet" href="${base}mapa.css?v=${revision(['mapa/mapa.css'])}"><script>window.MAPA=${JSON.stringify(data).replaceAll('<','\\u003c')}</script>${scripts.map(f=>`<script src="${src(f)}" defer></script>`).join('')}`,
+    head:`${viewTransition}<link rel="stylesheet" href="${base}mapa.css?v=${revision(['mapa/mapa.css'])}"><script>window.MAPA=${JSON.stringify(data).replaceAll('<','\\u003c')}</script><link rel="preload" href="${base}livianas.bin?v=${data.rev}" as="fetch" crossorigin fetchpriority="low">${scripts.map(f=>`<script src="${src(f)}" defer></script>`).join('')}`,
     body:`<main id="contenido" class="mapa">
 <div id="vista"><h1>${t('Proyectos')}</h1>${viewSwitch(t,'mapa',{lista:homePath+'#proyectos'})}</div>
 <section id="lienzo" tabindex="0" aria-label="${t('Mapa en 3D de los proyectos. Flechas para girar, más y menos para acercar. Los mismos grupos y piezas están en la lista.')}">

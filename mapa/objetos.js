@@ -1,6 +1,7 @@
 // Cada pieza como objeto 3D: libro, afiche, celular, notebook, visor, etc. Los modelos se arman acá con three.js (three.js)
 // y las imágenes de texturas/; el de Piraña es el original de Blender (pirana.js) y los de las exploraciones, los de sus escenas de Spline (spline-*.js). Los libros descansan con copias chicas de sus páginas
-// y, al abrirlos, piden las del visor del portfolio (assets/libros). crearObjetos() devuelve null si el navegador no tiene WebGL 2.
+// y, al abrirlos, piden las del visor del portfolio (assets/libros). Todo aparece primero en una versión liviana (livianas.bin y livianos.js), que alcanza para verlo a distancia;
+// las imágenes de texturas/ y los modelos completos se piden recién cuando la pieza se ve grande. crearObjetos() devuelve null si el navegador no tiene WebGL 2.
 const LIBROS = MAPA.libro;
 const FORMAS = {
   'pericarion.vr': ['visor', 'pericarion_vr'], 'pericarion.demo': ['escritorio', 'pericarion_demo'], 'pericarion.web': ['notebook', 'pericarion'],
@@ -22,10 +23,10 @@ function crearObjetos(listo) {
   try { r = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' }); } catch { return null; }
   r.setPixelRatio(1); r.autoClear = false; r.debug.checkShaderErrors = false; r.toneMapping = T.NeutralToneMapping; r.setClearColor(0, 0);
   const escena = new T.Scene(), camara = new T.Camera(); camara.matrixAutoUpdate = false;
-  // Lo pesado de la carga va en fila y de a poco: en cada cuadro, lo que entra en unos milisegundos, así el esquema no deja de girar
-  const cola = []; let andando = false; const luego = f => document.hidden ? setTimeout(f) : requestAnimationFrame(() => setTimeout(f));
-  const tanda = () => { const t = performance.now(); do cola.shift()(); while (cola.length && performance.now() - t < 5); if (cola.length) luego(tanda); else andando = false; };
-  const turno = f => new Promise((ok, no) => { cola.push(() => { try { ok(f()); } catch (e) { no(e); } }); if (!andando) { andando = true; luego(tanda); } });
+  // Lo pesado de la carga va en fila y de a poco: en cada cuadro, lo que entra en unos milisegundos, así el esquema no deja de girar. Las imágenes pasan primero: con ellas se completan las piezas ya armadas
+  const cola = [], primero = [], hay = () => cola.length + primero.length; let andando = false; const luego = f => document.hidden ? setTimeout(f) : requestAnimationFrame(() => setTimeout(f));
+  const tanda = () => { const t = performance.now(); do (primero.shift() || cola.shift())(); while (hay() && performance.now() - t < 5); if (hay()) luego(tanda); else andando = false; };
+  const turno = (f, imagen) => new Promise((ok, no) => { (imagen ? primero : cola).push(() => { try { ok(f()); } catch (e) { no(e); } }); if (!andando) { andando = true; luego(tanda); } });
   escena.environmentIntensity = .55; turno(() => { escena.environment = new T.PMREMGenerator(r).fromScene(new T.RoomEnvironment(), .04).texture; });
   const luz = (i, x, y, z) => { const l = new T.DirectionalLight('#fff', i); l.position.set(x, y, z); escena.add(l); }; luz(1.9, -3, 5, 6); luz(1.4, 5, 2, -4); luz(.8, -5, -2, -4);
   escena.updateMatrixWorld(); escena.matrixWorldAutoUpdate = false; // al dibujar una pieza se ubica solo esa: recorrerlas todas, una vez por pieza, era lo más lento del mapa
@@ -42,17 +43,39 @@ function crearObjetos(listo) {
     const b = await createImageBitmap(await new Promise(ok => c.toBlob(ok)), modo); k.clearRect(0, 0, 1, 2); k.drawImage(b, 0, 0); return k.getImageData(0, 1, 1, 1).data[0] > 200 && k.getImageData(0, 0, 1, 1).data[0] < 50;
   })().catch(() => false);
   const imagen = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(src)); i.src = src; });
+  const comun = async src => { const i = await imagen(src); await i.decode?.().catch(() => {}); return { i }; };
   const traer = async src => {
     if (await aparte) try { const a = await fetch(src); if (a.ok) { const b = await a.blob(), u = URL.createObjectURL(b), [mapa, i] = await Promise.all([createImageBitmap(b, modo), imagen(u)]); URL.revokeObjectURL(u); return { i, mapa }; } } catch {}
-    const i = await imagen(src); await i.decode?.().catch(() => {}); return { i };
+    return comun(src);
   };
-  const poner = (t, { i, mapa }) => {
+  // Cada textura solo mejora: liviana (1), de texturas/ (2) o la página grande del visor (3)
+  const poner = (t, { i, mapa }, nivel) => {
+    if (nivel <= (t.nivel || 0)) return; t.nivel = nivel; t.image?.close?.();
     t.dispose(); t.image = mapa || i; t.flipY = !mapa; t.needsUpdate = true; // dispose: la medida puede cambiar
-    r.initTexture(t); if (mapa) { mapa.close(); t.image = i; t.flipY = true; }
+    r.initTexture(t); if (mapa && i) { mapa.close(); t.image = i; t.flipY = true; }
   };
-  const chica = id => { const t = foto(id); return t.chica ??= traer(`${MAPA.base}texturas/${id}.webp`).then(d => turno(() => { if (!t.image) poner(t, d); })); };
-  const codigo = n => new Promise((ok, no) => { const s = document.createElement('script'); s.src = MAPA.base + n + '?v=' + MAPA.rev; s.onload = ok; s.onerror = () => no(new Error(n)); document.head.append(s); });
-  const prop = id => { const i = foto(id).image; return i.width / i.height || 1; };
+  const media = id => { const t = foto(id); return t.media ??= traer(`${MAPA.base}texturas/${id}.webp`).then(d => turno(() => poner(t, d, 2), true)); };
+  // Las livianas viajan pegadas en un solo archivo (livianas.py) y cada una se usa apenas termina de llegar, sin esperar a las demás. Si el archivo falla, se piden las de texturas/
+  const medidas = {}, llegadas = {}; let sinLivianas = false, sabe; const conocidas = new Promise(ok => { sabe = ok; }); // conocidas: ya se saben las proporciones de todas, que vienen al principio
+  const llegada = id => llegadas[id] ??= (() => { const l = {}; l.p = new Promise((ok, no) => { l.ok = ok; l.no = no; }); l.p.catch(() => {}); return l; })();
+  const paquete = (async () => {
+    const a = await fetch(`${MAPA.base}livianas.bin?v=${MAPA.rev}`); if (!a.ok) throw new Error('livianas.bin'); let b = new Uint8Array(4e5), hay = 0, va = 0, indice = null;
+    const suma = q => {
+      if (hay + q.length > b.length) { const g = new Uint8Array((hay + q.length) * 1.5 | 0); g.set(b.subarray(0, hay)); b = g; } b.set(q, hay); hay += q.length;
+      if (!indice) { const fin = 4 + (b[0] | b[1] << 8 | b[2] << 16); if (hay < 4 || hay < fin) return; indice = JSON.parse(new TextDecoder().decode(b.slice(4, fin))); va = fin; for (const [id, w, h] of indice) medidas[id] = w / h; sabe(true); }
+      while (indice.length && va + indice[0][3] <= hay) { const [id, , , n] = indice.shift(); llegada(id).ok(new Blob([b.slice(va, va += n)], { type: 'image/webp' })); }
+    };
+    if (a.body?.getReader) { const l = a.body.getReader(); for (let q; !(q = await l.read()).done;) suma(q.value); } else suma(new Uint8Array(await a.arrayBuffer()));
+    if (!indice || indice.length) throw new Error('livianas.bin');
+  })().catch(e => { sinLivianas = true; sabe(false); for (const id in llegadas) llegadas[id].no(e); });
+  const chica = id => { const t = foto(id); return t.chica ??= (async () => {
+    let b, d; try { if (sinLivianas) throw 0; b = await llegada(id).p; } catch { return media(id); }
+    if (await aparte) try { d = { mapa: await createImageBitmap(b, modo) }; } catch {}
+    if (!d) { const u = URL.createObjectURL(b); try { d = await comun(u); } finally { URL.revokeObjectURL(u); } }
+    return turno(() => poner(t, d, 1), true);
+  })(); };
+  const codigos = {}, codigo = n => codigos[n] ??= new Promise((ok, no) => { const s = document.createElement('script'); s.src = MAPA.base + n + '?v=' + MAPA.rev; s.onload = ok; s.onerror = () => no(new Error(n)); document.head.append(s); });
+  const prop = id => { const i = foto(id).image; return medidas[id] || i.width / i.height || 1; }; // la de la original: la chica redondea
   const papel = (id, o = {}) => new T.MeshStandardMaterial({ map: foto(id), roughness: .72, envMapIntensity: .7, ...o });
   const brillo = id => new T.MeshBasicMaterial({ map: foto(id) });
   const liso = (color, roughness = .5, metalness = 0) => new T.MeshStandardMaterial({ color, roughness, metalness });
@@ -106,7 +129,7 @@ function crearObjetos(listo) {
         } };
       // Páginas grandes: de a una doble y sin esperar a las demás. En un libro cortado en mitades se combinan todas, así que van juntas.
       const llegan = {}, lista = new Set(), numero = n => +n.slice(1), necesita = i => plegable || partes ? L.paginas : [i < 0 ? 'tapa' : i >= total ? 'dorso' : 'p' + i, ...i in (L.foldouts || {}) ? ['s' + i, i ? 'p' + (i - 1) : 'tapa'] : [], ...i in flaps ? ['v' + i] : []];
-      const grande = n => llegan[n] ??= traer(`${MAPA.libros}${id}/${n}.webp`).then(d => turno(() => { poner(img(n), d); lista.add(n); })).catch(e => { delete llegan[n]; throw e; });
+      const grande = n => llegan[n] ??= traer(`${MAPA.libros}${id}/${n}.webp`).then(d => turno(() => { poner(img(n), d, 3); lista.add(n); }, true)).catch(e => { delete llegan[n]; throw e; });
       r.lista = i => necesita(i).every(n => lista.has(n)); r.preparar = i => Promise.all(necesita(i).map(grande));
       r.leer = async (i, sigue) => { // primero la que se ve y sus vecinas; el resto, de a poco y mientras siga abierto
         await Promise.all([r.preparar(i), r.preparar(i + 1), r.preparar(i - 1)]);
@@ -178,9 +201,8 @@ function crearObjetos(listo) {
       const de = { plantas: { letras: new T.MeshBasicMaterial({ color: '#00f01c', toneMapped: false }), metal: cromo('#e6edf5') }, tienda: { cromo: cromo('#e4e6ee') },
         metaverso: { letras: new T.MeshStandardMaterial({ color: '#0fc4ac', roughness: .45, emissive: '#0a8f80', emissiveIntensity: .2 }) },
         warp: { letras: new T.MeshBasicMaterial({ color: '#ff4d0a', toneMapped: false, transparent: true, opacity: .46, side: T.DoubleSide, depthWrite: false }) },
-        gates: { luz: new T.MeshBasicMaterial({ color: '#f4f6f8', side: T.DoubleSide }) } }[id], g = new T.Group();
-      for (const k in SPLINE[id]) g.add(new T.Mesh(geometria(SPLINE[id][k], 65000, 120), de[k]));
-      return { g, x: .08, y: id === 'plantas' ? .85 : .7, z: 0 };
+        gates: { luz: new T.MeshBasicMaterial({ color: '#f4f6f8', side: T.DoubleSide }) } }[id], g = new T.Group(), forma = k => geometria((window.SPLINE?.[id] || LIVIANOS[id])[k], 65000, 120), partes = Object.keys(de).map(k => [k, new T.Mesh(forma(k), de[k])]); g.add(...partes.map(p => p[1]));
+      return { g, x: .08, y: id === 'plantas' ? .85 : .7, z: 0, completar() { for (const [k, m] of partes) { m.geometry.dispose(); m.geometry = forma(k); } } };
     },
     escritorio(id) { // pantalla con teclado y mouse
       const g = hacer.pantalla(id).g, a = prop(id), alto = Math.sqrt(1.25 * a) / a, y = -alto / 2 - .262, c = document.createElement('canvas'); c.width = 640; c.height = 220; const k = c.getContext('2d'); k.fillStyle = '#1b1c1f'; k.fillRect(0, 0, 640, 220); k.fillStyle = '#54575e';
@@ -192,10 +214,13 @@ function crearObjetos(listo) {
     },
     // El modelo de Blender, con sus materiales metálicos (pirana.py)
     modelo(color, orm) {
-      const g = geometria(PIRANA, 65000, 40), q = g.attributes.position.array, uv = new Float32Array(q.length / 3 * 2);
-      for (let k = 0; k < q.length / 3; k++) { uv[k * 2] = q[k * 3] + .5; uv[k * 2 + 1] = q[k * 3 + 1] + .5; }
-      g.setAttribute('uv', new T.BufferAttribute(uv, 2));
-      const o = foto(orm); o.colorSpace = ''; return { g: grupo(new T.Mesh(g, new T.MeshStandardMaterial({ map: foto(color), roughnessMap: o, metalnessMap: o, metalness: 1, roughness: 1, envMapIntensity: 2.6 }))), x: .08, y: .5, z: 0 };
+      const forma = () => {
+        const g = geometria(typeof PIRANA === 'undefined' ? LIVIANOS.pirana : PIRANA, 65000, 40), q = g.attributes.position.array, uv = new Float32Array(q.length / 3 * 2);
+        for (let k = 0; k < q.length / 3; k++) { uv[k * 2] = q[k * 3] + .5; uv[k * 2 + 1] = q[k * 3 + 1] + .5; }
+        g.setAttribute('uv', new T.BufferAttribute(uv, 2)); return g;
+      };
+      const o = foto(orm); o.colorSpace = ''; const m = new T.Mesh(forma(), new T.MeshStandardMaterial({ map: foto(color), roughnessMap: o, metalnessMap: o, metalness: 1, roughness: 1, envMapIntensity: 2.6 }));
+      return { g: grupo(m), x: .08, y: .5, z: 0, completar() { m.geometry.dispose(); m.geometry = forma(); } };
     }
   };
 
@@ -217,18 +242,27 @@ function crearObjetos(listo) {
   }
 
   let mira = null, LH = 0, sobra = 0, toca = 0, hechas = []; const carga = [0, 0], objetos = {}, P = new T.Matrix4();
-  const armar = async id => { // cuando se conocen las proporciones; el centro y el tamaño quedan normalizados (los de un libro, abierto)
+  const armar = async id => { // cuando se conocen las proporciones, aunque falten las imágenes; el centro y el tamaño quedan normalizados (los de un libro, abierto)
     const [forma, ...args] = FORMAS[id], o = hacer[forma](...args), s = o.radio ? new T.Sphere(new T.Vector3(), o.radio * 1.03) : new T.Box3().setFromObject(o.g).getBoundingSphere(new T.Sphere()); o.g.position.sub(s.center); if (o.mover) o.mover(...o.reposo); else { juntar(o.g); fijar(o.g); }
     const raiz = grupo(grupo(o.g)); raiz.scale.setScalar(1 / s.radius); raiz.children[0].rotation.order = 'XYZ'; const fin = grupo(raiz), mitad = +(carga[0] > carga[1]); fin.visible = false; escena.add(fin);
     o.g.traverseVisible(q => { if (q.isMesh) carga[mitad]++; }); // las dos mitades de los turnos quedan parejas
     await r.compileAsync(fin, camara, escena); // los materiales se preparan aparte; la pieza aparece cuando están
-    objetos[id] = Object.assign(o, { fin, giro: raiz.children[0], mitad });
+    return Object.assign(o, { fin, giro: raiz.children[0], mitad });
   };
-  // Cada pieza aparece apenas llegan sus imágenes, sin esperar a las demás; se arman de a poco, para no trabar la entrada
-  const todas = Object.entries(FORMAS).map(([id, [forma, ...a]]) => Promise.all([
-    ...forma === 'libro' ? ['tapa', 'dorso', ...LIBROS[a[0]].unfold ? ['p0', 'p1'] : [a[1] - 1, a[1]].filter(i => i >= 0).map(i => 'p' + i)].map(q => chica(`${a[0]}_${q}`)) : forma === 'spline' ? [] : a.map(chica),
-    ...forma === 'modelo' ? [codigo('pirana.js')] : forma === 'spline' ? [codigo(`spline-${a[0]}.js`)] : []]).then(() => turno(() => armar(id))).then(() => listo(), e => console.warn('Sin imagen:', e.message)));
+  // Cada pieza aparece apenas llegan sus imágenes livianas, sin esperar a las demás; se arman de a poco, para no trabar la entrada, y mientras las imágenes bajan. Los modelos van después de las imágenes
+  const texturas = ([forma, ...a]) => forma === 'libro' ? ['tapa', 'dorso', ...LIBROS[a[0]].unfold ? ['p0', 'p1'] : [a[1] - 1, a[1]].filter(i => i >= 0).map(i => 'p' + i)].map(q => `${a[0]}_${q}`) : forma === 'spline' ? [] : a;
+  const modelo = ([forma, a]) => forma === 'modelo' ? 'pirana.js' : forma === 'spline' ? `spline-${a}.js` : ''; let livianos;
+  const todas = Object.entries(FORMAS).map(([id, f]) => {
+    const imagenes = Promise.all(texturas(f).map(chica)), puede = modelo(f) ? (livianos ??= paquete.then(() => codigo('livianos.js'))).catch(() => codigo(modelo(f))) : conocidas.then(si => si || imagenes);
+    return Promise.all([puede.then(() => turno(() => armar(id))), imagenes]).then(([o]) => { objetos[id] = o; listo(); }).catch(e => console.warn('Sin imagen:', e.message));
+  });
   Promise.all(todas).then(() => listo(true));
+  // De cerca: las imágenes y el modelo completos de una pieza se piden una sola vez, cuando en la pantalla mide más de lo que rinde la versión liviana
+  const nitidas = new Set(), repintar = new Set(), alcanza = o => o.completar ? 140 : 210;
+  function nitida(id) {
+    nitidas.add(id); const f = FORMAS[id], cambio = p => p.then(() => { repintar.add(id); listo(); }, () => {});
+    texturas(f).forEach(t => cambio(media(t))); if (modelo(f)) cambio(codigo(modelo(f)).then(() => turno(objetos[id].completar)));
+  }
 
   return {
     lienzo: r.domElement, tiene: id => !!objetos[id], libro: id => objetos[id]?.mover && objetos[id],
@@ -245,6 +279,7 @@ function crearObjetos(listo) {
     pintar(pedidos, { W, H, F, dpr, turnos }) {
       pedidos = pedidos.filter(o => objetos[o.id]); mira = Object.fromEntries(pedidos.map(o => [o.id, { F, ox: o.ox, oy: o.oy }]));
       const van = pedidos.map(o => { const x = Math.max(0, Math.floor(o.x - o.rs)), y = Math.max(0, Math.floor(o.y - o.rs)); return { o, x, y, w: Math.min(W, Math.ceil(o.x + o.rs)) - x, h: Math.min(H, Math.ceil(o.y + o.rs)) - y }; }).filter(t => t.w > 2 && t.h > 2).sort((a, b) => b.h - a.h);
+      for (const { o } of van) if (!nitidas.has(o.id) && 2 * o.r * F / o.h * dpr > alcanza(objetos[o.id])) nitida(o.id);
       const LW = 2048, partes = turnos ? [0, 1].map(m => van.filter(t => t.o.siempre || objetos[t.o.id].mitad === m).map(t => ({ ...t }))) : [van], tope = 2048 / partes.length; let usa = 1;
       for (const parte of partes) {
         let e = dpr, cabe = false, alto;
@@ -262,7 +297,7 @@ function crearObjetos(listo) {
           P.set(2 * F / t.w, 0, 1 - 2 * (o.ox - t.x) / t.w, 0, 0, 2 * F / t.h, 2 * (o.oy - t.y) / t.h - 1, 0, 0, 0, -(f + n) / (f - n), -2 * f * n / (f - n), 0, 0, -1, 0);
           camara.projectionMatrix.copy(P); camara.projectionMatrixInverse.copy(P).invert();
           b.fin.position.set((o.x - o.ox) * o.h / F, -(o.y - o.oy) * o.h / F, -o.h); b.fin.scale.setScalar(o.r); const fr = o.frente || 0; b.giro.rotation.set(b.x * (1 - .3 * fr) + o.inclina * (1 - .5 * fr), (b.y + o.giro) * (1 - .75 * fr), b.z * (1 - fr)); b.fin.visible = true; b.fin.updateMatrixWorld();
-          r.toneMappingExposure = o.luz; const y = LH - t.py - t.ph; r.setViewport(t.px, y, t.pw, t.ph); r.setScissor(t.px, y, t.pw, t.ph); r.render(escena, camara); b.fin.visible = false;
+          r.toneMappingExposure = o.luz; const y = LH - t.py - t.ph; r.setViewport(t.px, y, t.pw, t.ph); r.setScissor(t.px, y, t.pw, t.ph); r.render(escena, camara); b.fin.visible = false; repintar.delete(o.id);
           t.w = t.pw / t.e; t.h = t.ph / t.e; sale[o.id] = t;
         }
       });
@@ -270,6 +305,7 @@ function crearObjetos(listo) {
       for (const { o } of van) {
         const t = hechas[toca][o.id]; if (t) { sale[o.id] = t; continue; }
         const v = hechas[1 - toca]?.[o.id]; if (!v) { this.falta = true; continue; } const a = v.o, k = o.rs / a.rs;
+        if (repintar.has(o.id)) this.falta = true;
         if (a !== o && ['x', 'y', 'ox', 'oy', 'h', 'rs', 'luz', 'giro', 'inclina', 'frente'].some(c => Math.abs((a[c] || 0) - (o[c] || 0)) > 1e-4)) this.falta = true;
         sale[o.id] = { ...v, x: o.x + (v.x - a.x) * k, y: o.y + (v.y - a.y) * k, w: v.w * k, h: v.h * k };
       }

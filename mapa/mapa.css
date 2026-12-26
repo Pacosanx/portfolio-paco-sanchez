@@ -75,6 +75,7 @@ canvas,#nombres{position:absolute;inset:0;width:100%;height:100%}.onda,.trama{po
   #vista{z-index:3;top:56px;right:0;width:auto;height:44px;display:flex;justify-content:space-between;align-items:center;padding:0 var(--gutter)}#vista .view-switch{margin:0}
   #lienzo::before{opacity:1;bottom:auto;height:var(--cab);background:linear-gradient(180deg,var(--velo) 50%,rgba(10,10,10,0))}
   #abrir{display:block}#zoom,.elegido #zoom{left:0;right:0;bottom:0;z-index:3;height:var(--barra);padding:0 calc(var(--gutter) - 8px);justify-content:space-between;align-items:center;gap:0;background:linear-gradient(0deg,var(--velo) 60%,rgba(10,10,10,0))}.elegido #zoom,.guiando #zoom{background:var(--bg)}#zoom button:active,.guiando #zoom #abrir{color:var(--ink)}
+  #lienzo,#zoom button{-webkit-tap-highlight-color:transparent}
   @media(hover:none){#zoom button:not(:active):hover{color:var(--soft)}} /* con el dedo, el botón tocado no queda encendido */
   #carga{right:var(--gutter);bottom:var(--barra)}
   .hoja{position:relative;min-height:var(--hoja);padding:0 var(--gutter) 24px;background:var(--bg);pointer-events:auto}
