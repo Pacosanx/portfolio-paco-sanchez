@@ -404,11 +404,7 @@
   function animate(now) {
     frame = 0;
     if (!inView || document.hidden || reduced.matches || lost) return;
-    // Phones cap the lens at 30 fps; desktops follow the display while something moves.
-    if (compactDevice && now - last < 1000 / 30 - 2) {
-      frame = requestAnimationFrame(animate);
-      return;
-    }
+    // The field follows the display while something moves, on narrow windows as well.
     const dt = Number.isFinite(last) ? Math.min(now - last, 80) / 1000 : 1 / 60;
     lensBusy = Number.isFinite(last) && now - last > (compactDevice ? 40 : 20);
     last = now;
