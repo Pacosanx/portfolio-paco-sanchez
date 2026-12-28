@@ -1,6 +1,6 @@
 .opening{position:relative;z-index:1;isolation:isolate;min-height:max(680px,calc(100svh - 86px));grid-template-rows:auto 1fr auto}
 .opening-lead{font-size:.875rem;line-height:1.8;color:var(--secondary);max-width:260px}
-@media(min-width:1001px){.opening-lead{justify-self:end;text-align:right}}
+@media(min-width:1001px){.opening-lead{justify-self:end;text-align:right}.opening h1{white-space:nowrap}} /* cada frase en su renglón: la columna de al lado está libre */
 .opening-cue{justify-self:start;align-self:end;color:var(--secondary);font-size:.75rem;line-height:1.6;border-bottom:1px solid #444;transition:color 180ms ease,border-color 180ms ease}
 .opening-cue:hover{color:var(--text);border-color:var(--text)}
 .opening-atmosphere{position:absolute;z-index:0;pointer-events:none;left:calc(-1 * var(--gutter));right:calc(-1 * var(--gutter));top:0;height:auto;overflow:hidden;background:linear-gradient(90deg,#005baf,#0a24dc 48%,#008e99);mask-image:radial-gradient(ellipse 100% 40% at 50% 108%,#000 15%,transparent 98%);-webkit-mask-image:radial-gradient(ellipse 100% 40% at 50% 108%,#000 15%,transparent 98%)}
