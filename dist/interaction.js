@@ -113,7 +113,7 @@
   const startEmbed=figure=>{
     if(figure.experienceOverlay)return;
     const overlay=document.createElement('dialog');
-    overlay.className='experience-overlay';
+    overlay.className='experience-overlay'+(figure.hasAttribute('data-embed-toolbar')?' has-toolbar':'');
     overlay.setAttribute('aria-label',figure.dataset.embedTitle);
     const bar=document.createElement('div');
     bar.className='experience-overlay-bar';

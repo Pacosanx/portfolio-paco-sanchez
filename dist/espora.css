@@ -11,7 +11,6 @@
 .espora-presentation .espora-pair-reverse>.case-figure:last-child{grid-column:9/-1;margin-top:var(--s8)}
 .espora-presentation .case-gallery>.case-figure.is-detail{grid-column:3/11}
 .espora-presentation .case-gallery>.case-figure.is-detail:has(img[src*="espora-55"]){grid-column:2/7;max-width:440px}
-.espora-presentation .case-gallery>.case-text:last-child{font-size:.75rem;max-width:70ch;color:var(--muted)}
 .espora-presentation picture{display:block}
 /* Modular scale (12-column grid): full 12, 8+4, 4+8, 6+6, 4+4+4; pairs align on their lower edge. */
 .espora-presentation .case-image-group:is(.mod-8-4,.mod-4-8,.mod-6-6,.mod-trio){grid-template-columns:repeat(12,minmax(0,1fr));gap:var(--grid-gap);align-items:end}
