@@ -1,5 +1,5 @@
 /* Espora uses the project reader's grid, with alternating scales and quiet details. */
-.espora-presentation{container-type:inline-size}
+.espora-presentation{container-type:inline-size;padding-top:var(--module-gap)}
 .espora-presentation>.case-gallery{grid-template-columns:repeat(12,minmax(0,1fr));row-gap:var(--subsection-gap)}
 .espora-presentation .case-gallery>.case-text{grid-column:4/11}
 .espora-presentation .case-embed{grid-column:1/-1;max-width:none;width:100%}

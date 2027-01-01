@@ -261,6 +261,8 @@
       returnFocus=document.activeElement?.closest('.project-row, .development-project, [data-selection-item]')||document.querySelector(`.project-row[href="${activeRoute}"], .development-project[href="${activeRoute}"]`);
       fill(template);
       content.classList.remove('is-changing');
+      // The panel takes the strip of the page's scrollbar; the page behind keeps its width.
+      document.documentElement.style.setProperty('--page-gutter',`${innerWidth-document.documentElement.clientWidth}px`);
       document.documentElement.classList.add('viewer-open');
       viewer.showModal();
       viewer.querySelector('[data-close-project]').focus({preventScroll:true});
