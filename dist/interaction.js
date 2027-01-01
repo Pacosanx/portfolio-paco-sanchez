@@ -211,7 +211,7 @@
   const baseTitle=document.title;
   const reducedMotion=window.matchMedia('(prefers-reduced-motion:reduce)');
   const originalScrollRestoration=history.scrollRestoration;
-  let activeRoute='',returnFocus=null,returnScroll=0,closeTimer,changeTimer,leaving=false;
+  let activeRoute='',returnFocus=null,returnScroll=0,closeTimer,changeTimer,coverTimer,leaving=false;
   const projectFromHash=()=>{
     const slug=location.hash.match(/^#(?:proyecto|project)\/(.+)/)?.[1];
     if(!slug)return null;
@@ -246,7 +246,8 @@
     viewer.scrollTop=0;
   };
   const show=template=>{
-    clearTimeout(closeTimer);
+    clearTimeout(closeTimer);clearTimeout(coverTimer);
+    coverTimer=setTimeout(()=>document.documentElement.classList.add('viewer-settled'),reducedMotion.matches?0:480);
     const wasOpen=viewer.open;
     const changed=activeRoute!==template.dataset.projectRoute;
     if(wasOpen&&!changed){viewer.classList.add('is-visible');return}
@@ -276,7 +277,8 @@
   };
   const hide=()=>{
     if(!viewer.open)return;
-    clearTimeout(changeTimer);clearTimeout(closeTimer);
+    clearTimeout(changeTimer);clearTimeout(closeTimer);clearTimeout(coverTimer);
+    document.documentElement.classList.remove('viewer-settled');
     activeRoute='';
     for(const frame of content.querySelectorAll('[data-controlled-frame]'))frame.src='about:blank';
     viewer.classList.remove('is-visible');

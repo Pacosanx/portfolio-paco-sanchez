@@ -49,3 +49,10 @@
 .development-embed-viewport.has-poster img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .has-poster .development-embed-start{position:relative;background:rgb(3 4 5 / .35)}
 .has-poster .development-embed-start span{background:rgb(3 4 5 / .8)}
+/* Prototypes made for a computer: phones and tablets see the image and a note, without ways to open them. */
+.desktop-only-note{display:none}
+@media not all and (min-width:801px) and (min-height:500px) and (hover:hover) and (pointer:fine){
+ .desktop-only,.is-desktop-only .development-embed-start{display:none}
+ .desktop-only-note{display:inline}
+ .is-desktop-only .development-embed-viewport{aspect-ratio:16/9}
+}
