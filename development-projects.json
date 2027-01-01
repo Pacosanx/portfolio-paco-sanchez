@@ -21,7 +21,7 @@
         "type": "text",
         "label": "VERSIÓN ACTUAL · EN DESARROLLO",
         "heading": "Explorar Espora",
-        "text": "Una guía de nueve pasos recorre el cultivo completo: el jardín 3D, el mapa de nodos, la línea de tiempo y los visualizadores de micelio y de setas. La interfaz está en inglés. Está pensado para computadora y la primera carga puede demorar. La experiencia está en proceso y algunas funciones pueden fallar.",
+        "text": "Una guía de nueve pasos recorre el cultivo completo: el jardín 3D, el mapa de nodos, la línea de tiempo y los visualizadores de micelio y de setas. La interfaz está en inglés. Se abre únicamente en computadora y la primera carga puede demorar. La experiencia está en proceso y algunas funciones pueden fallar.",
         "links": [
           {
             "text": "Abrir el prototipo en otra pestaña",
@@ -39,7 +39,8 @@
             "text": "Explorar el visualizador de setas",
             "href": "https://pacosanx.github.io/espora-prototype/espora/#setas"
           }
-        ]
+        ],
+        "desktopOnly": true
       },
       {
         "type": "experience",
@@ -48,7 +49,8 @@
         "caption": "Prototipo interactivo · versión actual.",
         "startLabel": "Probar prototipo interactivo",
         "poster": "/assets/development/espora/prototipo.webp",
-        "toolbar": true
+        "toolbar": true,
+        "desktopOnly": true
       },
       {
         "type": "text",

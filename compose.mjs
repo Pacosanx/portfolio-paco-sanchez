@@ -67,7 +67,7 @@ const sourceFormat=p=>{
   if(text.includes('narrativa')||text.includes('redes sociales'))add('Redes sociales');
   return formats.slice(0,2).join(' · ')||'Diseño';
 };
-const experienceEmbed=embed=>{const src=/^https?:\/\//i.test(embed.url)?embed.url:sitePath(embed.url);return `<figure class="development-embed development-interactive" data-interactive-embed data-embed-src="${esc(src)}" data-embed-title="${esc(embed.title)}"${embed.audioControls?' data-embed-audio':''}${embed.exitHint?` data-embed-hint="${esc(embed.exitHint)}"`:''}${embed.toolbar?' data-embed-toolbar':''}><div class="development-embed-viewport${embed.poster?' has-poster':''}">${embed.poster?`<img src="${esc(sitePath(embed.poster))}" alt="" loading="lazy" decoding="async">`:''}<button type="button" class="development-embed-start" data-embed-start aria-haspopup="dialog"><span>${esc(embed.startLabel||t('Iniciar experiencia'))}</span></button></div>${embed.caption?`<figcaption>${esc(embed.caption)}</figcaption>`:''}</figure>`};
+const experienceEmbed=embed=>{const src=/^https?:\/\//i.test(embed.url)?embed.url:sitePath(embed.url);return `<figure class="development-embed development-interactive${embed.desktopOnly?' is-desktop-only':''}" data-interactive-embed data-embed-src="${esc(src)}" data-embed-title="${esc(embed.title)}"${embed.audioControls?' data-embed-audio':''}${embed.exitHint?` data-embed-hint="${esc(embed.exitHint)}"`:''}${embed.toolbar?' data-embed-toolbar':''}><div class="development-embed-viewport${embed.poster?' has-poster':''}">${embed.poster?`<img src="${esc(sitePath(embed.poster))}" alt="" loading="lazy" decoding="async">`:''}<button type="button" class="development-embed-start" data-embed-start aria-haspopup="dialog"><span>${esc(embed.startLabel||t('Iniciar experiencia'))}</span></button></div>${embed.caption?`<figcaption>${esc(embed.caption)}${embed.desktopOnly?` <span class="desktop-only-note">${t('Disponible únicamente en computadora.')}</span>`:''}</figcaption>`:''}</figure>`};
 const experienceRoutes=new Set(projects.filter(p=>p.blocks?.some(b=>b.type==='experience')).map(p=>p.ruta+'/'));
 const bookRoutes=new Set(projects.filter(p=>p.blocks?.some(b=>b.type==='book')).map(p=>p.ruta+'/'));
 
@@ -122,7 +122,7 @@ function caseText(block,embedded=false){
   const isHeading=!block.heading&&first.length<80&&/[A-ZÁÉÍÓÚÑ]/.test(first)&&first===first.toUpperCase();
   const heading=block.heading?esc(block.heading):isHeading?lines.shift():'';
   const tag=embedded?'h3':'h2';
-  return `<section class="case-text${block.label?' has-section-label':''}">${block.label?`<p class="eyebrow section-label">${esc(block.label)}</p><div class="case-text-body">`:''}${heading?`<${tag}>${heading}</${tag}>`:''}${lines.join('').trim()?lines.join('\n').split(/\n\s*\n/).map(par=>`<p>${par.replaceAll('\n','<br>')}</p>`).join(''):''}${extra.length?`<p class="case-text-links">${extra.join('<br>')}</p>`:''}${block.label?'</div>':''}</section>`;
+  return `<section class="case-text${block.label?' has-section-label':''}">${block.label?`<p class="eyebrow section-label">${esc(block.label)}</p><div class="case-text-body">`:''}${heading?`<${tag}>${heading}</${tag}>`:''}${lines.join('').trim()?lines.join('\n').split(/\n\s*\n/).map(par=>`<p>${par.replaceAll('\n','<br>')}</p>`).join(''):''}${extra.length?`<p class="case-text-links${block.desktopOnly?' desktop-only':''}">${extra.join('<br>')}</p>`:''}${block.label?'</div>':''}</section>`;
 }
 function caseDescription(p){
   let text=esc(p.descripcion).replaceAll('\n','<br>');
