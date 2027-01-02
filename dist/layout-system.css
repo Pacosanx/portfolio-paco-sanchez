@@ -357,3 +357,25 @@ h1,h2,h3,h4,p,figure,blockquote { margin: 0; }
 .case-image-group.is-strip + .case-image-group.is-strip { margin-top:calc(-1 * var(--module-gap)); }
 .case-image-group.is-strip { width:calc(100% + 2 * var(--gutter)); max-width:none; margin-inline:calc(-1 * var(--gutter)); padding:0; grid-template-columns:repeat(var(--strip-count),minmax(0,1fr)); gap:0; }
 
+
+/* One text axis on phones: with a single column, everything that is read starts at the left margin. */
+@container(max-width:650px) {
+  .case-tools,.development-tools { display:block; text-align:left; }
+  .case-tools ul,.development-tools ul { display:block; margin:var(--s2) 0 0; line-height:1.8; }
+  .case-tools li,.development-tools li { display:inline; }
+  :is(.case-tools,.development-tools) li:not(:last-child)::after { content:'\a0· '; }
+  .case-tools .case-source { margin:var(--s4) 0 0; }
+  .case-reference { display:block; }
+  .case-reference>.mono { display:inline; }
+  .case-year:has(+.mono)::after { content:'\a0· '; }
+  .case-reference :is(.case-discipline,.project-status) { margin-top:var(--s2); }
+  /* Ongoing projects: one small line above the title. The introduction already covers status and discipline. */
+  .development-project-meta>span+span,.development-title>.eyebrow { display:none; }
+  .development-title { margin-top:calc(var(--s3) - var(--s6)); }
+  .case-figure.is-overview figcaption { text-align:left; margin-inline:0; }
+  .development-embed-controls { justify-content:flex-start; }
+  .case-presentation--behance .case-gallery>.behance-copy { width:auto; max-width:none; margin-inline:var(--gutter); }
+}
+@media(max-width:600px) {
+  .contact-social { justify-self:start; justify-content:flex-start; }
+}
