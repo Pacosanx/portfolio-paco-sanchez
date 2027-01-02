@@ -139,7 +139,7 @@
     const url=new URL(figure.dataset.embedSrc,location.href);
     url.searchParams.set('muted',embedState(figure).muted?'1':'0');
     frame.src=url.href;
-    frame.title=figure.dataset.embedTitle;
+    frame.setAttribute('aria-label',figure.dataset.embedTitle);
     frame.setAttribute('allow','autoplay; fullscreen; pointer-lock');
     frame.setAttribute('allowfullscreen','');
     frame.setAttribute('referrerpolicy','strict-origin-when-cross-origin');
