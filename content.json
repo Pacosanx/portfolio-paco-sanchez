@@ -35,7 +35,52 @@
           "title": "Pericarion, versión 2",
           "caption": "Prototipo web 3D · se abre en itch.io.",
           "startLabel": "Entrar a Pericarion",
-          "desktopOnly": true
+          "desktopOnly": true,
+          "poster": "/assets/development/pericarion/v2/nucleo.webp"
+        },
+        {
+          "type": "gallery",
+          "columns": 2,
+          "images": [
+            {
+              "type": "image",
+              "url": "/assets/development/pericarion/v2/radar.webp",
+              "alt": "Mano con guante de piedra y un radar de hexágonos frente al núcleo, de noche.",
+              "caption": "El radar del guante",
+              "width": 1920,
+              "height": 1080
+            },
+            {
+              "type": "image",
+              "url": "/assets/development/pericarion/v2/estallido.webp",
+              "alt": "El núcleo estalla: sus placas vuelan y todo se tiñe de rojo.",
+              "caption": "El estallido del núcleo",
+              "width": 1920,
+              "height": 1080
+            }
+          ]
+        },
+        {
+          "type": "gallery",
+          "columns": 2,
+          "images": [
+            {
+              "type": "image",
+              "url": "/assets/development/pericarion/v2/lluvia.webp",
+              "alt": "Lluvia sobre el territorio, con un charco, especies y el núcleo a lo lejos.",
+              "caption": "Lluvia",
+              "width": 1920,
+              "height": 1080
+            },
+            {
+              "type": "image",
+              "url": "/assets/development/pericarion/v2/celestial.webp",
+              "alt": "Una figura encapuchada inmensa, con una hilera de luces en el rostro, asoma en el cielo.",
+              "caption": "El ser celestial",
+              "width": 1920,
+              "height": 1080
+            }
+          ]
         },
         {
           "type": "text",
