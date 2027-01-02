@@ -8,7 +8,7 @@
       "context": "En dupla con Nacho Araoz · diseñador de imagen y sonido",
       "discipline": "Ecosistema digital interactivo / Web / Realidad virtual / Entorno 3D",
       "format": "Web · VR · 3D",
-      "descripcion": "Pericarión propone, desde una perspectiva crítica del Antropoceno, un mundo sin humanos en el que biología y tecnología se organizan de manera autónoma. La llegada de una presencia humana introduce una pregunta: ¿Qué sucede cuando ingresamos en un sistema que no está organizado en función de nosotros? A través de distintas formas de observación y recorrido, el proyecto invita a reconocer relaciones, inferir posibles reglas de funcionamiento y explorar cómo nuestra presencia afecta un mundo que nos resulta ajeno.",
+      "descripcion": "Pericarión propone, desde una perspectiva crítica del Antropoceno, un mundo sin humanos en el que biología y tecnología se organizan de manera autónoma. La llegada de una presencia humana introduce una pregunta: ¿Qué sucede cuando ingresamos en un sistema que no está organizado en función de nosotros?",
       "herramientas": "Investigación y escritura · Diseño de interacción · Experiencia web · Unity · Realidad virtual",
       "tools": [
         "Investigación y escritura",
@@ -22,6 +22,27 @@
       "previewWidth": 1280,
       "previewHeight": 720,
       "blocks": [
+        {
+          "type": "text",
+          "label": "VERSIÓN 2 · EN DESARROLLO",
+          "heading": "Entrar a Pericarion",
+          "text": "Un mundo vivo en primera persona, hecho en Unity. Los seres están unidos por cables y juntan energía alrededor de un centro; cada tanto todo estalla y vuelve a empezar. Se puede caminar, tocar, mirar el radar del guante o quedarse quieto.\n\nSe recorre con mouse y teclado, mejor en Chrome y con auriculares. La primera carga pesa unos 130 MB."
+        },
+        {
+          "type": "experience",
+          "newTab": true,
+          "url": "https://pacosanx.itch.io/pericarion",
+          "title": "Pericarion, versión 2",
+          "caption": "Prototipo web 3D · se abre en itch.io.",
+          "startLabel": "Entrar a Pericarion",
+          "desktopOnly": true
+        },
+        {
+          "type": "text",
+          "label": "PRIMERA VERSIÓN",
+          "heading": "De la investigación a la realidad virtual",
+          "text": "Pericarion empezó como una investigación y tomó forma en una web y en una experiencia de realidad virtual. Lo que sigue es esa primera versión completa."
+        },
         {
           "type": "text",
           "label": "ETAPA 01",
@@ -52,7 +73,8 @@
           "title": "Experiencia web de Pericarion",
           "caption": "Experiencia web interactiva.",
           "audioControls": true,
-          "startLabel": "Iniciar experiencia web"
+          "startLabel": "Iniciar experiencia web",
+          "poster": "/assets/development/pericarion/web-cerca.jpg"
         },
         {
           "type": "text",
@@ -85,7 +107,8 @@
           "title": "Demo de exploración 3D de Pericarion",
           "caption": "Demo 3D de la realidad virtual · requiere WebGL 2 y teclado. Presioná Esc para salir.",
           "startLabel": "Iniciar demo 3D",
-          "exitHint": "Presioná Esc para salir"
+          "exitHint": "Presioná Esc para salir",
+          "poster": "/assets/previews/pericarion/demo-3d.jpg"
         }
       ]
     },
@@ -4320,12 +4343,7 @@
           "flaps": {
             "3": [
               {
-                "area": [
-                  0.0962,
-                  0.0834,
-                  0.9035,
-                  0.9166
-                ],
+                "area": [0.0962, 0.0834, 0.9035, 0.9166],
                 "fold": 0.5,
                 "opens": "left"
               }

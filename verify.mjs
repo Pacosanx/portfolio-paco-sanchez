@@ -72,7 +72,7 @@ for(const [i,p] of projects.entries()){
     if(block.type==='spacer')assert(p.presentationLayout==='behance-original'&&Number.isInteger(block.lines)&&block.lines>0,p.title);
     if(block.type==='placeholder')assert(block.title&&html.includes(block.title.replaceAll('&','&amp;'))&&html.includes('case-placeholder-panel'),p.title);
     if(block.type==='embed')assert(html.includes(block.url.replaceAll('&','&amp;')),p.title);
-    if(block.type==='experience')assert(html.includes('data-interactive-embed')&&html.includes(assetUrl(block.url))&&fs.existsSync(path.join('dist',block.url))&&html.includes('development-pages.css'),p.title);
+    if(block.type==='experience')assert(html.includes('data-interactive-embed')&&(/^https?:\/\//.test(block.url)?html.includes(block.url):html.includes(assetUrl(block.url))&&fs.existsSync(path.join('dist',block.url)))&&(!block.poster||fs.existsSync(path.join('dist',block.poster)))&&html.includes('development-pages.css'),p.title);
     if(block.type==='book'){
       const pages=[...Array(block.spreads).keys()].map(i=>'p'+i),folds=Object.keys(block.foldouts||{});
       assert(html.includes('<book-viewer')&&html.includes('/assets/libros/libro.js'),p.title);
