@@ -369,7 +369,8 @@ h1,h2,h3,h4,p,figure,blockquote { margin: 0; }
   .case-reference>.mono { display:inline; }
   .case-year:has(+.mono)::after { content:'\a0· '; }
   .case-reference :is(.case-discipline,.project-status) { margin-top:var(--s2); }
-  /* Year, status and discipline read as one group above the title. */
+  /* Ongoing projects: one small line above the title. The introduction already covers status and discipline. */
+  .development-project-meta>span+span,.development-title>.eyebrow { display:none; }
   .development-title { margin-top:calc(var(--s3) - var(--s6)); }
   .case-figure.is-overview figcaption { text-align:left; margin-inline:0; }
   .development-embed-controls { justify-content:flex-start; }
