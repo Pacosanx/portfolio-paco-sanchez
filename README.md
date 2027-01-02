@@ -41,7 +41,7 @@ La publicación principal es [GitHub Pages](https://pacosanx.github.io/portfolio
 
 Espora define su secuencia en `presentation`, dentro de `development-projects.json`, usando los mismos bloques del lector de proyectos. `dist/espora.css` alterna escalas y mantiene el video completo entre ambos márgenes. Los tres GIFs de `assets/development/espora/interacciones` son fragmentos del recorrido original (jardín: 8,5–14,5 s; nodos: 139–146 s; visor: 640–646 s) y tienen una imagen estática para la preferencia de movimiento reducido. El reporte se presenta únicamente como una captura secundaria. El prototipo interactivo es un bloque `experience` que abre a pantalla completa la demo publicada desde `espora-prototype`, así que siempre muestra su última versión; `poster` es la imagen de espera y `toolbar` reserva una franja arriba para el botón de cerrar. `desktopOnly` (en ese bloque y en el de sus enlaces) deja solo la imagen y un aviso en celulares y tabletas.
 
-Pericarion muestra primero la versión 2 y después la primera versión completa. La versión 2 es un bloque `experience` con `newTab`: en lugar de abrirse dentro del sitio, el botón lleva a su página de itch.io en otra pestaña.
+Pericarion muestra primero la versión 2 y después la primera versión completa. La versión 2 es un bloque `experience` que abre el juego alojado en itch.io a pantalla completa dentro del sitio. La dirección `embed-upload/<número>` corresponde a un archivo subido: si se sube uno nuevo, hay que actualizar el número (itch.io › Distribute › Embed game).
 
 ## Idiomas
 
